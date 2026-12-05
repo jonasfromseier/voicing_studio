@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Voicing Studio — Peerie Willie &amp; Django</title>
+  <style>
+    :root {
+      --bg: var(--background, #0f1218);
+      --surf: var(--card, #171b24);
+      --surf2: color-mix(in srgb, var(--surf) 82%, var(--fg, #f1f5f9));
+      --bdr: var(--border, #272e3f);
+      --fg: var(--foreground, #eef2f8);
+      --muted: var(--muted-foreground, #8e9ab0);
+      --pri: var(--primary, #3b82f6);
+      --pri-fg: var(--primary-foreground, #ffffff);
+      --ok: var(--success, #34d399);
+      --warn: var(--warning, #fbbf24);
+      --lnk: var(--link, #60a5fa);
+      --dock-h: 118px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.4;
+    }
+    body { padding-bottom: calc(var(--dock-h) + 20px); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Top App Bar (Material 3) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--bdr);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--pri), var(--ok));
+    }
+
+    /* Recording Selector (clean horizontal pill rail) */
+    .rec-rail {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex: 1;
+      min-width: 200px;
+    }
+    .rec-rail::-webkit-scrollbar { display: none; }
+    .rec-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid var(--bdr);
+      background: var(--surf);
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    .rec-chip:hover { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 25%, var(--bdr)); }
+    .rec-chip.active {
+      background: var(--pri);
+      border-color: var(--pri);
+      color: var(--pri-fg);
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--pri) 35%, transparent);
+    }
+
+    /* Segmented View Tabs (Study / Grip Library) */
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--surf);
+      border: 1px solid var(--bdr);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .seg-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    /* Main Container */
+    .main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Material 3 Surface Card */
+    .surface {
+      background: var(--surf);
+      border: 1px solid var(--bdr);
+      border-radius: 16px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    /* Hero Study Split (Soundslice style) */
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    @media (min-width: 980px) {
+      .hero { grid-template-columns: 1.28fr 1fr; }
+    }
+
+    /* Video Stage */
+    .stage-card { display: flex; flex-direction: column; background: #000; position: relative; }
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      overflow: hidden;
+      user-select: none;
+    }
+    .stage video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .stage-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(10, 12, 18, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #eef2f8;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
+    .hud-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(10, 12, 18, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #eef2f8;
+      font-size: 11px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .hud-btn.on { background: rgba(59, 130, 246, 0.85); border-color: rgba(147, 197, 253, 0.5); }
+
+    /* Persistent 1/4 Bottom-Right Hand Close-Up PiP */
+    .pip-box {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 12;
+      width: 46%;
+      aspect-ratio: 16 / 10;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #080a0f;
+      border: 2px solid rgba(251, 191, 36, 0.85);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      transition: all 0.18s cubic-bezier(0.2, 0, 0, 1);
+    }
+    .pip-box.blank {
+      background: rgba(8, 10, 15, 0.86);
+      border-color: rgba(148, 163, 184, 0.25);
+      box-shadow: none;
+    }
+    .pip-box.expanded {
+      inset: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      border: none;
+      border-radius: 0;
+      z-index: 20;
+    }
+    .pip-box video { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.14s ease; }
+    .pip-box.blank video { opacity: 0; }
+    .pip-box.expanded video { object-fit: contain; }
+    .pip-blank-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(148, 163, 184, 0.55);
+      font-size: 11px;
+      font-weight: 500;
+      pointer-events: none;
+    }
+
+    /* Audio-Only Clean Studio Stage */
+    .ao-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 8px;
+      background: radial-gradient(circle at 50% 30%, #1c2436 0%, #0b0e14 100%);
+    }
+    .ao-kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lnk); }
+    .ao-chord { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; color: #f8fafc; line-height: 1; }
+    .ao-frets { font-size: 14px; font-weight: 600; color: var(--warn); }
+    .ao-sub { font-size: 12px; color: var(--muted); max-width: 90%; }
+
+    /* Voicing Study Card */
+    .voicing-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .voicing-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .chord-display {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .chord-name {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .fret-pill {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--bdr);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .status-dot-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .sdot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--bdr);
+      background: var(--bg);
+      color: var(--fg);
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { border-color: color-mix(in srgb, var(--fg) 30%, var(--bdr)); }
+    .icon-btn.pri { background: var(--pri); border-color: var(--pri); color: var(--pri-fg); }
+
+    .fb-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      background: #1d1714;
+      border: 1px solid color-mix(in srgb, var(--bdr) 85%, #4a3728);
+      padding: 10px 8px;
+    }
+    .fb-svg { width: 100%; height: auto; display: block; }
+
+    .voicing-foot {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .note-line {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .alt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .alt-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--bdr);
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .alt-chip:hover { color: var(--fg); border-color: var(--pri); }
+
+    /* Collapsible Material Editor Drawer (hidden until user clicks Edit) */
+    .editor-sheet {
+      padding: 14px 16px;
+      border-top: 1px solid var(--bdr);
+      background: color-mix(in srgb, var(--bg) 55%, var(--surf));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .fld-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .inp, .sel, .txt {
+      width: 100%;
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--bdr);
+      background: var(--bg);
+      color: var(--fg);
+    }
+    .fret-inp {
+      width: 100%;
+      text-align: center;
+      font-weight: 700;
+      padding: 6px 2px;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--bdr);
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    /* Soundslice-Style Synced TAB Strip */
+    .tab-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--bdr);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .chip-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid var(--bdr);
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .chip.active { background: var(--pri); border-color: var(--pri); color: var(--pri-fg); }
+
+    .tab-scroll { overflow-x: auto; padding: 12px 14px 14px 0; }
+    .tab-track { display: flex; align-items: stretch; width: max-content; min-height: 172px; }
+    .tab-clef {
+      position: sticky;
+      left: 0;
+      z-index: 12;
+      width: 34px;
+      padding-left: 6px;
+      background: var(--surf);
+      border-right: 2px solid color-mix(in srgb, var(--fg) 75%, transparent);
+      box-shadow: 6px 0 10px -4px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-bottom: 6px;
+      flex-shrink: 0;
+    }
+    .tab-clef-strs {
+      display: flex;
+      flex-direction: column;
+      height: 108px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .tab-slot-card {
+      width: 62px;
+      flex-shrink: 0;
+      padding: 6px 3px;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.1s;
+    }
+    .tab-slot-card:hover { background: color-mix(in srgb, var(--fg) 4%, transparent); }
+    .tab-slot-hd { min-height: 44px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+    .tab-staff { position: relative; height: 108px; display: flex; flex-direction: column; justify-content: space-between; }
+    .tab-line { position: relative; height: 18px; display: flex; align-items: center; justify-content: center; }
+    .tab-line::before {
+      content: "";
+      position: absolute;
+      left: -2px;
+      right: -2px;
+      top: 50%;
+      height: 1px;
+      background: color-mix(in srgb, var(--bdr) 90%, var(--muted));
+      z-index: 0;
+    }
+    .tab-num {
+      position: relative;
+      z-index: 1;
+      padding: 0 3px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surf);
+    }
+    .tab-slot-active .tab-num { background: color-mix(in srgb, var(--pri) 18%, var(--surf)); }
+    .tab-playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ef4444;
+      pointer-events: none;
+    }
+
+    /* Grip Library Gallery */
+    .grip-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--bdr);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .grip-grid {
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .grip-card {
+      background: var(--bg);
+      border: 1px solid var(--bdr);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s;
+    }
+    .grip-card:hover { border-color: color-mix(in srgb, var(--pri) 55%, var(--bdr)); }
+    .grip-card-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .grip-chord { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .grip-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surf); border: 1px solid var(--bdr); }
+    .grip-svg {
+      width: 100%;
+      max-width: 152px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      background: #1d1714;
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .grip-jumps { display: flex; flex-wrap: wrap; gap: 4px; }
+    .grip-jump {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--surf);
+      border: 1px solid var(--bdr);
+      color: var(--lnk);
+    }
+    .grip-jump:hover { border-color: var(--lnk); }
+    .grip-role {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Signature Moves Library (Soundslice Etude Cards) */
+    .moves-grid {
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 860px) {
+      .moves-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .move-card {
+      background: var(--bg);
+      border: 1px solid var(--bdr);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: border-color 0.15s;
+      min-width: 0;
+    }
+    .move-card:hover { border-color: color-mix(in srgb, var(--pri) 55%, var(--bdr)); }
+    .move-hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .move-title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+    .move-meta {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .move-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--surf);
+      border: 1px solid var(--bdr);
+    }
+    .move-steps {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0 4px;
+      scrollbar-width: thin;
+    }
+    .move-step {
+      flex: 0 0 auto;
+      min-width: 88px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surf);
+      border: 1px solid var(--bdr);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+    }
+    .move-step:hover { border-color: var(--pri); }
+    .move-step.playing {
+      border-color: var(--pri);
+      background: color-mix(in srgb, var(--pri) 22%, var(--surf));
+      transform: translateY(-1px);
+    }
+    .move-step-chord { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
+    .move-step-frets { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .move-arrow {
+      display: flex;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      flex-shrink: 0;
+      opacity: 0.65;
+    }
+    .move-tip {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .move-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .move-loop-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surf);
+      border: 1px solid var(--bdr);
+      color: var(--lnk);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .move-loop-btn:hover { border-color: var(--lnk); background: color-mix(in srgb, var(--pri) 12%, var(--surf)); }
+    .move-ex-group {
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--bdr);
+      background: var(--surf);
+      transition: border-color 0.15s;
+    }
+    .move-ex-group:hover { border-color: color-mix(in srgb, var(--pri) 65%, var(--bdr)); }
+    .move-ex-group.playing {
+      border-color: var(--pri);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--pri) 45%, transparent);
+    }
+    .move-ex-play {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      color: var(--fg);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.12s, color 0.12s;
+    }
+    .move-ex-play:hover { background: color-mix(in srgb, var(--pri) 14%, transparent); }
+    .move-ex-group.playing .move-ex-play {
+      background: var(--pri);
+      color: var(--pri-fg);
+    }
+    .move-ex-study {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-left: 1px solid var(--bdr);
+      color: var(--lnk);
+      display: inline-flex;
+      align-items: center;
+    }
+    .move-ex-study:hover { background: color-mix(in srgb, var(--lnk) 15%, transparent); }
+
+    /* Sticky Bottom Soundslice / Material 3 Transport Dock */
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--surf) 94%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--bdr);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .dock-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 8px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .wave-bar {
+      position: relative;
+      width: 100%;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--bdr);
+      overflow: hidden;
+      cursor: ew-resize;
+      user-select: none;
+      touch-action: none;
+    }
+    .wave-canvas { width: 100%; height: 100%; display: block; }
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fab-play {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: var(--pri);
+      color: var(--pri-fg);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--pri) 40%, transparent);
+    }
+    .dock-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--bdr);
+      background: var(--bg);
+      color: var(--fg);
+      white-space: nowrap;
+    }
+    .dock-btn.on { background: var(--pri); border-color: var(--pri); color: var(--pri-fg); }
+    .dock-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .dock-right { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--dock-h) + 12px);
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--fg);
+      color: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+    }
+
+    @media (max-width: 680px) {
+      .topbar-inner { justify-content: space-between; gap: 8px; padding: 8px 12px; }
+      .rec-rail { order: 3; flex: 1 0 100%; min-width: 0; }
+      .dock-inner { padding: 6px 10px 8px; gap: 6px; }
+      .wave-bar { height: 30px; }
+      .dock-controls { gap: 5px; }
+      .fab-play { width: 34px; height: 34px; font-size: 13px; }
+      .dock-btn { padding: 5px 8px; font-size: 11px; }
+      .dock-time { font-size: 11px; }
+      .dock-right { margin-left: auto; gap: 4px; }
+      .seg-btn { padding: 4px 8px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Clean Material 3 Top App Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Voicing Studio</span>
+      </div>
+      <div id="recordingTabs" class="rec-rail"></div>
+      <div class="seg" role="tablist" aria-label="Workspace view">
+        <button id="tabStudy" type="button" class="seg-btn active" role="tab">Study</button>
+        <button id="tabGrips" type="button" class="seg-btn" role="tab">Grips</button>
+        <button id="tabMoves" type="button" class="seg-btn" role="tab">Moves</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- STUDY VIEW -->
+    <div id="studyView" style="display:flex;flex-direction:column;gap:12px;">
+
+      <!-- Hero Split: Video + Focused Voicing Card -->
+      <section class="hero">
+
+        <!-- Left: Video + Clean 1/4 Hand Close-Up PiP (or Audio-Only Stage) -->
+        <div class="surface stage-card">
+          <div id="videoStage" class="stage">
+            <video id="videoPlayer" muted playsinline preload="auto"></video>
+
+            <!-- Audio-Only Clean Studio Display -->
+            <div id="audioOnlyStage" class="ao-stage hidden">
+              <div class="ao-kicker">Audio-Only Study · Isolated Guitar</div>
+              <div id="aoChordBig" class="ao-chord">&mdash;</div>
+              <div id="aoFretsLine" class="ao-frets mono">x x x x x x</div>
+              <div id="aoNotesLine" class="ao-sub mono"></div>
+            </div>
+
+            <!-- Subtle Top HUD -->
+            <div class="stage-hud">
+              <span id="cropTsOverlay" class="hud-pill mono">m.1</span>
+              <div id="pipControls" class="hud-actions">
+                <button id="btnExpandPip" type="button" class="hud-btn">Zoom Hand</button>
+                <button id="btnTogglePip" type="button" class="hud-btn on">Hand PiP</button>
+              </div>
+            </div>
+
+            <!-- Persistent 1/4 Bottom-Right Hand Close-Up (blanks cleanly on cutaways) -->
+            <div id="pipBox" title="Tap to zoom hand close-up" class="pip-box">
+              <video id="pipVideo" muted playsinline preload="auto"></video>
+              <div id="pipBlankMsg" class="pip-blank-msg hidden">Camera cutaway</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Focused Voicing Card (Soundslice-clean, Editor collapsed by default) -->
+        <div class="surface" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="voicing-card">
+            <div class="voicing-top">
+              <div>
+                <div class="chord-display">
+                  <span id="chordSymbol" class="chord-name">&mdash;</span>
+                  <span id="fretsMono" class="fret-pill mono">x x x x x x</span>
+                </div>
+                <div class="status-dot-wrap">
+                  <span id="statusDot" class="sdot" style="background:var(--warn);"></span>
+                  <span id="statusText">Audio estimate</span>
+                  <span style="opacity:0.4;">·</span>
+                  <span id="barTitle" class="mono">m.1 · 1</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button id="btnAudition" type="button" class="icon-btn pri">&#9834; Hear</button>
+                <button id="btnToggleEditor" type="button" class="icon-btn">Edit</button>
+              </div>
+            </div>
+
+            <!-- Interactive 6-String Fretboard -->
+            <div class="fb-wrap">
+              <svg id="fretboardSvg" viewBox="0 0 640 212" class="fb-svg" role="img" aria-label="Interactive 6-string guitar fingerboard"></svg>
+            </div>
+
+            <!-- Musical Context & Quick Alternate Voicings -->
+            <div class="voicing-foot">
+              <p id="reasonLine" class="note-line"></p>
+              <div id="altsList" class="alt-row"></div>
+            </div>
+          </div>
+
+          <!-- Collapsible Editor Sheet (hidden during normal practice) -->
+          <div id="editorSheet" class="editor-sheet hidden">
+            <div class="grid-2">
+              <div>
+                <label for="editChord" class="fld-lbl">Chord / Note</label>
+                <input id="editChord" type="text" class="inp" style="font-weight:700;" />
+              </div>
+              <div>
+                <label for="editEventType" class="fld-lbl">Type</label>
+                <select id="editEventType" class="sel">
+                  <option value="chord">Chord Voicing</option>
+                  <option value="bass_run">Single-Note Run</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="fld-lbl">Frets (E A D G B e · x=mute · 0=open)</div>
+              <div id="fretInputs" class="grid-6">
+                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">E</span><input data-str="0" maxlength="2" class="fret-inp mono" /></label>
+                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">A</span><input data-str="1" maxlength="2" class="fret-inp mono" /></label>
+                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">D</span><input data-str="2" maxlength="2" class="fret-inp mono" /></label>
+                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">G</span><input data-str="3" maxlength="2" class="fret-inp mono" /></label>
+                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">B</span><input data-str="4" maxlength="2" class="fret-inp mono" /></label>
+                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">e</span><input data-str="5" maxlength="2" class="fret-inp mono" /></label>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="editThumbOver" type="checkbox" style="accent-color:var(--pri);" />
+                <span>Thumb-over 6th string (<code>T</code>)</span>
+              </label>
+              <div style="display:flex;gap:6px;">
+                <button id="btnMarkVerified" type="button" class="icon-btn pri">Verify</button>
+                <button id="btnResetEdits" type="button" class="icon-btn">Reset</button>
+                <button id="btnExportJson" type="button" class="icon-btn">Export</button>
+              </div>
+            </div>
+
+            <textarea id="editNotes" rows="2" placeholder="Personal practice notes..." class="txt"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Soundslice-Style Synced 8th-Note TAB Strip -->
+      <section class="surface">
+        <div class="tab-header">
+          <div class="chip-row">
+            <span style="font-size:12px;font-weight:700;color:var(--fg);margin-right:4px;">TAB</span>
+            <div id="sectionJumps" class="chip-row"></div>
+          </div>
+          <div class="chip-row">
+            <button type="button" data-filter="all" class="filter-btn chip active">All</button>
+            <button type="button" data-filter="chords" class="filter-btn chip">Chords</button>
+            <button type="button" data-filter="runs" class="filter-btn chip">Bass Runs</button>
+            <button type="button" data-filter="verified" class="filter-btn chip">Verified</button>
+          </div>
+        </div>
+        <div id="tabScroll" class="tab-scroll">
+          <div id="tabTrack" class="tab-track">
+            <div class="tab-clef">
+              <div class="tab-clef-strs mono">
+                <span>e</span><span>B</span><span>G</span><span>D</span><span>A</span><span>E</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Optional Export Drawer -->
+      <section id="exportDrawer" class="surface hidden" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:13px;">Exported Voicings JSON</strong>
+          <div style="display:flex;gap:6px;">
+            <button id="btnCopyJson" type="button" class="icon-btn pri">Copy</button>
+            <button id="btnCloseExport" type="button" class="icon-btn">Close</button>
+          </div>
+        </div>
+        <textarea id="exportTextarea" rows="7" readonly class="txt mono" style="font-size:11px;"></textarea>
+      </section>
+    </div>
+
+    <!-- GRIP LIBRARY VIEW -->
+    <section id="gripsView" class="surface hidden">
+      <div class="grip-head">
+        <div>
+          <h2 style="margin:0;font-size:16px;font-weight:700;">Grip Library</h2>
+          <p id="gripLibSummary" style="margin:2px 0 0;font-size:12px;color:var(--muted);"></p>
+        </div>
+        <div class="chip-row">
+          <button type="button" data-gfilter="all" class="grip-filter-btn chip active">Peerie Willie (All)</button>
+          <button type="button" data-gfilter="verified" class="grip-filter-btn chip">Verified</button>
+          <button type="button" data-gfilter="thumb" class="grip-filter-btn chip">Thumb-Over (T)</button>
+          <button type="button" data-gfilter="slash" class="grip-filter-btn chip">Slash Bass</button>
+          <button type="button" data-gfilter="jazz" class="grip-filter-btn chip">6th &amp; Jazz</button>
+          <button type="button" data-gfilter="audio" class="grip-filter-btn chip">Django (Swing)</button>
+        </div>
+      </div>
+      <div id="gripLibGrid" class="grip-grid"></div>
+    </section>
+
+    <!-- SIGNATURE MOVES LIBRARY VIEW -->
+    <section id="movesView" class="surface hidden">
+      <div class="grip-head">
+        <div>
+          <h2 style="margin:0;font-size:16px;font-weight:700;">Signature Moves Library</h2>
+          <p id="movesLibSummary" style="margin:2px 0 0;font-size:12px;color:var(--muted);"></p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <div class="seg" aria-label="Move preview audio">
+            <button type="button" data-maudio="guitar" class="move-audio-btn seg-btn active">Isolated Guitar</button>
+            <button type="button" data-maudio="mix" class="move-audio-btn seg-btn">Full Mix</button>
+            <button type="button" data-maudio="synth" class="move-audio-btn seg-btn">Synth</button>
+          </div>
+          <div class="chip-row">
+            <button type="button" data-mfilter="all" class="move-filter-btn chip active">All Moves</button>
+            <button type="button" data-mfilter="pw" class="move-filter-btn chip">Peerie Willie</button>
+            <button type="button" data-mfilter="django" class="move-filter-btn chip">Django</button>
+            <button type="button" data-mfilter="walk" class="move-filter-btn chip">Bass Walks</button>
+            <button type="button" data-mfilter="jump" class="move-filter-btn chip">Neck Jumps</button>
+          </div>
+        </div>
+      </div>
+      <div id="movesLibGrid" class="moves-grid"></div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Bottom Soundslice / Material 3 Transport Dock -->
+  <footer class="dock">
+    <div class="dock-inner">
+      <div id="waveWrap" class="wave-bar" title="Tap or drag to seek · Green regions show clear hand close-ups">
+        <canvas id="waveCanvas" class="wave-canvas"></canvas>
+      </div>
+      <div class="dock-controls">
+        <button id="btnPlay" type="button" aria-label="Play or Pause" class="fab-play">&#9654;</button>
+        <button id="btnPrevBar" type="button" class="dock-btn" title="Previous 1/8th (Left Arrow)">&larr;</button>
+        <button id="btnNextBar" type="button" class="dock-btn" title="Next 1/8th (Right Arrow)">&rarr;</button>
+        <button id="btnLoopMeasure" type="button" class="dock-btn" title="Loop current measure (L)">Loop Bar</button>
+        <button id="btnNextCloseup" type="button" class="dock-btn" title="Jump to next hand close-up">Close-Up &#8618;</button>
+        <span id="timeDisplay" class="dock-time mono tabular">00:00.0 / 00:00.0</span>
+
+        <div class="dock-right">
+          <div class="seg" aria-label="Audio stem">
+            <button id="btnSrcMix" type="button" class="seg-btn active">Mix</button>
+            <button id="btnSrcGuitar" type="button" class="seg-btn">Guitar</button>
+            <button id="btnSrcViolin" type="button" class="seg-btn hidden">Violin</button>
+          </div>
+          <div class="seg" aria-label="Playback speed">
+            <button type="button" data-speed="0.5" class="speed-btn seg-btn">0.5&times;</button>
+            <button type="button" data-speed="0.75" class="speed-btn seg-btn">0.75&times;</button>
+            <button type="button" data-speed="1" class="speed-btn seg-btn active">1&times;</button>
+          </div>
+        </div>
+      </div>
+      <audio id="audioPlayer" preload="auto" playsinline></audio>
+      <audio id="moveAudio" preload="metadata" playsinline></audio>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="data/recordings.js"></script>
+  <script>
+    (() => {
+      const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
+      const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+
+      const CLEAN_TITLES = {
+        tom_anderson_auld_resting_chair: "Tom Anderson · Auld Resting Chair",
+        margaret_robertson_msr: "Margaret & Willie · Set 1 (05:25)",
+        margaret_robertson_set2: "Margaret & Willie · Set 2 (20:42)",
+        django_reinhardt_alabamy_bound: "Django · Alabamy Bound (Audio)",
+      };
+
+      const RECORDINGS = window.__PW_RECORDINGS__ || [];
+      let activeRecIdx = 0;
+      let data = null;
+      let activeBarIdx = 0;
+      let activeFilter = "all";
+      let activeGripFilter = "all";
+      let activeMoveFilter = "all";
+      let movePlayTimers = [];
+      let loopMeasure = false;
+      let audioSourceMode = "mix";
+      let pipEnabled = true;
+      let pipExpanded = false;
+      let curPlayTime = 0;
+      let audioCtx = null;
+
+      const $ = id => document.getElementById(id);
+      const fretInputs = Array.from(document.querySelectorAll("#fretInputs input"));
+      const currentRec = () => RECORDINGS[activeRecIdx];
+      const storageKey = () => `pw_8th_edits_${currentRec()?.id || "v1"}`;
+
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.style.opacity = "1";
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { el.style.opacity = "0"; }, 2000);
+      }
+
+      function fmtTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return "00:00.0";
+        const m = Math.floor(sec / 60);
+        const s = (sec - m * 60).toFixed(1).padStart(4, "0");
+        return `${String(m).padStart(2, "0")}:${s}`;
+      }
+
+      function fmtFrets(frets) {
+        return (frets || []).map(f => (f === null || f === undefined ? "x" : String(f))).join(" ");
+      }
+
+      function parseFretInput(raw) {
+        const t = String(raw ?? "").trim().toLowerCase();
+        if (t === "" || t === "x" || t === "-") return null;
+        const n = parseInt(t, 10);
+        return Number.isNaN(n) || n < 0 || n > 19 ? null : n;
+      }
+
+      function auditionVoicing(frets) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          let delay = 0;
+          (frets || []).forEach((f, sIdx) => {
+            if (f === null || f === undefined) return;
+            const freq = 440 * Math.pow(2, (OPEN_MIDI[sIdx] + f - 69) / 12);
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + delay);
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(2200, now + delay);
+            filter.frequency.exponentialRampToValueAtTime(380, now + delay + 1.0);
+            gain.gain.setValueAtTime(0.0001, now + delay);
+            gain.gain.linearRampToValueAtTime(0.18, now + delay + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + delay + 1.2);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + 1.25);
+            delay += 0.032;
+          });
+        } catch (_) {}
+      }
+
+      function saveEdits() {
+        if (!data) return;
+        const map = {};
+        data.bars.forEach(b => {
+          map[b.bar_id] = {
+            chord: b.chord,
+            frets: b.frets,
+            thumb_over: b.thumb_over,
+            event_type: b.event_type,
+            status: b.status,
+            is_guess: b.is_guess,
+            reviewer_notes: b.reviewer_notes || "",
+          };
+        });
+        try { localStorage.setItem(storageKey(), JSON.stringify(map)); } catch (_) {}
+      }
+
+      function loadEdits() {
+        if (!data) return;
+        try {
+          const raw = localStorage.getItem(storageKey());
+          if (!raw) return;
+          const map = JSON.parse(raw);
+          data.bars.forEach(b => { if (map[b.bar_id]) Object.assign(b, map[b.bar_id]); });
+        } catch (_) {}
+      }
+
+      function unpackRecBars(rec) {
+        const raw = rec?.data?.bars || [];
+        const secs = rec?.data?.sections || [];
+        return raw.map((item, idx) => {
+          if (!Array.isArray(item)) return JSON.parse(JSON.stringify(item));
+          const flg = item[10] || 0;
+          const isRun = Boolean(flg & 1);
+          const isVer = Boolean(flg & 4);
+          const inWin = Boolean(flg & 8);
+          const frets = (item[9] || []).map(v => (v === -1 ? null : v));
+          const bass = item[11] || "?";
+          const gn = item[13] || "";
+          const cn = item[14] || null;
+          const alts = (item[15] || []).map(a => ({
+            chord: a[0] === "Guitab raw" ? "Raw frets" : a[0],
+            frets: (a[1] || []).map(v => (v === -1 ? null : v)),
+            thumb_over: Boolean(a[2]),
+          }));
+          let reason = item[18] || "";
+          if (!reason) {
+            if (isRun) reason = `Single-note bass run (${bass})`;
+            else if (gn) reason = `Notes heard: ${gn}${cn ? ` · Harmony: ${cn}` : ""}`;
+            else reason = `Bass ${bass}`;
+          } else {
+            // Strip verbose tech prefixes for clean musical guidance
+            reason = reason
+              .replace(/^(Real-ESRGAN|BBC 720p macro|Close-up)[^:]*:\s*/i, "")
+              .replace(/Guitab heard/gi, "Notes:");
+          }
+          return {
+            bar_id: item[0] ?? (idx + 1),
+            section: secs[item[1]] || "Main",
+            measure_num: item[2] || 1,
+            sub_in_measure: item[3] || 1,
+            slots_per_measure: item[4] || 8,
+            sub_label: item[5] || "1",
+            start: item[6] || 0,
+            end: item[7] || 0.25,
+            event_type: isRun ? "bass_run" : "chord",
+            chord: item[8] || "?",
+            frets,
+            thumb_over: Boolean(flg & 2),
+            status: isVer ? "verified" : "needs_manual_review",
+            is_guess: !isVer,
+            agree: Boolean(flg & 16),
+            verification_reason: reason,
+            visual: {
+              visibility_status: inWin ? "clear_closeup" : "cutaway_no_hand",
+              hand_confidence: (item[16] || 0) / 100,
+            },
+            audio: {
+              primary_bass_note: bass,
+              audio_score: (item[12] || 0) / 100,
+              guitab_notes: gn,
+              chordnet_label: cn,
+            },
+            alternatives: alts,
+          };
+        });
+      }
+
+      function renderFretboard(bar) {
+        const svg = $("fretboardSvg");
+        const ns = "http://www.w3.org/2000/svg";
+        svg.innerHTML = "";
+        const frets = bar.frets || [null, null, null, null, null, null];
+        const pos = frets.filter(f => typeof f === "number" && f > 0);
+        const maxF = pos.length ? Math.max(...pos) : 5;
+        const minF = pos.length ? Math.min(...pos) : 1;
+        const startFret = maxF <= 12 ? 0 : Math.max(1, minF - 1);
+        const numFrets = 12;
+
+        const padLeft = 58, padRight = 16, padTop = 26, padBottom = 30;
+        const boardW = 640 - padLeft - padRight;
+        const boardH = 212 - padTop - padBottom;
+        const fretW = boardW / numFrets;
+        const stringGap = boardH / 5;
+
+        const add = (tag, attrs) => {
+          const el = document.createElementNS(ns, tag);
+          Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+          svg.appendChild(el);
+          return el;
+        };
+
+        add("rect", { x: padLeft, y: padTop - 8, width: boardW, height: boardH + 16, rx: 5, fill: "#2c2019", stroke: "#4d3b2f", "stroke-width": 1.2 });
+        add("rect", { x: padLeft - (startFret === 0 ? 6 : 2), y: padTop - 8, width: startFret === 0 ? 7 : 2, height: boardH + 16, fill: startFret === 0 ? "#efe6d4" : "#9c8062" });
+
+        const inlays = new Set([3, 5, 7, 9, 12, 15]);
+        for (let i = 1; i <= numFrets; i++) {
+          const absFret = startFret + i;
+          const x = padLeft + i * fretW;
+          add("line", { x1: x, y1: padTop - 8, x2: x, y2: padTop + boardH + 8, stroke: "#b89660", "stroke-width": 1.5, opacity: 0.78 });
+          const cx = x - fretW / 2;
+          if (inlays.has(absFret)) {
+            if (absFret === 12) {
+              add("circle", { cx, cy: padTop + stringGap * 1.5, r: 4, fill: "#e6dbc6", opacity: 0.42 });
+              add("circle", { cx, cy: padTop + stringGap * 3.5, r: 4, fill: "#e6dbc6", opacity: 0.42 });
+            } else {
+              add("circle", { cx, cy: padTop + boardH / 2, r: 4.2, fill: "#e6dbc6", opacity: 0.42 });
+            }
+          }
+          if ([1, 3, 5, 7, 9, 10, 12].includes(absFret) || i === 1) {
+            const lbl = add("text", { x: cx, y: 204, "text-anchor": "middle", fill: "#bfb2a0", "font-family": "ui-monospace, monospace", "font-size": 12 });
+            lbl.textContent = String(absFret);
+          }
+        }
+
+        const isRun = bar.event_type === "bass_run";
+        const sNames = ["E", "A", "D", "G", "B", "e"];
+        for (let sIdx = 0; sIdx < 6; sIdx++) {
+          const row = 5 - sIdx;
+          const y = padTop + row * stringGap;
+          add("line", { x1: padLeft, y1: y, x2: padLeft + boardW, y2: y, stroke: sIdx < 3 ? "#d8ac6c" : "#e5e0d6", "stroke-width": 1.1 + (5 - sIdx) * 0.34, opacity: 0.88 });
+          const sLbl = add("text", { x: 14, y: y + 4, "text-anchor": "middle", fill: "#d7cab7", "font-family": "ui-monospace, monospace", "font-size": 12, "font-weight": 600 });
+          sLbl.textContent = sNames[sIdx];
+
+          const nutHit = add("rect", { x: 24, y: y - stringGap / 2, width: 30, height: stringGap, fill: "transparent", style: "cursor:pointer;" });
+          nutHit.addEventListener("click", () => { bar.frets[sIdx] = bar.frets[sIdx] === 0 ? null : 0; onBarEdited(bar); });
+
+          const curFret = frets[sIdx];
+          if (curFret === null || curFret === undefined) {
+            if (!isRun) {
+              const xTxt = add("text", { x: 39, y: y + 4.5, "text-anchor": "middle", fill: "#8f8172", "font-family": "ui-monospace, monospace", "font-size": 14, style: "pointer-events:none;" });
+              xTxt.textContent = "×";
+            }
+          } else if (curFret === 0) {
+            add("circle", { cx: 39, cy: y, r: 7, fill: isRun ? "#d97706" : "none", stroke: isRun ? "#fef3c7" : "#34d399", "stroke-width": 2, style: "pointer-events:none;" });
+          }
+
+          for (let i = 1; i <= numFrets; i++) {
+            const absFret = startFret + i;
+            const cell = add("rect", { x: padLeft + (i - 1) * fretW, y: y - stringGap / 2, width: fretW, height: stringGap, fill: "transparent", style: "cursor:pointer;" });
+            cell.addEventListener("click", () => { bar.frets[sIdx] = bar.frets[sIdx] === absFret ? null : absFret; onBarEdited(bar); });
+          }
+
+          if (typeof curFret === "number" && curFret > startFret && curFret <= startFret + numFrets) {
+            const cx = padLeft + (curFret - startFret - 0.5) * fretW;
+            const isThumb = sIdx === 0 && Boolean(bar.thumb_over);
+            const noteLbl = NOTE_NAMES[(OPEN_MIDI[sIdx] + curFret) % 12];
+            const dotFill = isRun ? "#3b82f6" : (isThumb ? "#d97706" : "#0f766e");
+            add("circle", { cx, cy: y, r: 12, fill: dotFill, stroke: "#fdf9f0", "stroke-width": 1.6, style: "pointer-events:none;" });
+            const nTxt = add("text", { x: cx, y: y + 4, "text-anchor": "middle", fill: "#fff", "font-family": "ui-monospace, monospace", "font-size": 12, "font-weight": 700, style: "pointer-events:none;" });
+            nTxt.textContent = isThumb ? "T" : noteLbl;
+          }
+        }
+      }
+
+      function isTimeInPipWindow(t) {
+        const wins = currentRec()?.timeline?.windows;
+        if (wins && wins.length) return wins.some(([w0, w1]) => t >= w0 && t <= w1);
+        return false;
+      }
+
+      function renderPipOverlay(t = curPlayTime) {
+        const rec = currentRec();
+        const pipBox = $("pipBox");
+        const blankMsg = $("pipBlankMsg");
+        if (!rec || rec.audioOnly || !pipEnabled) {
+          pipBox.classList.add("hidden");
+          pipBox.classList.remove("expanded");
+          return;
+        }
+        const hasLive = Boolean(rec.pipVideo) && isTimeInPipWindow(t);
+        pipBox.classList.remove("hidden");
+        pipBox.classList.toggle("blank", !hasLive);
+        pipBox.classList.toggle("expanded", pipExpanded && hasLive);
+        blankMsg.classList.toggle("hidden", hasLive);
+      }
+
+      function getDuration() {
+        const audio = $("audioPlayer");
+        const rec = currentRec();
+        if (audio && Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+        return rec?.timeline?.duration || 60;
+      }
+
+      function renderTimelineWave(t = curPlayTime) {
+        const canvas = $("waveCanvas");
+        const wrap = $("waveWrap");
+        const rec = currentRec();
+        if (!canvas || !wrap || !rec?.timeline) return;
+        const w = wrap.clientWidth, h = wrap.clientHeight;
+        if (!w || !h) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const tl = rec.timeline;
+        const n = tl.bins;
+        const dur = getDuration();
+        const binW = w / n;
+        const playFrac = Math.max(0, Math.min(1, t / Math.max(0.1, dur)));
+        const playX = playFrac * w;
+
+        // 1. Subtle highlight bands where clear close-ups (or high-consensus audio) live
+        for (let i = 0; i < n; i++) {
+          if (tl.vis[i] === 2) {
+            ctx.fillStyle = "rgba(52, 211, 153, 0.14)";
+            ctx.fillRect(i * binW, 0, Math.ceil(binW) + 0.5, h);
+          }
+        }
+
+        // 2. Clean Soundslice-style audio waveform bars
+        for (let i = 0; i < n; i++) {
+          const amp = (tl.wave[i] || 0) / 100;
+          const barH = Math.max(2, amp * (h - 8));
+          const x = i * binW;
+          const past = x <= playX;
+          if (tl.vis[i] === 2) {
+            ctx.fillStyle = past ? "rgba(52, 211, 153, 0.85)" : "rgba(52, 211, 153, 0.42)";
+          } else {
+            ctx.fillStyle = past ? "rgba(148, 163, 184, 0.55)" : "rgba(148, 163, 184, 0.22)";
+          }
+          ctx.fillRect(x, h - 2 - barH, Math.max(1, binW - 0.8), barH);
+        }
+
+        // 3. Verified markers along top 2.5px edge
+        if (data?.bars?.length) {
+          ctx.fillStyle = "#34d399";
+          data.bars.forEach(b => {
+            if (b.status !== "verified") return;
+            const x0 = (b.start / Math.max(0.1, dur)) * w;
+            const x1 = (b.end / Math.max(0.1, dur)) * w;
+            ctx.fillRect(x0, 0, Math.max(2, x1 - x0), 2.5);
+          });
+        }
+
+        // 4. Crisp playhead
+        ctx.strokeStyle = "#60a5fa";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(playX, 0);
+        ctx.lineTo(playX, h);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function renderActiveBar() {
+        const rec = currentRec();
+        const bar = data?.bars[activeBarIdx];
+        if (!rec || !bar) return;
+
+        const mNum = bar.measure_num;
+        const subLbl = bar.sub_label || "1";
+        const isRun = bar.event_type === "bass_run";
+        const isVer = bar.status === "verified";
+
+        $("barTitle").textContent = `m.${mNum} · ${subLbl}`;
+        $("cropTsOverlay").textContent = `${bar.section} · m.${mNum}`;
+        $("chordSymbol").textContent = bar.chord || "?";
+        $("fretsMono").textContent = fmtFrets(bar.frets);
+        $("reasonLine").textContent = bar.verification_reason || "";
+
+        const dot = $("statusDot");
+        const stTxt = $("statusText");
+        if (isVer) {
+          dot.style.background = "var(--ok)";
+          stTxt.textContent = "Verified";
+          stTxt.style.color = "var(--ok)";
+        } else if (isRun) {
+          dot.style.background = "var(--lnk)";
+          stTxt.textContent = "Bass run";
+          stTxt.style.color = "var(--lnk)";
+        } else if (bar.agree) {
+          dot.style.background = "var(--ok)";
+          stTxt.textContent = "Strong audio match";
+          stTxt.style.color = "var(--ok)";
+        } else {
+          dot.style.background = "var(--warn)";
+          stTxt.textContent = "Audio estimate";
+          stTxt.style.color = "var(--muted)";
+        }
+
+        if (rec.audioOnly) {
+          $("aoChordBig").textContent = bar.chord || "?";
+          $("aoFretsLine").textContent = fmtFrets(bar.frets);
+          $("aoNotesLine").textContent = bar.audio?.guitab_notes ? `Notes: ${bar.audio.guitab_notes}` : "";
+        }
+
+        renderFretboard(bar);
+        renderPipOverlay(curPlayTime);
+
+        // Quick alternate voicings
+        const alts = $("altsList");
+        alts.innerHTML = "";
+        (bar.alternatives || []).forEach(alt => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "alt-chip mono";
+          btn.textContent = `${alt.chord} (${fmtFrets(alt.frets)})`;
+          btn.addEventListener("click", () => {
+            if (alt.chord !== "Raw frets") bar.chord = alt.chord;
+            bar.frets = [...alt.frets];
+            bar.thumb_over = Boolean(alt.thumb_over);
+            bar.event_type = "chord";
+            onBarEdited(bar);
+          });
+          alts.appendChild(btn);
+        });
+
+        // Sync hidden/open editor fields
+        $("editChord").value = bar.chord || "";
+        $("editEventType").value = bar.event_type || "chord";
+        fretInputs.forEach((inp, i) => {
+          const v = (bar.frets || [])[i];
+          inp.value = v === null || v === undefined ? "x" : String(v);
+        });
+        $("editThumbOver").checked = Boolean(bar.thumb_over);
+        $("editNotes").value = bar.reviewer_notes || "";
+
+        // Horizontal-only smooth scroll on TAB strip (never yanks vertical page scroll)
+        $("tabTrack").querySelectorAll(".tab-slot-card").forEach(node => {
+          const isAct = Number(node.dataset.idx) === activeBarIdx;
+          node.classList.toggle("tab-slot-active", isAct);
+          node.style.boxShadow = isAct ? "inset 0 3px 0 var(--pri)" : "none";
+          node.style.background = isAct ? "color-mix(in srgb, var(--pri) 16%, var(--surf))" : "";
+          if (isAct) {
+            const scroller = $("tabScroll");
+            if (scroller) {
+              const targetLeft = Math.max(0, node.offsetLeft - (scroller.clientWidth / 2) + (node.offsetWidth / 2));
+              const behavior = Math.abs(scroller.scrollLeft - targetLeft) > 480 ? "auto" : "smooth";
+              scroller.scrollTo({ left: targetLeft, behavior });
+            }
+          }
+        });
+      }
+
+      function renderTabTimeline() {
+        const track = $("tabTrack");
+        const clef = track.firstElementChild;
+        track.innerHTML = "";
+        track.appendChild(clef);
+        if (!data) return;
+
+        data.bars.forEach((bar, idx) => {
+          if (activeFilter === "runs" && bar.event_type !== "bass_run") return;
+          if (activeFilter === "chords" && bar.event_type === "bass_run") return;
+          if (activeFilter === "verified" && bar.status !== "verified" && !bar.agree) return;
+
+          const isMeasureEnd = bar.sub_in_measure === (bar.slots_per_measure || 8);
+          const isMeasureStart = bar.sub_in_measure === 1;
+          const isRun = bar.event_type === "bass_run";
+          const isVer = bar.status === "verified";
+
+          const card = document.createElement("div");
+          card.dataset.idx = String(idx);
+          card.className = "tab-slot-card";
+          card.style.borderRight = isMeasureEnd ? "2px solid color-mix(in srgb, var(--fg) 55%, transparent)" : "1px dashed color-mix(in srgb, var(--bdr) 65%, transparent)";
+
+          const head = document.createElement("div");
+          head.className = "tab-slot-hd";
+          head.innerHTML = `
+            <div class="mono" style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 2px;line-height:1;">
+              <span>${isMeasureStart ? bar.measure_num : ""}</span>
+              <span style="opacity:0.65;">${bar.sub_label || ""}</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:3px;font-weight:700;font-size:11px;line-height:1.2;color:${isRun ? "var(--lnk)" : "var(--fg)"};">
+              ${isVer ? `<span style="width:5px;height:5px;border-radius:999px;background:var(--ok);flex-shrink:0;"></span>` : ""}
+              <span class="truncate">${bar.chord || ""}</span>
+            </div>
+          `;
+
+          const staff = document.createElement("div");
+          staff.className = "tab-staff";
+          for (let sIdx = 5; sIdx >= 0; sIdx--) {
+            const line = document.createElement("div");
+            line.className = "tab-line";
+            const f = (bar.frets || [])[sIdx];
+            if (f !== null && f !== undefined) {
+              const num = document.createElement("span");
+              num.className = "tab-num mono";
+              if (isRun) { num.style.color = "var(--lnk)"; num.textContent = String(f); }
+              else if (sIdx === 0 && bar.thumb_over) { num.style.color = "var(--warn)"; num.textContent = `T${f}`; }
+              else { num.textContent = String(f); }
+              line.appendChild(num);
+            }
+            staff.appendChild(line);
+          }
+
+          const ph = document.createElement("div");
+          ph.className = "tab-playhead hidden";
+          card.appendChild(head);
+          card.appendChild(staff);
+          card.appendChild(ph);
+          card.addEventListener("click", () => selectBar(idx, true));
+          track.appendChild(card);
+        });
+      }
+
+      function buildMiniChordSvg(frets, thumbOver) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 132 108");
+        svg.setAttribute("class", "grip-svg");
+        const add = (tag, attrs) => {
+          const el = document.createElementNS(ns, tag);
+          Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+          svg.appendChild(el);
+          return el;
+        };
+
+        const pos = (frets || []).filter(f => typeof f === "number" && f > 0);
+        const minF = pos.length ? Math.min(...pos) : 1;
+        const maxF = pos.length ? Math.max(...pos) : 4;
+        const baseFret = maxF <= 4 ? 1 : Math.max(1, minF);
+        const numFrets = 4;
+        const left = 26, top = 22, gridW = 90, gridH = 74;
+        const sGap = gridW / 5, fGap = gridH / numFrets;
+
+        if (baseFret === 1) {
+          add("rect", { x: left - 1, y: top - 3, width: gridW + 2, height: 4, fill: "#efe6d4", rx: 1 });
+        } else {
+          add("line", { x1: left, y1: top, x2: left + gridW, y2: top, stroke: "#c29c5c", "stroke-width": 1.6 });
+          const fLbl = add("text", { x: left - 6, y: top + fGap * 0.65, "text-anchor": "end", fill: "#e6dbc6", "font-family": "ui-monospace, monospace", "font-size": 10, "font-weight": 700 });
+          fLbl.textContent = `${baseFret}fr`;
+        }
+        for (let r = 1; r <= numFrets; r++) {
+          const y = top + r * fGap;
+          add("line", { x1: left, y1: y, x2: left + gridW, y2: y, stroke: "#8f7556", "stroke-width": 1.1 });
+        }
+        for (let s = 0; s < 6; s++) {
+          const x = left + s * sGap;
+          add("line", { x1: x, y1: top, x2: x, y2: top + gridH, stroke: s < 3 ? "#d8ac6c" : "#e5e0d6", "stroke-width": 1.4 - s * 0.1 });
+          const f = (frets || [])[s];
+          if (f === null || f === undefined) {
+            const xTxt = add("text", { x, y: top - 7, "text-anchor": "middle", fill: "#94a3b8", "font-family": "ui-monospace, monospace", "font-size": 11 });
+            xTxt.textContent = "×";
+          } else if (f === 0) {
+            add("circle", { cx: x, cy: top - 10, r: 4, fill: "none", stroke: "#34d399", "stroke-width": 1.5 });
+          } else {
+            const rel = f - baseFret + 1;
+            if (rel >= 1 && rel <= numFrets) {
+              const cy = top + (rel - 0.5) * fGap;
+              const isThumb = s === 0 && Boolean(thumbOver);
+              add("circle", { cx: x, cy, r: 6.5, fill: isThumb ? "#d97706" : "#0f766e", stroke: "#fdf9f0", "stroke-width": 1.2 });
+              if (isThumb) {
+                const tTxt = add("text", { x, y: cy + 3, "text-anchor": "middle", fill: "#fff", "font-family": "ui-monospace, monospace", "font-size": 9, "font-weight": 700 });
+                tTxt.textContent = "T";
+              }
+            }
+          }
+        }
+        return svg;
+      }
+
+      function switchView(viewName) {
+        const isStudy = viewName === "study";
+        const isGrips = viewName === "grips";
+        const isMoves = viewName === "moves";
+        $("studyView").classList.toggle("hidden", !isStudy);
+        $("gripsView").classList.toggle("hidden", !isGrips);
+        $("movesView").classList.toggle("hidden", !isMoves);
+        $("tabStudy").classList.toggle("active", isStudy);
+        $("tabGrips").classList.toggle("active", isGrips);
+        $("tabMoves").classList.toggle("active", isMoves);
+        if (isGrips) renderGripLibrary();
+        else if (isMoves) renderMovesLibrary();
+        else requestAnimationFrame(() => renderTimelineWave(curPlayTime));
+      }
+
+      function classifyGripRole(chord, frets, thumbOver) {
+        const c = chord || "";
+        const hi = Math.max(...(frets || []).filter(f => f !== null && f !== undefined), 0);
+        if (c.includes("dim")) return "Diminished passing";
+        if (c.includes("6/9")) return "Swing 6/9 voicing";
+        if (c.includes("/") && thumbOver) return "Thumb slash inversion";
+        if (c.includes("/")) return "Slash-bass inversion";
+        if (/6\b/.test(c) && hi >= 8) return "High-neck 6th lift";
+        if (/6\b/.test(c)) return "6th color grip";
+        if (/9\b/.test(c)) return "Swing 9th voicing";
+        if (/m7/.test(c)) return "Minor 7th shape";
+        if (/7\b/.test(c)) return thumbOver ? "Thumb dominant 7th" : "Dominant 7th";
+        if (/m\b/.test(c)) return thumbOver ? "Thumb-over minor" : "Minor triad";
+        return thumbOver ? "Thumb-over major" : "Open / triad grip";
+      }
+
+      function renderGripLibrary() {
+        const grid = $("gripLibGrid");
+        if (!grid) return;
+        const map = new Map();
+        const wantAudio = activeGripFilter === "audio";
+        const wantVerifiedOnly = activeGripFilter === "verified";
+
+        RECORDINGS.forEach((rec, recIdx) => {
+          if (wantAudio && !rec.audioOnly) return;
+          if (!wantAudio && rec.audioOnly) return;
+          const bars = (recIdx === activeRecIdx && data?.bars) ? data.bars : unpackRecBars(rec);
+          let saved = null;
+          if (recIdx !== activeRecIdx) {
+            try { saved = JSON.parse(localStorage.getItem(`pw_8th_edits_${rec.id}`) || "null"); } catch (_) {}
+          }
+          let prevKey = null, prevTime = -99;
+          bars.forEach((origB, barIdx) => {
+            const b = saved && saved[origB.bar_id] ? { ...origB, ...saved[origB.bar_id] } : origB;
+            if (b.event_type === "bass_run") return;
+            if (!b.chord || b.chord === "?") return;
+            const played = (b.frets || []).filter(f => f !== null && f !== undefined);
+            if (played.length < 3) return;
+            const isVer = b.status === "verified";
+            const isStrong = Boolean(b.agree);
+            if (wantVerifiedOnly && !isVer) return;
+            if (wantAudio && !isStrong && !isVer) return;
+
+            const fretStr = fmtFrets(b.frets);
+            const key = `${b.chord}|${fretStr}|${b.thumb_over ? 1 : 0}`;
+            if (!map.has(key)) {
+              map.set(key, {
+                chord: b.chord,
+                frets: [...(b.frets || [])],
+                fretStr,
+                thumbOver: Boolean(b.thumb_over),
+                verifiedCount: 0,
+                slotCount: 0,
+                moments: [],
+              });
+            }
+            const entry = map.get(key);
+            entry.slotCount++;
+            if (isVer) entry.verifiedCount++;
+            if (key !== prevKey || (b.start - prevTime) > 2.5) {
+              entry.moments.push({ recIdx, barIdx, start: b.start, tag: rec.shortTag || "Clip", verified: isVer });
+            }
+            prevKey = key;
+            prevTime = b.start;
+          });
+        });
+
+        let entries = Array.from(map.values()).filter(e => wantAudio || wantVerifiedOnly || e.verifiedCount > 0 || e.slotCount >= 2);
+        entries.sort((a, b) => (b.verifiedCount > 0 ? 1 : 0) - (a.verifiedCount > 0 ? 1 : 0) || b.slotCount - a.slotCount || a.chord.localeCompare(b.chord));
+
+        if (activeGripFilter === "thumb") entries = entries.filter(e => e.thumbOver);
+        else if (activeGripFilter === "slash") entries = entries.filter(e => e.chord.includes("/"));
+        else if (activeGripFilter === "jazz") entries = entries.filter(e => /(6|7|9|dim)/.test(e.chord));
+
+        entries = entries.slice(0, 40);
+
+        const verTotal = entries.filter(e => e.verifiedCount > 0).length;
+        $("gripLibSummary").textContent = wantAudio
+          ? `${entries.length} recurring swing voicings from Django — Alabamy Bound`
+          : `${entries.length} grips across Peerie Willie's 3 recordings (${verTotal} visually verified)`;
+
+        grid.innerHTML = "";
+        entries.forEach(entry => {
+          const card = document.createElement("div");
+          card.className = "grip-card";
+          const isVer = entry.verifiedCount > 0;
+          const role = classifyGripRole(entry.chord, entry.frets, entry.thumbOver);
+
+          const hd = document.createElement("div");
+          hd.className = "grip-card-hd";
+          hd.innerHTML = `<span class="grip-chord">${entry.chord}</span><span class="grip-badge mono" style="color:${entry.thumbOver ? "var(--warn)" : "var(--muted)"};">${entry.thumbOver ? "Thumb" : "Std"} · ${entry.slotCount}×</span>`;
+
+          const roleLine = document.createElement("div");
+          roleLine.className = "grip-role";
+          roleLine.innerHTML = `<span class="sdot" style="background:${isVer ? "var(--ok)" : wantAudio ? "var(--ok)" : "var(--muted)"};"></span><span>${role}</span>`;
+
+          const svg = buildMiniChordSvg(entry.frets, entry.thumbOver);
+          svg.style.cursor = "pointer";
+          svg.title = "Tap to hear voicing";
+          svg.addEventListener("click", () => auditionVoicing(entry.frets));
+
+          const mid = document.createElement("div");
+          mid.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;";
+          mid.innerHTML = `<span class="mono" style="font-size:11px;color:var(--muted);">${entry.thumbOver && entry.frets[0] !== null ? "T" : ""}${entry.fretStr}</span>`;
+          const playBtn = document.createElement("button");
+          playBtn.type = "button";
+          playBtn.className = "chip";
+          playBtn.textContent = "♪ Hear";
+          playBtn.addEventListener("click", () => auditionVoicing(entry.frets));
+          mid.appendChild(playBtn);
+
+          const jumps = document.createElement("div");
+          jumps.className = "grip-jumps";
+          const sortedMoments = [...entry.moments].sort((a, b) => (b.verified ? 1 : 0) - (a.verified ? 1 : 0));
+          sortedMoments.slice(0, 4).forEach(m => {
+            const jb = document.createElement("button");
+            jb.type = "button";
+            jb.className = "grip-jump mono";
+            jb.textContent = `${m.tag} ${fmtTime(m.start)}`;
+            jb.addEventListener("click", () => {
+              switchView("study");
+              if (m.recIdx !== activeRecIdx) switchRecording(m.recIdx);
+              selectBar(m.barIdx, true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+            jumps.appendChild(jb);
+          });
+
+          card.appendChild(hd);
+          card.appendChild(roleLine);
+          card.appendChild(svg);
+          card.appendChild(mid);
+          card.appendChild(jumps);
+          grid.appendChild(card);
+        });
+      }
+
+      const SIGNATURE_MOVES = [
+        {
+          id: "pw_d_dfsharp_g",
+          title: "D → D/F# → G Thumb-Over Walk",
+          player: "Peerie Willie",
+          cats: ["pw", "walk"],
+          bassMotion: "D → F# → G",
+          tempoMs: 420,
+          tip: "Keep the open D triad ringing while wrapping your thumb onto fret 2 (F#), then slide seamlessly up one fret into the 3rd-fret thumb G.",
+          steps: [
+            { chord: "D", frets: [null, null, 0, 2, 3, 2], thumb: false },
+            { chord: "D/F#", frets: [2, null, 0, 2, 3, null], thumb: true },
+            { chord: "G", frets: [3, null, 5, 4, 3, null], thumb: true },
+          ],
+          spots: [
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 96 },
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 204 },
+            { recId: "margaret_robertson_set2", barIdx: 223 },
+          ],
+        },
+        {
+          id: "pw_m2_a_a7g_dfsharp",
+          title: "A7 → A7/G → D/F# Falling Bass Walk",
+          player: "Peerie Willie",
+          cats: ["pw", "walk"],
+          bassMotion: "A → G → F# (thumb walkdown)",
+          tempoMs: 420,
+          tip: "Hear this clear in the Set 2 close-up & macro shots: release the 5th-fret thumb A7 down to 3rd-fret A7/G (strings 4–2 barred at fret 2) and settle smoothly into 2nd-fret thumb D/F#.",
+          steps: [
+            { chord: "A7", frets: [5, null, 5, 6, null, null], thumb: true },
+            { chord: "A7/G", frets: [3, null, 2, 2, 2, null], thumb: true },
+            { chord: "D/F#", frets: [2, null, 0, 2, 3, null], thumb: true },
+          ],
+          spots: [
+            { recId: "margaret_robertson_set2", barIdx: 217 },
+            { recId: "margaret_robertson_set2", barIdx: 223 },
+            { recId: "margaret_robertson_set2", barIdx: 237 },
+          ],
+        },
+        {
+          id: "pw_high_d6_lift",
+          title: "Low-to-High D/F# → D6/9 Neck Lift",
+          player: "Peerie Willie",
+          cats: ["pw", "jump"],
+          bassMotion: "F# → D (10th fr) → D",
+          tempoMs: 450,
+          tip: "Peerie Willie's signature Shetland jump: leaps from 2nd-fret D/F# up to the upper-neck 10th-fret D6 / D6/9 for bright rhythmic punch, then drops back to D.",
+          steps: [
+            { chord: "D/F#", frets: [2, null, 0, 2, 3, null], thumb: true },
+            { chord: "D6", frets: [10, null, 9, 11, 10, null], thumb: true },
+            { chord: "D", frets: [null, null, 0, 2, 3, 2], thumb: false },
+          ],
+          spots: [
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 86 },
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 180 },
+          ],
+        },
+        {
+          id: "pw_bb7_d6_jump",
+          title: "G → E/G# → Bb6 Chromatic Walk",
+          player: "Peerie Willie",
+          cats: ["pw", "jump"],
+          bassMotion: "G → G# → Bb",
+          tempoMs: 440,
+          tip: "Walks chromatically up the low E string from 3rd-fret G through 4th-fret E/G# and bold 6th-fret thumb Bb6/Bb7.",
+          steps: [
+            { chord: "G", frets: [3, null, 5, 4, 3, null], thumb: true },
+            { chord: "E/G#", frets: [4, null, 6, 4, 5, null], thumb: true },
+            { chord: "Bb6", frets: [6, null, 5, 7, 6, null], thumb: true },
+          ],
+          spots: [
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 44 },
+          ],
+        },
+        {
+          id: "pw_d_inversion_rock",
+          title: "D → D/A → D/F# Bass Inversion Cycle",
+          player: "Peerie Willie",
+          cats: ["pw", "walk"],
+          bassMotion: "D → A → F#",
+          tempoMs: 420,
+          tip: "Holds a single D major fiddle bar while cycling three distinct guitar bass roots across open D, 5th-fret D/A, and 2nd-fret D/F#—turning static harmony into a moving bass line.",
+          steps: [
+            { chord: "D", frets: [null, 5, 4, 2, 3, null], thumb: false },
+            { chord: "D/A", frets: [5, 5, 7, 7, 7, null], thumb: true },
+            { chord: "D/F#", frets: [2, null, 0, 2, 3, null], thumb: true },
+          ],
+          spots: [
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 160 },
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 164 },
+            { recId: "margaret_robertson_set2", barIdx: 237 },
+          ],
+        },
+        {
+          id: "pw_ae_egsharp_a",
+          title: "A/E → E/G# → A Rising Bass Cadence",
+          player: "Peerie Willie",
+          cats: ["pw", "walk"],
+          bassMotion: "E → G# → A",
+          tempoMs: 420,
+          tip: "Walks right up the low E string from open E (A/E), through 4th-fret thumb G# (E/G#), locking squarely onto the 5th-fret thumb-over A chord.",
+          steps: [
+            { chord: "A/E", frets: [0, null, 2, 2, 2, null], thumb: false },
+            { chord: "E/G#", frets: [4, null, 6, 4, 5, null], thumb: true },
+            { chord: "A", frets: [5, null, 7, 6, 5, null], thumb: true },
+          ],
+          spots: [
+            { recId: "margaret_robertson_set2", barIdx: 184 },
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 116 },
+          ],
+        },
+        {
+          id: "pw_c_csharp_d",
+          title: "C → C# → A/C# → D/F# Chromatic Turnaround",
+          player: "Peerie Willie",
+          cats: ["pw", "walk"],
+          bassMotion: "C → C# → D / F#",
+          tempoMs: 390,
+          tip: "Connects the modal bVII (C) back to D major by sliding chromatically up the A string onto C# (A/C# first inversion).",
+          steps: [
+            { chord: "C", frets: [null, 3, 2, 0, 1, null], thumb: false },
+            { chord: "→C#", frets: [null, 4, null, null, null, null], thumb: false, run: true },
+            { chord: "A/C#", frets: [null, 4, 2, 2, 2, null], thumb: false },
+            { chord: "D/F#", frets: [2, null, 0, 2, 3, null], thumb: true },
+          ],
+          spots: [
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 192 },
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 208 },
+          ],
+        },
+        {
+          id: "pw_g_am_bm7_arch",
+          title: "G → Am6 → G Shetland Comp Color",
+          player: "Peerie Willie",
+          cats: ["pw", "walk"],
+          bassMotion: "G → A → G",
+          tempoMs: 370,
+          tip: "Fills a long G major phrase by shifting between 3rd-fret G and 5th-fret Am6 shell color for swing lift.",
+          steps: [
+            { chord: "G", frets: [3, null, 5, 4, 3, null], thumb: true },
+            { chord: "Am6", frets: [5, null, 4, 5, null, null], thumb: true },
+            { chord: "G", frets: [3, null, 5, 4, 3, null], thumb: true },
+          ],
+          spots: [
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 32 },
+          ],
+        },
+        {
+          id: "pw_bb6_boom_chick",
+          title: "Bb6 Thumb-Over Alternating Boom-Chick",
+          player: "Peerie Willie",
+          cats: ["pw", "walk"],
+          bassMotion: "Bb → D → Bb → G",
+          tempoMs: 380,
+          tip: "After modulating to Bb major in the Strathspey & Reel, he anchors his thumb on fret 6 (Bb6) and bounces single inner bass notes (D, Bb, G) between crisp chord stabs.",
+          steps: [
+            { chord: "Bb6", frets: [6, null, 5, 7, 6, null], thumb: true },
+            { chord: "→D", frets: [null, 5, null, null, null, null], thumb: false, run: true },
+            { chord: "Bb6", frets: [6, null, 5, 7, 6, null], thumb: true },
+            { chord: "→G", frets: [null, null, 5, null, null, null], thumb: false, run: true },
+          ],
+          spots: [
+            { recId: "margaret_robertson_msr", barIdx: 515 },
+            { recId: "margaret_robertson_msr", barIdx: 532 },
+            { recId: "margaret_robertson_msr", barIdx: 562 },
+          ],
+        },
+        {
+          id: "pw_a_a6_e_drop",
+          title: "5th-Fret A ↔ A6 with Open-E Bass Drop",
+          player: "Peerie Willie",
+          cats: ["pw", "walk"],
+          bassMotion: "A → E (open) → A",
+          tempoMs: 410,
+          tip: "Lets the open low E string ring on the offbeat while shifting his 5th-fret thumb A triad into the jazzy A6 color shape (T5 x 4 6 5 x).",
+          steps: [
+            { chord: "A", frets: [5, null, 7, 6, 5, null], thumb: true },
+            { chord: "→E", frets: [0, null, null, null, null, null], thumb: false, run: true },
+            { chord: "A6", frets: [5, null, 4, 6, 5, null], thumb: true },
+            { chord: "A", frets: [5, null, 7, 6, 5, null], thumb: true },
+          ],
+          spots: [
+            { recId: "margaret_robertson_set2", barIdx: 192 },
+            { recId: "margaret_robertson_set2", barIdx: 302 },
+            { recId: "margaret_robertson_msr", barIdx: 192 },
+            { recId: "margaret_robertson_msr", barIdx: 483 },
+          ],
+        },
+        {
+          id: "pw_bmfsharp_ae_a_g",
+          title: "D/F# → A7/G → A6 Shetland Turnaround",
+          player: "Peerie Willie",
+          cats: ["pw", "jump"],
+          bassMotion: "F# → G → A",
+          tempoMs: 410,
+          tip: "Climbs cleanly up the bass from 2nd-fret thumb D/F# through 3rd-fret thumb A7/G into 5th-fret A6—classic Shetland rhythm momentum.",
+          steps: [
+            { chord: "D/F#", frets: [2, null, 0, 2, 3, null], thumb: true },
+            { chord: "A7/G", frets: [3, null, 2, 2, 2, null], thumb: true },
+            { chord: "A6", frets: [5, null, 4, 6, 5, null], thumb: true },
+          ],
+          spots: [
+            { recId: "tom_anderson_auld_resting_chair", barIdx: 184 },
+            { recId: "margaret_robertson_set2", barIdx: 190 },
+          ],
+        },
+        {
+          id: "dj_g_g6_g69",
+          title: "Gypsy Swing G → G6 → G6/9 Shimmer",
+          player: "Django",
+          cats: ["django"],
+          bassMotion: "G pedal (fret 3)",
+          tempoMs: 390,
+          tip: "Classic Hot Club la pompe tonic movement: keeps G anchored at the 3rd fret while cycling the middle strings through major, 6th, and 6/9 swing colors.",
+          steps: [
+            { chord: "G", frets: [3, null, 5, 4, 3, null], thumb: true },
+            { chord: "G6", frets: [3, null, 2, 4, 3, null], thumb: true },
+            { chord: "G6/9", frets: [3, 2, 2, 2, 3, null], thumb: false },
+          ],
+          spots: [
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 130 },
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 356 },
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 452 },
+          ],
+        },
+        {
+          id: "dj_d_dominant_cycle",
+          title: "D/F# → D6/9 → D7 → D9 Swing Dominant",
+          player: "Django",
+          cats: ["django"],
+          bassMotion: "F# → D",
+          tempoMs: 410,
+          tip: "Transforms a static V7 bar into melodic swing comping by threading four voicing colors across the 5th-fret D position.",
+          steps: [
+            { chord: "D/F#", frets: [2, null, 0, 2, 3, null], thumb: true },
+            { chord: "D6/9", frets: [null, 5, 4, 4, 5, null], thumb: false },
+            { chord: "D7", frets: [null, 5, 4, 5, 3, null], thumb: false },
+            { chord: "D9", frets: [null, 5, 4, 5, 5, null], thumb: false },
+          ],
+          spots: [
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 381 },
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 240 },
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 61 },
+          ],
+        },
+        {
+          id: "dj_a69_a7_em",
+          title: "A6/9 → A7 → Em Swing Pivot",
+          player: "Django",
+          cats: ["django"],
+          bassMotion: "A → A → E",
+          tempoMs: 410,
+          tip: "Tight 5th-fret color drop from A6/9 into thumb-over A7 before releasing down to open Em—pure rhythmic swing lift behind the violin.",
+          steps: [
+            { chord: "A6/9", frets: [5, 4, 4, 4, 5, null], thumb: false },
+            { chord: "A7", frets: [5, null, 5, 6, 5, null], thumb: true },
+            { chord: "Em", frets: [0, 2, 2, 0, 0, null], thumb: false },
+          ],
+          spots: [
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 90 },
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 175 },
+            { recId: "django_reinhardt_alabamy_bound", barIdx: 51 },
+          ],
+        },
+      ];
+
+      let moveAudioMode = "guitar"; // "guitar" | "mix" | "synth"
+      let moveAudioSrcKey = "";
+      let moveAudioStopTimer = null;
+      let activeMovePlayBtn = null;
+      let activeMovePlayId = null;
+
+      function stopMovePlayback() {
+        movePlayTimers.forEach(t => clearTimeout(t));
+        movePlayTimers = [];
+        if (moveAudioStopTimer) {
+          clearInterval(moveAudioStopTimer);
+          moveAudioStopTimer = null;
+        }
+        const ma = $("moveAudio");
+        if (ma) {
+          try { ma.pause(); } catch (_) {}
+        }
+        document.querySelectorAll(".move-step.playing, .move-ex-group.playing").forEach(el => el.classList.remove("playing"));
+        document.querySelectorAll(".move-ex-play[data-label]").forEach(b => { b.textContent = "▶ " + b.dataset.label; });
+        if (activeMovePlayBtn) {
+          activeMovePlayBtn.textContent = activeMovePlayBtn.dataset.idleLabel || "▶ Play All";
+          activeMovePlayBtn = null;
+        }
+        activeMovePlayId = null;
+      }
+
+      function getMovePhraseBounds(rec, barIdx) {
+        const rawBars = rec?.data?.bars || [];
+        const b = rawBars[barIdx];
+        if (!b) return [0, 2.4];
+        const mNum = Array.isArray(b) ? b[2] : b.measure_num;
+        const secIdx = Array.isArray(b) ? b[1] : b.section;
+        const bStart = Array.isArray(b) ? b[6] : b.start;
+        // Start slightly before the target measure or bar so the full move sounds natural
+        let t0 = bStart;
+        let t1 = bStart + 2.4;
+        for (let j = barIdx; j >= Math.max(0, barIdx - 4); j--) {
+          const r = rawBars[j];
+          const rm = Array.isArray(r) ? r[2] : r.measure_num;
+          const rs = Array.isArray(r) ? r[1] : r.section;
+          if (rm === mNum && rs === secIdx) t0 = Array.isArray(r) ? r[6] : r.start;
+          else break;
+        }
+        for (let j = barIdx; j < Math.min(rawBars.length, barIdx + 16); j++) {
+          const r = rawBars[j];
+          const re = Array.isArray(r) ? r[7] : r.end;
+          t1 = re;
+          if (t1 - t0 >= 2.2) break;
+        }
+        t0 = Math.max(0, t0 - 0.06);
+        t1 = Math.max(t0 + 1.8, Math.min(t0 + 3.2, t1 + 0.08));
+        return [t0, t1];
+      }
+
+      function playMoveRealAudio(recIdx, barIdx, move, stepNodes, groupEl, playBtnEl, onFinish) {
+        const rec = RECORDINGS[recIdx];
+        if (!rec) { if (onFinish) onFinish(); return; }
+        const srcUrl = (moveAudioMode === "mix" ? rec.audio?.mix : rec.audio?.guitar) || rec.audio?.mix;
+        if (!srcUrl) { if (onFinish) onFinish(); return; }
+
+        // Pause Study playback if active
+        const mainAudio = $("audioPlayer");
+        if (mainAudio && !mainAudio.paused) togglePlay();
+
+        const [t0, t1] = getMovePhraseBounds(rec, barIdx);
+        const dur = Math.max(0.5, t1 - t0);
+        const ma = $("moveAudio");
+        const srcKey = `${rec.id}|${moveAudioMode}`;
+
+        if (groupEl) groupEl.classList.add("playing");
+        if (playBtnEl && playBtnEl.dataset.label) playBtnEl.textContent = "■ " + playBtnEl.dataset.label;
+
+        const startAt = () => {
+          const rate = $("audioPlayer")?.playbackRate || 1;
+          ma.playbackRate = rate;
+          try { ma.currentTime = t0; } catch (_) {}
+          ma.play().then(() => {
+            // Animate step pills proportionally across the real audio phrase
+            moveAudioStopTimer = setInterval(() => {
+              if (ma.paused) return;
+              const elapsed = ma.currentTime - t0;
+              const frac = Math.max(0, Math.min(0.999, elapsed / dur));
+              const sIdx = Math.floor(frac * stepNodes.length);
+              stepNodes.forEach((n, i) => n.classList.toggle("playing", i === sIdx));
+              if (ma.currentTime >= t1 || ma.ended) {
+                clearInterval(moveAudioStopTimer);
+                moveAudioStopTimer = null;
+                ma.pause();
+                stepNodes.forEach(n => n.classList.remove("playing"));
+                if (groupEl) groupEl.classList.remove("playing");
+                if (playBtnEl && playBtnEl.dataset.label) playBtnEl.textContent = "▶ " + playBtnEl.dataset.label;
+                if (onFinish) onFinish();
+              }
+            }, 45);
+          }).catch(() => {
+            showToast("Tap Play again to enable audio");
+            if (groupEl) groupEl.classList.remove("playing");
+            if (playBtnEl && playBtnEl.dataset.label) playBtnEl.textContent = "▶ " + playBtnEl.dataset.label;
+            if (onFinish) onFinish();
+          });
+        };
+
+        if (moveAudioSrcKey !== srcKey || !ma.src) {
+          moveAudioSrcKey = srcKey;
+          ma.src = srcUrl;
+          ma.addEventListener("loadedmetadata", startAt, { once: true });
+          ma.load();
+        } else if (ma.readyState >= 1) {
+          startAt();
+        } else {
+          ma.addEventListener("loadedmetadata", startAt, { once: true });
+        }
+      }
+
+      function playMoveSynth(move, stepNodes, onFinish) {
+        const gap = move.tempoMs || 420;
+        move.steps.forEach((st, i) => {
+          const t1 = setTimeout(() => {
+            stepNodes.forEach(n => n.classList.remove("playing"));
+            if (stepNodes[i]) stepNodes[i].classList.add("playing");
+            auditionVoicing(st.frets);
+          }, i * gap);
+          movePlayTimers.push(t1);
+        });
+        const tEnd = setTimeout(() => {
+          stepNodes.forEach(n => n.classList.remove("playing"));
+          if (onFinish) onFinish();
+        }, move.steps.length * gap + 320);
+        movePlayTimers.push(tEnd);
+      }
+
+      function renderMovesLibrary() {
+        const grid = $("movesLibGrid");
+        if (!grid) return;
+        stopMovePlayback();
+        let moves = SIGNATURE_MOVES;
+        if (activeMoveFilter !== "all") {
+          moves = SIGNATURE_MOVES.filter(m => m.cats.includes(activeMoveFilter));
+        }
+
+        const totalEx = moves.reduce((acc, m) => acc + m.spots.filter(sp => RECORDINGS.some(r => r.id === sp.recId && r.data?.bars?.[sp.barIdx])).length, 0);
+        const modeLabel = moveAudioMode === "guitar" ? "isolated guitar audio" : moveAudioMode === "mix" ? "full mix audio" : "synth preview";
+        $("movesLibSummary").textContent = `${moves.length} signature moves · ${totalEx} real recording examples (${modeLabel} · follows dock speed)`;
+        grid.innerHTML = "";
+
+        moves.forEach(move => {
+          const card = document.createElement("div");
+          card.className = "move-card";
+
+          const validSpots = [];
+          move.spots.forEach(sp => {
+            const recIdx = RECORDINGS.findIndex(r => r.id === sp.recId);
+            if (recIdx === -1) return;
+            const rec = RECORDINGS[recIdx];
+            const rawBar = rec?.data?.bars?.[sp.barIdx];
+            if (!rawBar) return;
+            const startSec = Array.isArray(rawBar) ? rawBar[6] : rawBar.start;
+            const mNum = Array.isArray(rawBar) ? rawBar[2] : rawBar.measure_num;
+            validSpots.push({ recIdx, rec, barIdx: sp.barIdx, startSec, mNum });
+          });
+
+          const hd = document.createElement("div");
+          hd.className = "move-hd";
+          const titleWrap = document.createElement("div");
+          titleWrap.style.minWidth = "0";
+          const badgeColor = move.player === "Django" ? "var(--lnk)" : "var(--ok)";
+          titleWrap.innerHTML = `
+            <h3 class="move-title">${move.title}</h3>
+            <div class="move-meta">
+              <span class="move-pill" style="color:${badgeColor};">${move.player}</span>
+              <span class="mono">Bass: ${move.bassMotion}</span>
+            </div>
+          `;
+
+          const playAllBtn = document.createElement("button");
+          playAllBtn.type = "button";
+          playAllBtn.className = "icon-btn pri";
+          playAllBtn.style.flexShrink = "0";
+          const idleLbl = moveAudioMode === "synth"
+            ? "▶ Synth"
+            : validSpots.length > 1 ? `▶ Play All (${validSpots.length})` : "▶ Play Move";
+          playAllBtn.textContent = idleLbl;
+          playAllBtn.dataset.idleLabel = idleLbl;
+          hd.appendChild(titleWrap);
+          hd.appendChild(playAllBtn);
+
+          const stepsWrap = document.createElement("div");
+          stepsWrap.className = "move-steps";
+          const stepNodes = [];
+          move.steps.forEach((st, idx) => {
+            if (idx > 0) {
+              const arr = document.createElement("span");
+              arr.className = "move-arrow";
+              arr.textContent = "→";
+              stepsWrap.appendChild(arr);
+            }
+            const sb = document.createElement("button");
+            sb.type = "button";
+            sb.className = "move-step";
+            sb.title = "Tap to hear this chord voicing";
+            const fStr = (st.thumb && st.frets[0] !== null ? "T" : "") + fmtFrets(st.frets);
+            sb.innerHTML = `
+              <span class="move-step-chord" style="color:${st.run ? "var(--lnk)" : "var(--fg)"};">${st.chord}</span>
+              <span class="move-step-frets mono" style="color:${st.thumb ? "var(--warn)" : "var(--muted)"};">${fStr}</span>
+            `;
+            sb.addEventListener("click", () => {
+              stopMovePlayback();
+              sb.classList.add("playing");
+              auditionVoicing(st.frets);
+              const t = setTimeout(() => sb.classList.remove("playing"), 420);
+              movePlayTimers.push(t);
+            });
+            stepNodes.push(sb);
+            stepsWrap.appendChild(sb);
+          });
+
+          const tip = document.createElement("p");
+          tip.className = "move-tip";
+          tip.textContent = move.tip;
+
+          const foot = document.createElement("div");
+          foot.className = "move-foot";
+          const spotRefs = [];
+
+          validSpots.forEach((sp, spIdx) => {
+            const grp = document.createElement("div");
+            grp.className = "move-ex-group";
+            const lbl = `${sp.rec.shortTag || "Clip"} ${fmtTime(sp.startSec)}`;
+
+            const pBtn = document.createElement("button");
+            pBtn.type = "button";
+            pBtn.className = "move-ex-play mono";
+            pBtn.dataset.label = lbl;
+            pBtn.textContent = `▶ ${lbl}`;
+            pBtn.title = `Play real ${moveAudioMode === "mix" ? "mix" : "isolated guitar"} audio (m.${sp.mNum})`;
+
+            const sBtn = document.createElement("button");
+            sBtn.type = "button";
+            sBtn.className = "move-ex-study";
+            sBtn.textContent = "Study ↗";
+            sBtn.title = `Open m.${sp.mNum} in Study with Loop Bar ON`;
+
+            const exId = `${move.id}|${spIdx}`;
+            pBtn.addEventListener("click", () => {
+              if (activeMovePlayId === exId) {
+                stopMovePlayback();
+                return;
+              }
+              stopMovePlayback();
+              activeMovePlayId = exId;
+              if (moveAudioMode === "synth") {
+                grp.classList.add("playing");
+                pBtn.textContent = "■ " + lbl;
+                playMoveSynth(move, stepNodes, () => {
+                  grp.classList.remove("playing");
+                  pBtn.textContent = "▶ " + lbl;
+                  activeMovePlayId = null;
+                });
+              } else {
+                playMoveRealAudio(sp.recIdx, sp.barIdx, move, stepNodes, grp, pBtn, () => {
+                  activeMovePlayId = null;
+                });
+              }
+            });
+
+            sBtn.addEventListener("click", () => {
+              stopMovePlayback();
+              switchView("study");
+              if (sp.recIdx !== activeRecIdx) switchRecording(sp.recIdx);
+              loopMeasure = true;
+              $("btnLoopMeasure").classList.add("on");
+              selectBar(sp.barIdx, true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              showToast(`Looping m.${sp.mNum} · ${move.title}`);
+            });
+
+            grp.appendChild(pBtn);
+            grp.appendChild(sBtn);
+            foot.appendChild(grp);
+            spotRefs.push({ sp, grp, pBtn });
+          });
+
+          playAllBtn.addEventListener("click", () => {
+            const allId = `${move.id}|ALL`;
+            if (activeMovePlayId === allId) {
+              stopMovePlayback();
+              return;
+            }
+            stopMovePlayback();
+            activeMovePlayId = allId;
+            activeMovePlayBtn = playAllBtn;
+            playAllBtn.textContent = "■ Stop";
+
+            if (moveAudioMode === "synth" || !spotRefs.length) {
+              playMoveSynth(move, stepNodes, () => stopMovePlayback());
+              return;
+            }
+            const playChain = (k) => {
+              if (activeMovePlayId !== allId || k >= spotRefs.length) {
+                stopMovePlayback();
+                return;
+              }
+              const { sp, grp, pBtn } = spotRefs[k];
+              playMoveRealAudio(sp.recIdx, sp.barIdx, move, stepNodes, grp, pBtn, () => {
+                if (activeMovePlayId !== allId) return;
+                if (k + 1 < spotRefs.length) {
+                  const tGap = setTimeout(() => playChain(k + 1), 420);
+                  movePlayTimers.push(tGap);
+                } else {
+                  stopMovePlayback();
+                }
+              });
+            };
+            playChain(0);
+          });
+
+          card.appendChild(hd);
+          card.appendChild(stepsWrap);
+          card.appendChild(tip);
+          card.appendChild(foot);
+          grid.appendChild(card);
+        });
+      }
+
+      function onBarEdited(bar) {
+        saveEdits();
+        renderActiveBar();
+        renderTabTimeline();
+        renderTimelineWave(curPlayTime);
+      }
+
+      function seekMedia(t) {
+        const audio = $("audioPlayer");
+        const video = $("videoPlayer");
+        const pip = $("pipVideo");
+        const rec = currentRec();
+        const dur = getDuration();
+        const clamped = Math.max(0, Math.min(dur, t));
+        curPlayTime = clamped;
+        if (audio.src) audio.currentTime = clamped;
+        if (!rec?.audioOnly && video.src) video.currentTime = clamped;
+        if (!rec?.audioOnly && pip.src) pip.currentTime = clamped;
+        $("timeDisplay").textContent = `${fmtTime(clamped)} / ${fmtTime(dur)}`;
+        renderTimelineWave(clamped);
+        renderPipOverlay(clamped);
+      }
+
+      function selectBar(idx, seek = false) {
+        if (!data || !data.bars.length) return;
+        activeBarIdx = Math.max(0, Math.min(data.bars.length - 1, idx));
+        renderActiveBar();
+        if (seek) seekMedia(data.bars[activeBarIdx].start);
+      }
+
+      function setAudioSource(mode, keepTime = true) {
+        const rec = currentRec();
+        if (!rec) return;
+        if (mode === "violin" && !rec.audio?.violin) mode = "mix";
+        audioSourceMode = mode;
+        $("btnSrcMix").classList.toggle("active", mode === "mix");
+        $("btnSrcGuitar").classList.toggle("active", mode === "guitar");
+        $("btnSrcViolin").classList.toggle("active", mode === "violin");
+
+        const audio = $("audioPlayer");
+        const video = $("videoPlayer");
+        const pip = $("pipVideo");
+        const prevT = keepTime ? (audio.currentTime || curPlayTime) : (data?.bars[activeBarIdx]?.start || 0);
+        const wasPlaying = keepTime && !audio.paused;
+        const src = rec.audio[mode] || rec.audio.mix;
+        if (src) {
+          audio.src = src;
+          audio.addEventListener("loadedmetadata", () => {
+            const target = Math.min(prevT, audio.duration || prevT);
+            curPlayTime = target;
+            audio.currentTime = target;
+            if (!rec.audioOnly && video.src && video.readyState >= 1) video.currentTime = target;
+            if (!rec.audioOnly && pip.src && pip.readyState >= 1) pip.currentTime = target;
+            $("timeDisplay").textContent = `${fmtTime(target)} / ${fmtTime(audio.duration)}`;
+            renderTimelineWave(target);
+            renderPipOverlay(target);
+            if (wasPlaying) {
+              audio.play().catch(() => {});
+              if (!rec.audioOnly && video.src) video.play().catch(() => {});
+              if (!rec.audioOnly && pip.src) pip.play().catch(() => {});
+            }
+          }, { once: true });
+        }
+      }
+
+      function renderRecordingTabs() {
+        const wrap = $("recordingTabs");
+        wrap.innerHTML = "";
+        RECORDINGS.forEach((rec, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "rec-chip" + (idx === activeRecIdx ? " active" : "");
+          btn.textContent = CLEAN_TITLES[rec.id] || rec.shortTag || rec.label;
+          btn.addEventListener("click", () => {
+            switchView("study");
+            switchRecording(idx);
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function switchRecording(idx) {
+        activeRecIdx = idx;
+        const rec = currentRec();
+        if (!rec) return;
+
+        $("audioPlayer").pause();
+        $("videoPlayer").pause();
+        $("pipVideo").pause();
+        $("btnPlay").innerHTML = "&#9654;";
+        pipExpanded = false;
+        $("btnExpandPip").textContent = "Zoom Hand";
+
+        const isAO = Boolean(rec.audioOnly);
+        $("videoPlayer").classList.toggle("hidden", isAO);
+        $("audioOnlyStage").classList.toggle("hidden", !isAO);
+        $("pipControls").classList.toggle("hidden", isAO);
+        $("btnNextCloseup").classList.toggle("hidden", isAO);
+        $("btnSrcViolin").classList.toggle("hidden", !rec.audio?.violin);
+
+        data = {
+          source_range: rec.data?.source_range || {},
+          summary: { ...(rec.data?.summary || {}) },
+          bars: unpackRecBars(rec),
+        };
+        loadEdits();
+        renderRecordingTabs();
+
+        const secWrap = $("sectionJumps");
+        secWrap.innerHTML = "";
+        const seen = new Set();
+        data.bars.forEach((b, bIdx) => {
+          if (!seen.has(b.section)) {
+            seen.add(b.section);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "chip";
+            btn.textContent = b.section;
+            btn.addEventListener("click", () => selectBar(bIdx, true));
+            secWrap.appendChild(btn);
+          }
+        });
+        if (seen.size <= 1) secWrap.innerHTML = "";
+
+        const firstVer = data.bars.findIndex(b => b.status === "verified" || (isAO && b.agree));
+        activeBarIdx = firstVer !== -1 ? firstVer : 0;
+        curPlayTime = data.bars[activeBarIdx]?.start || 0;
+
+        const video = $("videoPlayer");
+        const pip = $("pipVideo");
+        if (!isAO && rec.video) {
+          video.src = rec.video;
+          video.addEventListener("loadedmetadata", () => { video.currentTime = curPlayTime; }, { once: true });
+        } else {
+          video.removeAttribute("src");
+          video.load();
+        }
+        if (!isAO && rec.pipVideo) {
+          pip.src = rec.pipVideo;
+          pip.addEventListener("loadedmetadata", () => { pip.currentTime = curPlayTime; }, { once: true });
+        } else {
+          pip.removeAttribute("src");
+          pip.load();
+        }
+        if (audioSourceMode === "violin" && !rec.audio?.violin) audioSourceMode = "mix";
+        setAudioSource(audioSourceMode, false);
+        renderTabTimeline();
+        renderActiveBar();
+        requestAnimationFrame(() => {
+          renderTimelineWave(curPlayTime);
+          renderPipOverlay(curPlayTime);
+        });
+      }
+
+      function getCurrentMeasureBounds(bar) {
+        if (!data || !bar) return [0, 2];
+        const mSlots = data.bars.filter(b => b.section === bar.section && b.measure_num === bar.measure_num);
+        return mSlots.length ? [mSlots[0].start, mSlots[mSlots.length - 1].end] : [bar.start, bar.end];
+      }
+
+      function syncLoop() {
+        const audio = $("audioPlayer");
+        const video = $("videoPlayer");
+        const pip = $("pipVideo");
+        const rec = currentRec();
+        if (data && data.bars.length && !audio.paused) {
+          const t = audio.currentTime;
+          curPlayTime = t;
+          $("timeDisplay").textContent = `${fmtTime(t)} / ${fmtTime(audio.duration || 60)}`;
+          renderTimelineWave(t);
+          renderPipOverlay(t);
+
+          if (!rec?.audioOnly && video.src && Math.abs(video.currentTime - t) > 0.16) video.currentTime = t;
+          if (!rec?.audioOnly && pip.src && Math.abs(pip.currentTime - t) > 0.16) pip.currentTime = t;
+
+          const cur = data.bars[activeBarIdx];
+          if (loopMeasure && cur) {
+            const [mStart, mEnd] = getCurrentMeasureBounds(cur);
+            if (t >= mEnd) seekMedia(mStart);
+          }
+
+          const idx = data.bars.findIndex(b => t >= b.start && t < b.end);
+          if (idx !== -1 && idx !== activeBarIdx) {
+            activeBarIdx = idx;
+            renderActiveBar();
+          }
+
+          $("tabTrack").querySelectorAll(".tab-playhead").forEach(p => p.classList.add("hidden"));
+          const ph = $("tabTrack").querySelector(`.tab-slot-card[data-idx="${activeBarIdx}"] .tab-playhead`);
+          if (ph && cur) {
+            ph.classList.remove("hidden");
+            const pct = Math.max(0, Math.min(100, ((t - cur.start) / Math.max(0.05, cur.end - cur.start)) * 100));
+            ph.style.left = `${pct}%`;
+          }
+        }
+        requestAnimationFrame(syncLoop);
+      }
+
+      function togglePlay() {
+        const audio = $("audioPlayer");
+        const video = $("videoPlayer");
+        const pip = $("pipVideo");
+        const rec = currentRec();
+        if (audio.paused) {
+          stopMovePlayback();
+          audio.play().then(() => {
+            $("btnPlay").innerHTML = "&#10074;&#10074;";
+            if (!rec?.audioOnly && video.src) {
+              video.currentTime = audio.currentTime;
+              video.playbackRate = audio.playbackRate;
+              video.play().catch(() => {});
+            }
+            if (!rec?.audioOnly && pip.src) {
+              pip.currentTime = audio.currentTime;
+              pip.playbackRate = audio.playbackRate;
+              pip.play().catch(() => {});
+            }
+          }).catch(() => showToast("Tap Play again"));
+        } else {
+          audio.pause();
+          video.pause();
+          pip.pause();
+          $("btnPlay").innerHTML = "&#9654;";
+        }
+      }
+
+      function scrubToTime(t) {
+        seekMedia(t);
+        const idx = data?.bars.findIndex(b => t >= b.start && t < b.end);
+        if (idx !== undefined && idx !== -1) {
+          activeBarIdx = idx;
+          renderActiveBar();
+        }
+      }
+
+      // Wire Controls
+      $("tabStudy").addEventListener("click", () => { stopMovePlayback(); switchView("study"); });
+      $("tabGrips").addEventListener("click", () => { stopMovePlayback(); switchView("grips"); });
+      $("tabMoves").addEventListener("click", () => switchView("moves"));
+      $("btnPlay").addEventListener("click", togglePlay);
+      $("audioPlayer").addEventListener("ended", () => {
+        $("videoPlayer").pause();
+        $("pipVideo").pause();
+        $("btnPlay").innerHTML = "&#9654;";
+      });
+
+      let waveDragging = false;
+      const scrubWavePointer = (ev) => {
+        const rect = $("waveWrap").getBoundingClientRect();
+        if (!rect.width) return;
+        const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        scrubToTime(frac * getDuration());
+      };
+      $("waveWrap").addEventListener("pointerdown", (ev) => {
+        waveDragging = true;
+        try { $("waveWrap").setPointerCapture(ev.pointerId); } catch (_) {}
+        scrubWavePointer(ev);
+      });
+      $("waveWrap").addEventListener("pointermove", (ev) => { if (waveDragging) scrubWavePointer(ev); });
+      $("waveWrap").addEventListener("pointerup", () => { waveDragging = false; });
+      $("waveWrap").addEventListener("pointercancel", () => { waveDragging = false; });
+      window.addEventListener("resize", () => renderTimelineWave(curPlayTime));
+
+      $("btnPrevBar").addEventListener("click", () => selectBar(activeBarIdx - 1, true));
+      $("btnNextBar").addEventListener("click", () => selectBar(activeBarIdx + 1, true));
+      $("btnLoopMeasure").addEventListener("click", () => {
+        loopMeasure = !loopMeasure;
+        $("btnLoopMeasure").classList.toggle("on", loopMeasure);
+        showToast(loopMeasure ? "Looping current bar" : "Bar loop off");
+      });
+
+      $("btnNextCloseup").addEventListener("click", () => {
+        const wins = currentRec()?.timeline?.windows;
+        if (!wins || !wins.length) return;
+        let nextW = wins.find(([w0]) => w0 > curPlayTime + 0.4) || wins[0];
+        scrubToTime(nextW[0] + 0.05);
+        showToast(`Hand close-up · ${fmtTime(nextW[0])}`);
+      });
+
+      document.querySelectorAll(".speed-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const rate = Number(btn.dataset.speed);
+          $("audioPlayer").playbackRate = rate;
+          $("moveAudio").playbackRate = rate;
+          $("videoPlayer").playbackRate = rate;
+          $("pipVideo").playbackRate = rate;
+        });
+      });
+
+      $("btnSrcMix").addEventListener("click", () => setAudioSource("mix", true));
+      $("btnSrcGuitar").addEventListener("click", () => setAudioSource("guitar", true));
+      $("btnSrcViolin").addEventListener("click", () => setAudioSource("violin", true));
+
+      $("btnTogglePip").addEventListener("click", () => {
+        pipEnabled = !pipEnabled;
+        if (!pipEnabled) { pipExpanded = false; $("btnExpandPip").textContent = "Zoom Hand"; }
+        $("btnTogglePip").classList.toggle("on", pipEnabled);
+        renderPipOverlay(curPlayTime);
+      });
+
+      const toggleExpand = () => {
+        if (!pipEnabled || currentRec()?.audioOnly) return;
+        pipExpanded = !pipExpanded;
+        $("btnExpandPip").textContent = pipExpanded ? "Back" : "Zoom Hand";
+        renderPipOverlay(curPlayTime);
+      };
+      $("btnExpandPip").addEventListener("click", toggleExpand);
+      $("pipBox").addEventListener("click", toggleExpand);
+
+      $("btnToggleEditor").addEventListener("click", () => {
+        const open = $("editorSheet").classList.toggle("hidden");
+        $("btnToggleEditor").classList.toggle("pri", !open);
+      });
+
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeFilter = btn.dataset.filter;
+          renderTabTimeline();
+          renderActiveBar();
+        });
+      });
+
+      document.querySelectorAll(".grip-filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".grip-filter-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeGripFilter = btn.dataset.gfilter;
+          renderGripLibrary();
+        });
+      });
+
+      document.querySelectorAll(".move-filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".move-filter-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeMoveFilter = btn.dataset.mfilter;
+          renderMovesLibrary();
+        });
+      });
+
+      document.querySelectorAll(".move-audio-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".move-audio-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          moveAudioMode = btn.dataset.maudio;
+          moveAudioSrcKey = "";
+          renderMovesLibrary();
+        });
+      });
+
+      $("btnAudition").addEventListener("click", () => auditionVoicing(data?.bars[activeBarIdx]?.frets));
+      $("editChord").addEventListener("input", () => { data.bars[activeBarIdx].chord = $("editChord").value.trim() || "?"; onBarEdited(data.bars[activeBarIdx]); });
+      $("editEventType").addEventListener("change", () => { data.bars[activeBarIdx].event_type = $("editEventType").value; onBarEdited(data.bars[activeBarIdx]); });
+      fretInputs.forEach((inp, i) => inp.addEventListener("change", () => { data.bars[activeBarIdx].frets[i] = parseFretInput(inp.value); onBarEdited(data.bars[activeBarIdx]); }));
+      $("editThumbOver").addEventListener("change", () => { data.bars[activeBarIdx].thumb_over = $("editThumbOver").checked; onBarEdited(data.bars[activeBarIdx]); });
+      $("editNotes").addEventListener("input", () => { data.bars[activeBarIdx].reviewer_notes = $("editNotes").value; saveEdits(); });
+
+      $("btnMarkVerified").addEventListener("click", () => {
+        const b = data.bars[activeBarIdx];
+        b.status = "verified";
+        b.is_guess = false;
+        b.verification_reason = "Verified in editor";
+        onBarEdited(b);
+        showToast(`m.${b.measure_num} verified`);
+      });
+      $("btnResetEdits").addEventListener("click", () => {
+        try { localStorage.removeItem(storageKey()); } catch (_) {}
+        switchRecording(activeRecIdx);
+        showToast("Edits reset");
+      });
+
+      $("btnExportJson").addEventListener("click", () => {
+        const jsonStr = JSON.stringify({ ...data, exported_at: new Date().toISOString() }, null, 2);
+        $("exportTextarea").value = jsonStr;
+        $("exportDrawer").classList.remove("hidden");
+        $("exportDrawer").scrollIntoView({ behavior: "smooth" });
+        try {
+          const blob = new Blob([jsonStr], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `${currentRec().id}_voicings.json`;
+          a.click();
+        } catch (_) {}
+      });
+      $("btnCopyJson").addEventListener("click", () => {
+        navigator.clipboard?.writeText($("exportTextarea").value).then(() => showToast("Copied JSON")).catch(() => {
+          $("exportTextarea").select(); document.execCommand("copy"); showToast("Copied JSON");
+        });
+      });
+      $("btnCloseExport").addEventListener("click", () => $("exportDrawer").classList.add("hidden"));
+
+      // Keyboard practice shortcuts (laptop)
+      window.addEventListener("keydown", (ev) => {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        if (ev.code === "Space") { ev.preventDefault(); togglePlay(); }
+        else if (ev.code === "ArrowLeft") { ev.preventDefault(); selectBar(activeBarIdx - 1, true); }
+        else if (ev.code === "ArrowRight") { ev.preventDefault(); selectBar(activeBarIdx + 1, true); }
+        else if (ev.key.toLowerCase() === "l") { $("btnLoopMeasure").click(); }
+        else if (ev.key.toLowerCase() === "g") { setAudioSource(audioSourceMode === "guitar" ? "mix" : "guitar", true); }
+        else if (ev.key.toLowerCase() === "z") { toggleExpand(); }
+      });
+
+      if (RECORDINGS.length) switchRecording(0);
+      requestAnimationFrame(syncLoop);
+    })();
+  </script>
+</body>
+</html>
