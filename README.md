@@ -1,6 +1,6 @@
 # Voicing Studio — Peerie Willie Johnson & Django Reinhardt
 
-Interactive Soundslice-style guitar voicing transcriber with full-quality `+faststart` streaming video, whole-neck Hand PiP, interactive chord/TAB timeline, Grips library, and real-audio Signature Moves library.
+Interactive Soundslice-style guitar voicing study player with full-quality `+faststart` streaming video, whole-neck Hand PiP, separated audio stems, and an editable chord/TAB timeline.
 
 ## Recordings Included
 1. **Tom Anderson & Peerie Willie Johnson — *The Auld Resting Chair*** (720p BBC, `01:48–02:45`, D Major, whole-neck PiP)
