@@ -243,18 +243,23 @@ def main():
                     out.append((t, v))
         return out
 
-    # 1. Tom Anderson: Window 1 (9.5..28.5s) + Window 2 (46.0..55.5s, skipping 43.2)
+    # 1. Tom Anderson: Window 1 (track 9.5..28.5s using 10, 20, 28s, then mask t > 26.2s before 4:3 pillarbox!) + Window 2 (46.0..55.5s)
     tom_w1 = track_window_brownian(MEDIA / "tom_video.mp4", 9.5, 28.5, get_keys("tom", 9.0, 29.0))
+    # Zero conf after 26.2s so nut never draws into right black pillarbox
+    w1_fps, w1_f0, _, _, _, w1_confs = tom_w1
+    for fi in range(len(w1_confs)):
+        if (w1_f0 + fi) / w1_fps > 26.2:
+            w1_confs[fi] = 0.0
     tom_w2 = track_window_brownian(MEDIA / "tom_video.mp4", 46.0, 55.5, get_keys("tom", 45.0, 56.0))
-    tom_bt, tom_aud = assemble_board_tracks("tom", MEDIA / "tom_video.mp4", [tom_w1, tom_w2], sample_fps=5.0)
+    tom_bt, tom_aud = assemble_board_tracks("tom", MEDIA / "tom_video.mp4", [tom_w1, tom_w2], sample_fps=10.0)
 
     # 2. Margaret Set 1: Window 1 (57..87s exact 8-keyframe lab) + Window 2 (129.5..163.0s)
     m1_w2 = track_window_brownian(MEDIA / "margaret1_video.mp4", 129.5, 163.0, get_keys("m1", 129.0, 164.0))
-    m1_bt, m1_aud = assemble_board_tracks("margaret1", MEDIA / "margaret1_video.mp4", [m1_w2], sample_fps=5.0, lab_override=(57.0, 87.0))
+    m1_bt, m1_aud = assemble_board_tracks("margaret1", MEDIA / "margaret1_video.mp4", [m1_w2], sample_fps=10.0, lab_override=(57.0, 87.0))
 
     # 3. Margaret Set 2: Window 1 (58.0..70.0s, stopping before skipped 72.5)
     m2_w1 = track_window_brownian(MEDIA / "margaret2_video.mp4", 58.0, 70.0, get_keys("m2", 57.0, 71.0))
-    m2_bt, m2_aud = assemble_board_tracks("margaret2", MEDIA / "margaret2_video.mp4", [m2_w1], sample_fps=5.0)
+    m2_bt, m2_aud = assemble_board_tracks("margaret2", MEDIA / "margaret2_video.mp4", [m2_w1], sample_fps=10.0)
 
     # Save 18-panel Follow-Hand audit sheet
     grid = np.vstack([np.hstack(tom_aud), np.hstack(m1_aud), np.hstack(m2_aud)])
@@ -269,7 +274,15 @@ def main():
     recs[1]["boardTracks"] = m1_bt
     recs[2]["boardTracks"] = m2_bt
     rec_js_path.write_text("window.__PRACTICE_RECORDINGS__ = " + json.dumps(recs, separators=(",", ":")) + ";\n")
-    print(f"[site] Updated {rec_js_path} ({rec_js_path.stat().st_size/1024:.1f} KB)", flush=True)
+
+    # Cache-bust data/recordings.js in index.html so mobile browsers immediately load new tracks
+    import re, time
+    idx_path = SITE / "index.html"
+    idx_txt = idx_path.read_text()
+    ver = int(time.time())
+    idx_txt = re.sub(r'data/recordings\.js(\?v=[0-9]+)?', f'data/recordings.js?v={ver}', idx_txt)
+    idx_path.write_text(idx_txt)
+    print(f"[site] Updated {rec_js_path} ({rec_js_path.stat().st_size/1024:.1f} KB) + cache-busted index.html (v={ver})", flush=True)
 
 
 if __name__ == "__main__":
