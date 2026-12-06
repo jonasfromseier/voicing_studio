@@ -3,2157 +3,1447 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Voicing Studio — Peerie Willie &amp; Django</title>
+  <title>Practice Studio</title>
   <style>
     :root {
-      --bg: var(--background, #0f1218);
-      --surf: var(--card, #171b24);
-      --surf2: color-mix(in srgb, var(--surf) 82%, var(--fg, #f1f5f9));
-      --bdr: var(--border, #272e3f);
-      --fg: var(--foreground, #eef2f8);
-      --muted: var(--muted-foreground, #8e9ab0);
-      --pri: var(--primary, #3b82f6);
-      --pri-fg: var(--primary-foreground, #ffffff);
-      --ok: var(--success, #34d399);
-      --warn: var(--warning, #fbbf24);
-      --lnk: var(--link, #60a5fa);
-      --dock-h: 118px;
+      --bar-bg: #1c1e22;
+      --bar-bdr: #30343c;
+      --bar-fg: #eceef2;
+      --bar-muted: #9aa0ac;
+      --sheet-bg: #ffffff;
+      --sheet-ink: #181a1f;
+      --sheet-muted: #8b919e;
+      --sheet-grid: #e8eaef;
+      --orange: #e85d26;
+      --orange-soft: rgba(232, 93, 38, 0.09);
     }
-    *, *::before, *::after { box-sizing: border-box; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg);
-      color: var(--fg);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      height: 100%;
+      background: var(--sheet-bg);
+      color: var(--sheet-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
       -webkit-font-smoothing: antialiased;
-      line-height: 1.4;
+      overflow: hidden;
     }
-    body { padding-bottom: calc(var(--dock-h) + 20px); }
-    button, input, select, textarea { font: inherit; color: inherit; }
-    button { cursor: pointer; border: none; background: transparent; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .tabular { font-variant-numeric: tabular-nums; }
-    .hidden { display: none !important; }
-    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* Top App Bar (Material 3) */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: color-mix(in srgb, var(--bg) 90%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--bdr);
-    }
-    .topbar-inner {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 10px 14px;
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hidden { display: none !important; }
+
+    /* Full-height 4-zone Soundslice Shell: Top Bar -> Video -> White Sheet -> Bottom Bar */
+    .shell {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--sheet-bg);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.14);
     }
-    .brand {
+
+    /* 1. Soundslice Dark Top Bar */
+    .topbar {
+      height: 46px;
+      flex-shrink: 0;
+      background: var(--bar-bg);
+      color: var(--bar-fg);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #0e0f12;
+      z-index: 20;
+    }
+    .top-left {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-weight: 700;
+      min-width: 0;
+    }
+    .logo-mark {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+    }
+    .track-title {
       font-size: 14px;
-      letter-spacing: -0.01em;
+      font-weight: 600;
+      color: var(--bar-fg);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, var(--pri), var(--ok));
-    }
-
-    /* Recording Selector (clean horizontal pill rail) */
-    .rec-rail {
+    .top-right {
       display: flex;
       align-items: center;
       gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      flex: 1;
-      min-width: 200px;
-    }
-    .rec-rail::-webkit-scrollbar { display: none; }
-    .rec-chip {
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      border: 1px solid var(--bdr);
-      background: var(--surf);
-      color: var(--muted);
-      transition: all 0.15s ease;
-    }
-    .rec-chip:hover { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 25%, var(--bdr)); }
-    .rec-chip.active {
-      background: var(--pri);
-      border-color: var(--pri);
-      color: var(--pri-fg);
-      box-shadow: 0 2px 10px color-mix(in srgb, var(--pri) 35%, transparent);
-    }
-
-    /* Segmented View Tabs (Study / Grip Library) */
-    .seg {
-      display: inline-flex;
-      padding: 3px;
-      border-radius: 999px;
-      background: var(--surf);
-      border: 1px solid var(--bdr);
-      gap: 2px;
       flex-shrink: 0;
     }
-    .seg-btn {
-      padding: 5px 12px;
-      border-radius: 999px;
+    .nav-cluster {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--bar-bdr);
+      border-radius: 6px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .bar-counter {
+      padding: 0 10px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
       font-size: 12px;
       font-weight: 600;
-      color: var(--muted);
-      transition: all 0.15s ease;
+      color: var(--bar-fg);
+      border-right: 1px solid var(--bar-bdr);
+      white-space: nowrap;
     }
-    .seg-btn.active {
-      background: var(--fg);
-      color: var(--bg);
+    .top-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: var(--bar-fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
+    .top-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .top-btn + .top-btn { border-left: 1px solid var(--bar-bdr); }
+    .top-icon-box {
+      width: 32px;
+      height: 30px;
+      border: 1px solid var(--bar-bdr);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--bar-fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .top-icon-box:hover { background: rgba(255, 255, 255, 0.08); }
 
-    /* Main Container */
-    .main {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    /* 2. Pure Black Unobstructed Video Pane + Centered Seam Handle */
+    .video-section {
+      position: relative;
+      flex-shrink: 0;
+      background: #000000;
     }
-
-    /* Material 3 Surface Card */
-    .surface {
-      background: var(--surf);
-      border: 1px solid var(--bdr);
-      border-radius: 16px;
-      overflow: hidden;
-      min-width: 0;
-    }
-
-    /* Hero Study Split (Soundslice style) */
-    .hero {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      align-items: stretch;
-    }
-    @media (min-width: 980px) {
-      .hero { grid-template-columns: 1.28fr 1fr; }
-    }
-
-    /* Video Stage */
-    .stage-card { display: flex; flex-direction: column; background: #000; position: relative; }
-    .stage {
+    .stage-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: #000;
+      max-height: 34dvh;
+      background: #000000;
       overflow: hidden;
+      cursor: pointer;
       user-select: none;
     }
-    .stage video { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .stage-hud {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      z-index: 15;
+    .stage-wrap.audio-only {
+      height: 72px;
+      aspect-ratio: auto;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
+      color: var(--bar-muted);
+      font-size: 12px;
+    }
+    #videoPlayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000000;
+    }
+    #stageCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
+      z-index: 4;
     }
-    .hud-pill {
-      pointer-events: auto;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(10, 12, 18, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #eef2f8;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
-    .hud-btn {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(10, 12, 18, 0.74);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #eef2f8;
-      font-size: 11px;
-      font-weight: 600;
-      transition: background 0.15s;
-    }
-    .hud-btn.on { background: rgba(59, 130, 246, 0.85); border-color: rgba(147, 197, 253, 0.5); }
-
-    /* Persistent 1/4 Bottom-Right Hand Close-Up PiP */
-    .pip-box {
+    #pipCanvas {
       position: absolute;
       right: 10px;
       bottom: 10px;
-      z-index: 12;
-      width: 46%;
-      aspect-ratio: 16 / 10;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #080a0f;
-      border: 2px solid rgba(251, 191, 36, 0.85);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-      cursor: pointer;
-      transition: all 0.18s cubic-bezier(0.2, 0, 0, 1);
-    }
-    .pip-box.blank {
-      background: rgba(8, 10, 15, 0.86);
-      border-color: rgba(148, 163, 184, 0.25);
-      box-shadow: none;
-    }
-    .pip-box.expanded {
-      inset: 0;
-      right: 0;
-      bottom: 0;
-      width: 100%;
-      height: 100%;
-      aspect-ratio: auto;
-      border: none;
-      border-radius: 0;
-      z-index: 20;
-    }
-    .pip-box video, .pip-box canvas { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.14s ease; }
-    .pip-box.blank video, .pip-box.blank canvas { opacity: 0; }
-    .pip-box.expanded video, .pip-box.expanded canvas { object-fit: contain; }
-    .pip-blank-msg {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: rgba(148, 163, 184, 0.55);
-      font-size: 11px;
-      font-weight: 500;
+      width: 36%;
+      max-width: 220px;
+      aspect-ratio: 16 / 9;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+      background: #000;
+      z-index: 6;
       pointer-events: none;
     }
-
-    /* Audio-Only Clean Studio Stage */
-    .ao-stage {
+    .seam-handle {
       position: absolute;
-      inset: 0;
+      left: 50%;
+      bottom: -11px;
+      transform: translateX(-50%);
+      z-index: 15;
+      width: 32px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid #d4d7de;
+      background: #ffffff;
+      color: #6b7280;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      cursor: pointer;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      padding: 20px;
-      gap: 8px;
-      background: radial-gradient(circle at 50% 30%, #1c2436 0%, #0b0e14 100%);
     }
-    .ao-kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lnk); }
-    .ao-chord { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; color: #f8fafc; line-height: 1; }
-    .ao-frets { font-size: 14px; font-weight: 600; color: var(--warn); }
-    .ao-sub { font-size: 12px; color: var(--muted); max-width: 90%; }
 
-    /* Voicing Study Card */
-    .voicing-card {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
+    /* 3. Pure Crisp White Soundwave Sheet */
+    .sheet-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--sheet-bg);
+      padding: 20px 16px 28px;
+      position: relative;
+      -webkit-overflow-scrolling: touch;
     }
-    .voicing-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 26px 0;
     }
-    .chord-display {
+    @media (min-width: 720px) {
+      .sheet-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .bar-block {
+      position: relative;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+    .bar-head {
       display: flex;
       align-items: baseline;
-      gap: 10px;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      padding: 0 2px;
     }
-    .chord-name {
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
+    .bar-num-italic {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 13px;
+      color: #3a3f4a;
       line-height: 1;
     }
-    .fret-pill {
-      padding: 4px 10px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--bdr);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--fg);
+    .bar-beats-lbl {
+      font-size: 10px;
+      color: #a3a9b5;
+      letter-spacing: 0.02em;
     }
-    .status-dot-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-    .sdot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; }
 
-    .icon-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid var(--bdr);
-      background: var(--bg);
-      color: var(--fg);
-      transition: all 0.15s;
+    /* Engraved Rhythm Staff Container (pure white) */
+    .wave-frame {
+      position: relative;
+      height: 82px;
+      background: #ffffff;
+      transition: background 0.12s;
     }
-    .icon-btn:hover { border-color: color-mix(in srgb, var(--fg) 30%, var(--bdr)); }
-    .icon-btn.pri { background: var(--pri); border-color: var(--pri); color: var(--pri-fg); }
-
-    .fb-wrap {
+    .bar-block.in-loop .wave-frame {
+      background: var(--orange-soft);
+      box-shadow: inset 0 2px 0 var(--orange);
+    }
+    .wave-frame canvas {
       width: 100%;
-      overflow-x: auto;
-      border-radius: 12px;
-      background: #1d1714;
-      border: 1px solid color-mix(in srgb, var(--bdr) 85%, #4a3728);
-      padding: 10px 8px;
+      height: 100%;
+      display: block;
     }
-    .fb-svg { width: 100%; height: auto; display: block; }
 
-    .voicing-foot {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .note-line {
-      margin: 0;
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-    .alt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .alt-chip {
-      padding: 4px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid var(--bdr);
-      background: var(--bg);
-      color: var(--muted);
-    }
-    .alt-chip:hover { color: var(--fg); border-color: var(--pri); }
-
-    /* Collapsible Material Editor Drawer (hidden until user clicks Edit) */
-    .editor-sheet {
-      padding: 14px 16px;
-      border-top: 1px solid var(--bdr);
-      background: color-mix(in srgb, var(--bg) 55%, var(--surf));
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      font-size: 12px;
-    }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-    .fld-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    .inp, .sel, .txt {
-      width: 100%;
-      padding: 7px 10px;
-      font-size: 12px;
-      border-radius: 10px;
-      border: 1px solid var(--bdr);
-      background: var(--bg);
-      color: var(--fg);
-    }
-    .fret-inp {
-      width: 100%;
+    /* Subtle Sheet-Music Style Note Below Bar */
+    .bar-note-wrap {
+      margin-top: 4px;
       text-align: center;
-      font-weight: 700;
-      padding: 6px 2px;
+      min-height: 18px;
+    }
+    .bar-note-inp {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-family: inherit;
       font-size: 12px;
-      border-radius: 8px;
-      border: 1px solid var(--bdr);
-      background: var(--bg);
-      color: var(--fg);
+      color: #3f4450;
+      outline: none;
+      padding: 1px 4px;
     }
+    .bar-note-inp::placeholder { color: transparent; }
+    .bar-block.active .bar-note-inp::placeholder,
+    .bar-note-inp:focus::placeholder { color: #b8bec9; }
 
-    /* Soundslice-Style Synced TAB Strip */
-    .tab-header {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--bdr);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .chip-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .chip-row::-webkit-scrollbar { display: none; }
-    .chip {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
-      border: 1px solid var(--bdr);
-      background: var(--bg);
-      color: var(--muted);
-    }
-    .chip.active { background: var(--pri); border-color: var(--pri); color: var(--pri-fg); }
-
-    .tab-scroll { overflow-x: auto; padding: 12px 14px 14px 0; }
-    .tab-track { display: flex; align-items: stretch; width: max-content; min-height: 172px; }
-    .tab-clef {
-      position: sticky;
-      left: 0;
-      z-index: 12;
-      width: 34px;
-      padding-left: 6px;
-      background: var(--surf);
-      border-right: 2px solid color-mix(in srgb, var(--fg) 75%, transparent);
-      box-shadow: 6px 0 10px -4px rgba(0, 0, 0, 0.45);
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding-bottom: 6px;
+    /* 4. Iconic Soundslice Dark Bottom Transport Bar */
+    .bottom-dock {
       flex-shrink: 0;
+      background: var(--bar-bg);
+      color: var(--bar-fg);
+      position: relative;
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom);
     }
-    .tab-clef-strs {
-      display: flex;
-      flex-direction: column;
-      height: 108px;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .tab-slot-card {
-      width: 62px;
-      flex-shrink: 0;
-      padding: 6px 3px;
+    /* Thin Orange Progress Bar along top edge of bottom dock */
+    .progress-rail {
+      position: relative;
+      height: 5px;
+      width: 100%;
+      background: #30343c;
       cursor: pointer;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: background 0.1s;
     }
-    .tab-slot-card:hover { background: color-mix(in srgb, var(--fg) 4%, transparent); }
-    .tab-slot-hd { min-height: 44px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
-    .tab-staff { position: relative; height: 108px; display: flex; flex-direction: column; justify-content: space-between; }
-    .tab-line { position: relative; height: 18px; display: flex; align-items: center; justify-content: center; }
-    .tab-line::before {
-      content: "";
-      position: absolute;
-      left: -2px;
-      right: -2px;
-      top: 50%;
-      height: 1px;
-      background: color-mix(in srgb, var(--bdr) 90%, var(--muted));
-      z-index: 0;
-    }
-    .tab-num {
-      position: relative;
-      z-index: 1;
-      padding: 0 3px;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--surf);
-    }
-    .tab-slot-active .tab-num { background: color-mix(in srgb, var(--pri) 18%, var(--surf)); }
-    .tab-playhead {
+    .progress-loop {
       position: absolute;
       top: 0;
       bottom: 0;
-      width: 2px;
-      background: #ef4444;
+      background: rgba(232, 93, 38, 0.35);
+      pointer-events: none;
+    }
+    .progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      background: var(--orange);
       pointer-events: none;
     }
 
-    /* Grip Library Gallery */
-    .grip-head {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--bdr);
+    .transport-row {
+      height: 52px;
+      padding: 0 12px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-    }
-    .grip-grid {
-      padding: 14px 16px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 12px;
-    }
-    .grip-card {
-      background: var(--bg);
-      border: 1px solid var(--bdr);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
       gap: 8px;
-      transition: border-color 0.15s;
     }
-    .grip-card:hover { border-color: color-mix(in srgb, var(--pri) 55%, var(--bdr)); }
-    .grip-card-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-    .grip-chord { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
-    .grip-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surf); border: 1px solid var(--bdr); }
-    .grip-svg {
-      width: 100%;
-      max-width: 152px;
-      height: auto;
-      display: block;
-      margin: 0 auto;
-      background: #1d1714;
-      border-radius: 8px;
-      padding: 4px;
-    }
-    .grip-jumps { display: flex; flex-wrap: wrap; gap: 4px; }
-    .grip-jump {
-      font-size: 10px;
-      font-weight: 600;
-      padding: 3px 7px;
-      border-radius: 999px;
-      background: var(--surf);
-      border: 1px solid var(--bdr);
-      color: var(--lnk);
-    }
-    .grip-jump:hover { border-color: var(--lnk); }
-    .grip-role {
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* Signature Moves Library (Soundslice Etude Cards) */
-    .moves-grid {
-      padding: 14px 16px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-    @media (min-width: 860px) {
-      .moves-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    .move-card {
-      background: var(--bg);
-      border: 1px solid var(--bdr);
-      border-radius: 14px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      transition: border-color 0.15s;
-      min-width: 0;
-    }
-    .move-card:hover { border-color: color-mix(in srgb, var(--pri) 55%, var(--bdr)); }
-    .move-hd {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .move-title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
-    .move-meta {
-      margin-top: 4px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .move-pill {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 700;
-      background: var(--surf);
-      border: 1px solid var(--bdr);
-    }
-    .move-steps {
-      display: flex;
-      align-items: stretch;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 2px 0 4px;
-      scrollbar-width: thin;
-    }
-    .move-step {
-      flex: 0 0 auto;
-      min-width: 88px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: var(--surf);
-      border: 1px solid var(--bdr);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      text-align: center;
-      transition: border-color 0.15s, background 0.15s, transform 0.12s;
-    }
-    .move-step:hover { border-color: var(--pri); }
-    .move-step.playing {
-      border-color: var(--pri);
-      background: color-mix(in srgb, var(--pri) 22%, var(--surf));
-      transform: translateY(-1px);
-    }
-    .move-step-chord { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
-    .move-step-frets { font-size: 10px; color: var(--muted); white-space: nowrap; }
-    .move-arrow {
-      display: flex;
-      align-items: center;
-      color: var(--muted);
-      font-size: 12px;
-      flex-shrink: 0;
-      opacity: 0.65;
-    }
-    .move-tip {
-      margin: 0;
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-    .move-foot {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding-top: 2px;
-    }
-    .move-loop-btn {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: var(--surf);
-      border: 1px solid var(--bdr);
-      color: var(--lnk);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .move-loop-btn:hover { border-color: var(--lnk); background: color-mix(in srgb, var(--pri) 12%, var(--surf)); }
-    .move-ex-group {
-      display: inline-flex;
-      align-items: stretch;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--bdr);
-      background: var(--surf);
-      transition: border-color 0.15s;
-    }
-    .move-ex-group:hover { border-color: color-mix(in srgb, var(--pri) 65%, var(--bdr)); }
-    .move-ex-group.playing {
-      border-color: var(--pri);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--pri) 45%, transparent);
-    }
-    .move-ex-play {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 9px;
-      color: var(--fg);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: background 0.12s, color 0.12s;
-    }
-    .move-ex-play:hover { background: color-mix(in srgb, var(--pri) 14%, transparent); }
-    .move-ex-group.playing .move-ex-play {
-      background: var(--pri);
-      color: var(--pri-fg);
-    }
-    .move-ex-study {
-      font-size: 10px;
-      font-weight: 600;
-      padding: 4px 8px;
-      border-left: 1px solid var(--bdr);
-      color: var(--lnk);
-      display: inline-flex;
-      align-items: center;
-    }
-    .move-ex-study:hover { background: color-mix(in srgb, var(--lnk) 15%, transparent); }
-
-    /* Sticky Bottom Soundslice / Material 3 Transport Dock */
-    .dock {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 40;
-      background: color-mix(in srgb, var(--surf) 94%, transparent);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-top: 1px solid var(--bdr);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    .dock-inner {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 8px 14px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .wave-bar {
-      position: relative;
-      width: 100%;
+    .play-circle {
+      width: 36px;
       height: 36px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--bdr);
-      overflow: hidden;
-      cursor: ew-resize;
-      user-select: none;
-      touch-action: none;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      color: #14161a;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
-    .wave-canvas { width: 100%; height: 100%; display: block; }
+    .play-circle:active { transform: scale(0.94); }
+
     .dock-controls {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
     }
-    .fab-play {
-      width: 38px;
-      height: 38px;
-      border-radius: 999px;
-      background: var(--pri);
-      color: var(--pri-fg);
-      font-size: 14px;
-      font-weight: 700;
+    .dock-pill {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--bar-bdr);
+      background: #121417;
+      color: var(--bar-fg);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .dock-pill:hover { border-color: #4b515e; }
+    .dock-pill.active {
+      border-color: var(--orange);
+      color: #ff9a72;
+    }
+    .dock-icon {
+      width: 34px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--bar-fg);
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 2px 10px color-mix(in srgb, var(--pri) 40%, transparent);
     }
-    .dock-btn {
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12px;
+    .dock-icon:hover { background: rgba(255, 255, 255, 0.08); }
+    .dock-icon.active { color: var(--orange); }
+
+    /* Clean Floating Dark Popovers (anchored above bottom dock) */
+    .popover {
+      position: fixed;
+      bottom: calc(64px + env(safe-area-inset-bottom));
+      right: 12px;
+      z-index: 50;
+      min-width: 196px;
+      background: #1f2228;
+      border: 1px solid #353944;
+      border-radius: 10px;
+      padding: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      color: var(--bar-fg);
+    }
+    .pop-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--bar-muted);
+      padding: 4px 6px 6px;
+    }
+    .pop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .pop-row {
+      display: flex;
+      gap: 4px;
+      padding: 2px 0;
+    }
+    .pop-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--bar-fg);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 9px;
+      border-radius: 6px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pop-item:hover { background: rgba(255, 255, 255, 0.08); }
+    .pop-item.on {
+      background: rgba(232, 93, 38, 0.20);
+      color: #ff9a72;
       font-weight: 600;
-      border: 1px solid var(--bdr);
-      background: var(--bg);
-      color: var(--fg);
-      white-space: nowrap;
     }
-    .dock-btn.on { background: var(--pri); border-color: var(--pri); color: var(--pri-fg); }
-    .dock-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
-    .dock-right { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pop-chip {
+      flex: 1;
+      border: 1px solid #353944;
+      background: #15171c;
+      color: var(--bar-fg);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .pop-chip.on {
+      border-color: var(--orange);
+      background: rgba(232, 93, 38, 0.22);
+      color: #ff9a72;
+    }
+    .pop-sep {
+      height: 1px;
+      background: #2f333d;
+      margin: 6px 0;
+    }
 
     .toast {
       position: fixed;
-      right: 16px;
-      bottom: calc(var(--dock-h) + 12px);
-      padding: 8px 14px;
-      border-radius: 10px;
-      background: var(--fg);
-      color: var(--bg);
-      font-size: 12px;
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: rgba(24, 26, 31, 0.92);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s;
-      z-index: 60;
+      transition: opacity 0.16s;
     }
-
-    @media (max-width: 680px) {
-      .topbar-inner { justify-content: space-between; gap: 8px; padding: 8px 12px; }
-      .rec-rail { order: 3; flex: 1 0 100%; min-width: 0; }
-      .dock-inner { padding: 6px 10px 8px; gap: 6px; }
-      .wave-bar { height: 30px; }
-      .dock-controls { gap: 5px; }
-      .fab-play { width: 34px; height: 34px; font-size: 13px; }
-      .dock-btn { padding: 5px 8px; font-size: 11px; }
-      .dock-time { font-size: 11px; }
-      .dock-right { margin-left: auto; gap: 4px; }
-      .seg-btn { padding: 4px 8px; font-size: 11px; }
-    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-
-  <!-- Clean Material 3 Top App Bar -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span>Voicing Studio</span>
+  <div class="shell">
+    <!-- 1. Soundslice Dark Top Bar -->
+    <header class="topbar">
+      <div class="top-left">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M3 12h3l2.2-6 3.2 12 2.6-8 1.8 2H21" stroke="#e85d26" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span id="trackTitle" class="track-title">Margaret Set 1</span>
       </div>
-      <div id="recordingTabs" class="rec-rail"></div>
-    </div>
-  </header>
-
-  <main class="main">
-
-    <!-- STUDY VIEW -->
-    <div id="studyView" style="display:flex;flex-direction:column;gap:12px;">
-
-      <!-- Hero Split: Video + Focused Voicing Card -->
-      <section class="hero">
-
-        <!-- Left: Video + Clean 1/4 Hand Close-Up PiP (or Audio-Only Stage) -->
-        <div class="surface stage-card">
-          <div id="videoStage" class="stage">
-            <video id="videoPlayer" muted playsinline preload="auto"></video>
-
-            <!-- Audio-Only Clean Studio Display -->
-            <div id="audioOnlyStage" class="ao-stage hidden">
-              <div class="ao-kicker">Audio-Only Study · Isolated Guitar</div>
-              <div id="aoChordBig" class="ao-chord">&mdash;</div>
-              <div id="aoFretsLine" class="ao-frets mono">x x x x x x</div>
-              <div id="aoNotesLine" class="ao-sub mono"></div>
-            </div>
-
-            <!-- Subtle Top HUD -->
-            <div class="stage-hud">
-              <span id="cropTsOverlay" class="hud-pill mono">m.1</span>
-              <div id="pipControls" class="hud-actions">
-                <button id="btnExpandPip" type="button" class="hud-btn">Zoom Hand</button>
-                <button id="btnTogglePip" type="button" class="hud-btn on">Hand PiP</button>
-              </div>
-            </div>
-
-            <!-- Persistent 1/4 Bottom-Right Hand Close-Up (blanks cleanly on cutaways) -->
-            <div id="pipBox" title="Tap to zoom hand close-up" class="pip-box">
-              <video id="pipVideo" muted playsinline preload="auto"></video>
-              <canvas id="pipCanvas" class="hidden"></canvas>
-              <div id="pipBlankMsg" class="pip-blank-msg hidden">Camera cutaway</div>
-            </div>
-          </div>
+      <div class="top-right">
+        <div class="nav-cluster">
+          <span id="barCounter" class="bar-counter mono">1 of 13</span>
+          <button id="btnPrevBar" type="button" class="top-btn" aria-label="Previous bar" title="Previous bar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+          </button>
+          <button id="btnNextBar" type="button" class="top-btn" aria-label="Next bar" title="Next bar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+          </button>
         </div>
-
-        <!-- Right: Focused Voicing Card (Soundslice-clean, Editor collapsed by default) -->
-        <div class="surface" style="display:flex;flex-direction:column;justify-content:space-between;">
-          <div class="voicing-card">
-            <div class="voicing-top">
-              <div>
-                <div class="chord-display">
-                  <span id="chordSymbol" class="chord-name">&mdash;</span>
-                  <span id="fretsMono" class="fret-pill mono">x x x x x x</span>
-                </div>
-                <div class="status-dot-wrap">
-                  <span id="statusDot" class="sdot" style="background:var(--warn);"></span>
-                  <span id="statusText">Audio estimate</span>
-                  <span style="opacity:0.4;">·</span>
-                  <span id="barTitle" class="mono">m.1 · 1</span>
-                </div>
-              </div>
-              <div style="display:flex;gap:6px;flex-shrink:0;">
-                <button id="btnAudition" type="button" class="icon-btn pri">&#9834; Hear</button>
-                <button id="btnToggleEditor" type="button" class="icon-btn">Edit</button>
-              </div>
-            </div>
-
-            <!-- Interactive 6-String Fretboard -->
-            <div class="fb-wrap">
-              <svg id="fretboardSvg" viewBox="0 0 640 212" class="fb-svg" role="img" aria-label="Interactive 6-string guitar fingerboard"></svg>
-            </div>
-
-            <!-- Musical Context & Quick Alternate Voicings -->
-            <div class="voicing-foot">
-              <p id="reasonLine" class="note-line"></p>
-              <div id="altsList" class="alt-row"></div>
-            </div>
-          </div>
-
-          <!-- Collapsible Editor Sheet (hidden during normal practice) -->
-          <div id="editorSheet" class="editor-sheet hidden">
-            <div class="grid-2">
-              <div>
-                <label for="editChord" class="fld-lbl">Chord / Note</label>
-                <input id="editChord" type="text" class="inp" style="font-weight:700;" />
-              </div>
-              <div>
-                <label for="editEventType" class="fld-lbl">Type</label>
-                <select id="editEventType" class="sel">
-                  <option value="chord">Chord Voicing</option>
-                  <option value="bass_run">Single-Note Run</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <div class="fld-lbl">Frets (E A D G B e · x=mute · 0=open)</div>
-              <div id="fretInputs" class="grid-6">
-                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">E</span><input data-str="0" maxlength="2" class="fret-inp mono" /></label>
-                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">A</span><input data-str="1" maxlength="2" class="fret-inp mono" /></label>
-                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">D</span><input data-str="2" maxlength="2" class="fret-inp mono" /></label>
-                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">G</span><input data-str="3" maxlength="2" class="fret-inp mono" /></label>
-                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">B</span><input data-str="4" maxlength="2" class="fret-inp mono" /></label>
-                <label style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span class="mono" style="font-size:10px;color:var(--muted);">e</span><input data-str="5" maxlength="2" class="fret-inp mono" /></label>
-              </div>
-            </div>
-
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-                <input id="editThumbOver" type="checkbox" style="accent-color:var(--pri);" />
-                <span>Thumb-over 6th string (<code>T</code>)</span>
-              </label>
-              <div style="display:flex;gap:6px;">
-                <button id="btnMarkVerified" type="button" class="icon-btn pri">Verify</button>
-                <button id="btnResetEdits" type="button" class="icon-btn">Reset</button>
-                <button id="btnExportJson" type="button" class="icon-btn">Export</button>
-              </div>
-            </div>
-
-            <textarea id="editNotes" rows="2" placeholder="Personal practice notes..." class="txt"></textarea>
-          </div>
-        </div>
-      </section>
-
-      <!-- Soundslice-Style Synced 8th-Note TAB Strip -->
-      <section class="surface">
-        <div class="tab-header">
-          <div class="chip-row">
-            <span style="font-size:12px;font-weight:700;color:var(--fg);margin-right:4px;">TAB</span>
-            <div id="sectionJumps" class="chip-row"></div>
-          </div>
-          <div class="chip-row">
-            <button type="button" data-filter="all" class="filter-btn chip active">All</button>
-            <button type="button" data-filter="chords" class="filter-btn chip">Chords</button>
-            <button type="button" data-filter="runs" class="filter-btn chip">Bass Runs</button>
-            <button type="button" data-filter="verified" class="filter-btn chip">Verified</button>
-          </div>
-        </div>
-        <div id="tabScroll" class="tab-scroll">
-          <div id="tabTrack" class="tab-track">
-            <div class="tab-clef">
-              <div class="tab-clef-strs mono">
-                <span>e</span><span>B</span><span>G</span><span>D</span><span>A</span><span>E</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Optional Export Drawer -->
-      <section id="exportDrawer" class="surface hidden" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:13px;">Exported Voicings JSON</strong>
-          <div style="display:flex;gap:6px;">
-            <button id="btnCopyJson" type="button" class="icon-btn pri">Copy</button>
-            <button id="btnCloseExport" type="button" class="icon-btn">Close</button>
-          </div>
-        </div>
-        <textarea id="exportTextarea" rows="7" readonly class="txt mono" style="font-size:11px;"></textarea>
-      </section>
-    </div>
-
-  </main>
-
-  <!-- Sticky Bottom Soundslice / Material 3 Transport Dock -->
-  <footer class="dock">
-    <div class="dock-inner">
-      <div id="waveWrap" class="wave-bar" title="Tap or drag to seek · Green regions show clear hand close-ups">
-        <canvas id="waveCanvas" class="wave-canvas"></canvas>
+        <button id="btnRecMenu" type="button" class="top-icon-box" aria-label="Recordings" title="Switch recording">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        </button>
       </div>
-      <div class="dock-controls">
-        <button id="btnPlay" type="button" aria-label="Play or Pause" class="fab-play">&#9654;</button>
-        <button id="btnPrevBar" type="button" class="dock-btn" title="Previous 1/8th (Left Arrow)">&larr;</button>
-        <button id="btnNextBar" type="button" class="dock-btn" title="Next 1/8th (Right Arrow)">&rarr;</button>
-        <button id="btnLoopMeasure" type="button" class="dock-btn" title="Loop current measure (L)">Loop Bar</button>
-        <button id="btnNextCloseup" type="button" class="dock-btn" title="Jump to next hand close-up">Close-Up &#8618;</button>
-        <span id="timeDisplay" class="dock-time mono tabular">00:00.0 / 00:00.0</span>
+    </header>
 
-        <div class="dock-right">
-          <div class="seg" aria-label="Audio stem">
-            <button id="btnSrcMix" type="button" class="seg-btn active">Mix</button>
-            <button id="btnSrcGuitar" type="button" class="seg-btn">Guitar</button>
-            <button id="btnSrcViolin" type="button" class="seg-btn hidden">Violin</button>
-          </div>
-          <div class="seg" aria-label="Playback speed">
-            <button type="button" data-speed="0.5" class="speed-btn seg-btn">0.5&times;</button>
-            <button type="button" data-speed="0.75" class="speed-btn seg-btn">0.75&times;</button>
-            <button type="button" data-speed="1" class="speed-btn seg-btn active">1&times;</button>
-          </div>
+    <!-- 2. Unobstructed Black Video Pane -->
+    <section class="video-section">
+      <div id="videoStage" class="stage-wrap">
+        <video id="videoPlayer" playsinline webkit-playsinline muted preload="auto"></video>
+        <canvas id="stageCanvas"></canvas>
+        <canvas id="pipCanvas" class="hidden"></canvas>
+      </div>
+      <button id="btnSeamView" type="button" class="seam-handle" title="Camera view (Follow / Macro / Full)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>
+      </button>
+    </section>
+
+    <!-- 3. Pure Crisp White Soundwave Bars Sheet -->
+    <main id="sheetScroll" class="sheet-scroll">
+      <div id="sheetGrid" class="sheet-grid"></div>
+    </main>
+
+    <!-- 4. Iconic Soundslice Dark Bottom Transport Bar -->
+    <footer class="bottom-dock">
+      <div id="progressRail" class="progress-rail">
+        <div id="progressLoop" class="progress-loop hidden"></div>
+        <div id="progressFill" class="progress-fill" style="width:0%;"></div>
+      </div>
+      <div class="transport-row">
+        <button id="btnPlay" type="button" class="play-circle" aria-label="Play or Pause">
+          <svg id="playIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        </button>
+
+        <div class="dock-controls">
+          <button id="btnSpeed" type="button" class="dock-pill mono">
+            <span id="speedLbl">50%</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <button id="btnViewPop" type="button" class="dock-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <button id="btnLoop" type="button" class="dock-icon" aria-label="Loop bar" title="Loop current bar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+
+          <button id="btnLoopPop" type="button" class="dock-icon" aria-label="Loop range" title="Loop span & A–B">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
+          </button>
+
+          <button id="btnMixerPop" type="button" class="dock-icon" aria-label="Audio stems" title="Audio stems (Mix / Guitar / Violin)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </button>
         </div>
       </div>
-      <audio id="audioPlayer" preload="auto" playsinline></audio>
-    </div>
-  </footer>
+    </footer>
+  </div>
 
+  <!-- Popovers (hidden until tapped) -->
+  <div id="popSpeed" class="popover hidden">
+    <div class="pop-title">Playback Speed</div>
+    <div class="pop-list">
+      <button type="button" class="pop-item" data-spd="0.25"><span>25%</span><span class="mono">0.25×</span></button>
+      <button type="button" class="pop-item on" data-spd="0.5"><span>50%</span><span class="mono">0.5×</span></button>
+      <button type="button" class="pop-item" data-spd="0.75"><span>75%</span><span class="mono">0.75×</span></button>
+      <button type="button" class="pop-item" data-spd="1"><span>100%</span><span class="mono">1.0×</span></button>
+    </div>
+  </div>
+
+  <div id="popView" class="popover hidden">
+    <div class="pop-title">Camera &amp; Frets</div>
+    <div class="pop-list">
+      <button type="button" class="pop-item on" data-view="follow"><span>Follow Hand</span><span>✓</span></button>
+      <button type="button" class="pop-item" data-view="macro"><span>Macro Close-Up</span><span></span></button>
+      <button type="button" class="pop-item" data-view="full"><span>Full Frame + PiP</span><span></span></button>
+    </div>
+    <div class="pop-sep"></div>
+    <div class="pop-list">
+      <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markings</span><span>ON</span></button>
+      <button type="button" id="popPipToggle" class="pop-item on"><span>Hand PiP (in Full)</span><span>ON</span></button>
+    </div>
+    <div class="pop-sep"></div>
+    <div class="pop-title">Frame Step</div>
+    <div class="pop-row">
+      <button type="button" id="btnStepBack" class="pop-chip mono">-1 frame</button>
+      <button type="button" id="btnStepFwd" class="pop-chip mono">+1 frame</button>
+    </div>
+  </div>
+
+  <div id="popLoop" class="popover hidden">
+    <div class="pop-title">Loop Span</div>
+    <div class="pop-row">
+      <button type="button" class="pop-chip on" data-bars="1">1 bar</button>
+      <button type="button" class="pop-chip" data-bars="2">2 bars</button>
+      <button type="button" class="pop-chip" data-bars="4">4 bars</button>
+    </div>
+    <div class="pop-sep"></div>
+    <div class="pop-title">Custom Range</div>
+    <div class="pop-row">
+      <button type="button" id="btnSetA" class="pop-chip">Set A (Start)</button>
+      <button type="button" id="btnSetB" class="pop-chip">Set B (End)</button>
+    </div>
+  </div>
+
+  <div id="popMixer" class="popover hidden">
+    <div class="pop-title">Audio Stem</div>
+    <div class="pop-list">
+      <button type="button" class="pop-item on" data-stem="guitar"><span>Guitar Only</span><span>✓</span></button>
+      <button type="button" class="pop-item" data-stem="mix"><span>Full Mix</span><span></span></button>
+      <button type="button" class="pop-item" data-stem="violin"><span>Violin Only</span><span></span></button>
+    </div>
+  </div>
+
+  <div id="popRecs" class="popover hidden" style="top:52px;bottom:auto;right:12px;">
+    <div class="pop-title">Recordings</div>
+    <div id="recList" class="pop-list"></div>
+  </div>
+
+  <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
   <script src="data/recordings.js"></script>
   <script>
     (() => {
-      const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
-      const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
-
-      const CLEAN_TITLES = {
-        tom_anderson_auld_resting_chair: "Tom Anderson · Auld Resting Chair",
-        margaret_robertson_msr: "Margaret & Willie · Set 1 (05:25)",
-        margaret_robertson_set2: "Margaret & Willie · Set 2 (20:42)",
-        django_reinhardt_alabamy_bound: "Django · Alabamy Bound (Audio)",
-      };
-
-      const RECORDINGS = window.__PW_RECORDINGS__ || [];
-      let activeRecIdx = 0;
-      let data = null;
-      let activeBarIdx = 0;
-      let activeFilter = "all";
-      let loopMeasure = false;
-      let audioSourceMode = "mix";
-      let pipEnabled = true;
-      let pipExpanded = false;
-      let curPlayTime = 0;
-      let wantPlaying = false;
-      let waitingForMedia = false;
-      let playbackSpeed = 1.0;
-      let stallSinceMs = 0;
-      let lastHardSeekMs = 0;
-      let audioCtx = null;
-
       const $ = id => document.getElementById(id);
-      const fretInputs = Array.from(document.querySelectorAll("#fretInputs input"));
-      const currentRec = () => RECORDINGS[activeRecIdx];
-      const storageKey = () => `pw_8th_edits_${currentRec()?.id || "v1"}`;
+      const RECORDINGS = window.__PRACTICE_RECORDINGS__ || [];
 
+      const PLAY_SVG = '<polygon points="6 3 20 12 6 21 6 3"/>';
+      const PAUSE_SVG = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+
+      let recIdx = 0;
+      let viewMode = "follow";
+      let fretsOn = true;
+      let pipOn = true;
+      let activeStem = "guitar";
+      let playbackRate = 0.5;
+      let isPlaying = false;
+      let curTime = 0;
+
+      let measures = [];
+      let flatBeats = [];
+      let activeMeasureIdx = 0;
+      let barCanvases = [];
+
+      let loopOn = false;
+      let loopStartM = 0;
+      let loopEndM = 0;
+      let loopSpanBars = 1;
+
+      let toastTimer = null;
       function showToast(msg) {
         const el = $("toast");
+        if (!el) return;
         el.textContent = msg;
-        el.style.opacity = "1";
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => { el.style.opacity = "0"; }, 2000);
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1300);
       }
 
-      function fmtTime(sec) {
-        if (!Number.isFinite(sec) || sec < 0) return "00:00.0";
-        const m = Math.floor(sec / 60);
-        const s = (sec - m * 60).toFixed(1).padStart(4, "0");
-        return `${String(m).padStart(2, "0")}:${s}`;
+      function currentRec() { return RECORDINGS[recIdx] || null; }
+
+      function closePopovers() {
+        document.querySelectorAll(".popover").forEach(p => p.classList.add("hidden"));
+      }
+      function togglePopover(id) {
+        const el = $(id);
+        const wasHidden = el.classList.contains("hidden");
+        closePopovers();
+        if (wasHidden) el.classList.remove("hidden");
       }
 
-      function fmtFrets(frets) {
-        return (frets || []).map(f => (f === null || f === undefined ? "x" : String(f))).join(" ");
+      function noteKey(recId) { return `practice_notes_v1_${recId}`; }
+      function loadNotes(recId) {
+        try { return JSON.parse(localStorage.getItem(noteKey(recId)) || "{}"); } catch { return {}; }
+      }
+      function saveNote(recId, mNum, text) {
+        const notes = loadNotes(recId);
+        const clean = (text || "").trim();
+        if (clean) notes[mNum] = clean; else delete notes[mNum];
+        try { localStorage.setItem(noteKey(recId), JSON.stringify(notes)); } catch {}
       }
 
-      function parseFretInput(raw) {
-        const t = String(raw ?? "").trim().toLowerCase();
-        if (t === "" || t === "x" || t === "-") return null;
-        const n = parseInt(t, 10);
-        return Number.isNaN(n) || n < 0 || n > 19 ? null : n;
-      }
-
-      function auditionVoicing(frets) {
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === "suspended") audioCtx.resume();
-          const now = audioCtx.currentTime;
-          let delay = 0;
-          (frets || []).forEach((f, sIdx) => {
-            if (f === null || f === undefined) return;
-            const freq = 440 * Math.pow(2, (OPEN_MIDI[sIdx] + f - 69) / 12);
-            const osc = audioCtx.createOscillator();
-            const filter = audioCtx.createBiquadFilter();
-            const gain = audioCtx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, now + delay);
-            filter.type = "lowpass";
-            filter.frequency.setValueAtTime(2200, now + delay);
-            filter.frequency.exponentialRampToValueAtTime(380, now + delay + 1.0);
-            gain.gain.setValueAtTime(0.0001, now + delay);
-            gain.gain.linearRampToValueAtTime(0.18, now + delay + 0.012);
-            gain.gain.exponentialRampToValueAtTime(0.0008, now + delay + 1.2);
-            osc.connect(filter);
-            filter.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now + delay);
-            osc.stop(now + delay + 1.25);
-            delay += 0.032;
-          });
-        } catch (_) {}
-      }
-
-      function saveEdits() {
-        if (!data) return;
-        const map = {};
-        data.bars.forEach(b => {
-          map[b.bar_id] = {
-            chord: b.chord,
-            frets: b.frets,
-            thumb_over: b.thumb_over,
-            event_type: b.event_type,
-            status: b.status,
-            is_guess: b.is_guess,
-            reviewer_notes: b.reviewer_notes || "",
-          };
-        });
-        try { localStorage.setItem(storageKey(), JSON.stringify(map)); } catch (_) {}
-      }
-
-      function loadEdits() {
-        if (!data) return;
-        try {
-          const raw = localStorage.getItem(storageKey());
-          if (!raw) return;
-          const map = JSON.parse(raw);
-          data.bars.forEach(b => { if (map[b.bar_id]) Object.assign(b, map[b.bar_id]); });
-        } catch (_) {}
-      }
-
-      function unpackRecBars(rec) {
-        const raw = rec?.data?.bars || [];
-        const secs = rec?.data?.sections || [];
-        return raw.map((item, idx) => {
-          if (!Array.isArray(item)) return JSON.parse(JSON.stringify(item));
-          const flg = item[10] || 0;
-          const isRun = Boolean(flg & 1);
-          const isVer = Boolean(flg & 4);
-          const inWin = Boolean(flg & 8);
-          const frets = (item[9] || []).map(v => (v === -1 ? null : v));
-          const bass = item[11] || "?";
-          const gn = item[13] || "";
-          const cn = item[14] || null;
-          const alts = (item[15] || []).map(a => ({
-            chord: a[0] === "Guitab raw" ? "Raw frets" : a[0],
-            frets: (a[1] || []).map(v => (v === -1 ? null : v)),
-            thumb_over: Boolean(a[2]),
-          }));
-          let reason = item[18] || "";
-          if (!reason) {
-            if (isRun) reason = `Single-note bass run (${bass})`;
-            else if (gn) reason = `Notes heard: ${gn}${cn ? ` · Harmony: ${cn}` : ""}`;
-            else reason = `Bass ${bass}`;
-          } else {
-            // Strip verbose tech prefixes for clean musical guidance
-            reason = reason
-              .replace(/^(Real-ESRGAN|BBC 720p macro|Close-up)[^:]*:\s*/i, "")
-              .replace(/Guitab heard/gi, "Notes:");
-          }
-          return {
-            bar_id: item[0] ?? (idx + 1),
-            section: secs[item[1]] || "Main",
-            measure_num: item[2] || 1,
-            sub_in_measure: item[3] || 1,
-            slots_per_measure: item[4] || 8,
-            sub_label: item[5] || "1",
-            start: item[6] || 0,
-            end: item[7] || 0.25,
-            event_type: isRun ? "bass_run" : "chord",
-            chord: item[8] || "?",
-            frets,
-            thumb_over: Boolean(flg & 2),
-            status: isVer ? "verified" : "needs_manual_review",
-            is_guess: !isVer,
-            agree: Boolean(flg & 16),
-            verification_reason: reason,
-            visual: {
-              visibility_status: inWin ? "clear_closeup" : "cutaway_no_hand",
-              hand_confidence: (item[16] || 0) / 100,
-            },
-            audio: {
-              primary_bass_note: bass,
-              audio_score: (item[12] || 0) / 100,
-              guitab_notes: gn,
-              chordnet_label: cn,
-            },
-            alternatives: alts,
-          };
-        });
-      }
-
-      function renderFretboard(bar) {
-        const svg = $("fretboardSvg");
-        const ns = "http://www.w3.org/2000/svg";
-        svg.innerHTML = "";
-        const frets = bar.frets || [null, null, null, null, null, null];
-        const pos = frets.filter(f => typeof f === "number" && f > 0);
-        const maxF = pos.length ? Math.max(...pos) : 5;
-        const minF = pos.length ? Math.min(...pos) : 1;
-        const startFret = maxF <= 12 ? 0 : Math.max(1, minF - 1);
-        const numFrets = 12;
-
-        const padLeft = 58, padRight = 16, padTop = 26, padBottom = 30;
-        const boardW = 640 - padLeft - padRight;
-        const boardH = 212 - padTop - padBottom;
-        const fretW = boardW / numFrets;
-        const stringGap = boardH / 5;
-
-        const add = (tag, attrs) => {
-          const el = document.createElementNS(ns, tag);
-          Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
-          svg.appendChild(el);
-          return el;
-        };
-
-        add("rect", { x: padLeft, y: padTop - 8, width: boardW, height: boardH + 16, rx: 5, fill: "#2c2019", stroke: "#4d3b2f", "stroke-width": 1.2 });
-        add("rect", { x: padLeft - (startFret === 0 ? 6 : 2), y: padTop - 8, width: startFret === 0 ? 7 : 2, height: boardH + 16, fill: startFret === 0 ? "#efe6d4" : "#9c8062" });
-
-        const inlays = new Set([3, 5, 7, 9, 12, 15]);
-        for (let i = 1; i <= numFrets; i++) {
-          const absFret = startFret + i;
-          const x = padLeft + i * fretW;
-          add("line", { x1: x, y1: padTop - 8, x2: x, y2: padTop + boardH + 8, stroke: "#b89660", "stroke-width": 1.5, opacity: 0.78 });
-          const cx = x - fretW / 2;
-          if (inlays.has(absFret)) {
-            if (absFret === 12) {
-              add("circle", { cx, cy: padTop + stringGap * 1.5, r: 4, fill: "#e6dbc6", opacity: 0.42 });
-              add("circle", { cx, cy: padTop + stringGap * 3.5, r: 4, fill: "#e6dbc6", opacity: 0.42 });
-            } else {
-              add("circle", { cx, cy: padTop + boardH / 2, r: 4.2, fill: "#e6dbc6", opacity: 0.42 });
-            }
-          }
-          if ([1, 3, 5, 7, 9, 10, 12].includes(absFret) || i === 1) {
-            const lbl = add("text", { x: cx, y: 204, "text-anchor": "middle", fill: "#bfb2a0", "font-family": "ui-monospace, monospace", "font-size": 12 });
-            lbl.textContent = String(absFret);
+      // --- Homography & Tapered Fretboard Overlay ---
+      function solveLinear8(A, b) {
+        const n = b.length;
+        for (let i = 0; i < n; i++) {
+          let p = i;
+          for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+          [A[i], A[p]] = [A[p], A[i]];
+          [b[i], b[p]] = [b[p], b[i]];
+          if (Math.abs(A[i][i]) < 1e-12) return null;
+          for (let r = i + 1; r < n; r++) {
+            const m = A[r][i] / A[i][i];
+            for (let c = i; c < n; c++) A[r][c] -= m * A[i][c];
+            b[r] -= m * b[i];
           }
         }
-
-        const isRun = bar.event_type === "bass_run";
-        const sNames = ["E", "A", "D", "G", "B", "e"];
-        for (let sIdx = 0; sIdx < 6; sIdx++) {
-          const row = 5 - sIdx;
-          const y = padTop + row * stringGap;
-          add("line", { x1: padLeft, y1: y, x2: padLeft + boardW, y2: y, stroke: sIdx < 3 ? "#d8ac6c" : "#e5e0d6", "stroke-width": 1.1 + (5 - sIdx) * 0.34, opacity: 0.88 });
-          const sLbl = add("text", { x: 14, y: y + 4, "text-anchor": "middle", fill: "#d7cab7", "font-family": "ui-monospace, monospace", "font-size": 12, "font-weight": 600 });
-          sLbl.textContent = sNames[sIdx];
-
-          const nutHit = add("rect", { x: 24, y: y - stringGap / 2, width: 30, height: stringGap, fill: "transparent", style: "cursor:pointer;" });
-          nutHit.addEventListener("click", () => { bar.frets[sIdx] = bar.frets[sIdx] === 0 ? null : 0; onBarEdited(bar); });
-
-          const curFret = frets[sIdx];
-          if (curFret === null || curFret === undefined) {
-            if (!isRun) {
-              const xTxt = add("text", { x: 39, y: y + 4.5, "text-anchor": "middle", fill: "#8f8172", "font-family": "ui-monospace, monospace", "font-size": 14, style: "pointer-events:none;" });
-              xTxt.textContent = "×";
-            }
-          } else if (curFret === 0) {
-            add("circle", { cx: 39, cy: y, r: 7, fill: isRun ? "#d97706" : "none", stroke: isRun ? "#fef3c7" : "#34d399", "stroke-width": 2, style: "pointer-events:none;" });
-          }
-
-          for (let i = 1; i <= numFrets; i++) {
-            const absFret = startFret + i;
-            const cell = add("rect", { x: padLeft + (i - 1) * fretW, y: y - stringGap / 2, width: fretW, height: stringGap, fill: "transparent", style: "cursor:pointer;" });
-            cell.addEventListener("click", () => { bar.frets[sIdx] = bar.frets[sIdx] === absFret ? null : absFret; onBarEdited(bar); });
-          }
-
-          if (typeof curFret === "number" && curFret > startFret && curFret <= startFret + numFrets) {
-            const cx = padLeft + (curFret - startFret - 0.5) * fretW;
-            const isThumb = sIdx === 0 && Boolean(bar.thumb_over);
-            const noteLbl = NOTE_NAMES[(OPEN_MIDI[sIdx] + curFret) % 12];
-            const dotFill = isRun ? "#3b82f6" : (isThumb ? "#d97706" : "#0f766e");
-            add("circle", { cx, cy: y, r: 12, fill: dotFill, stroke: "#fdf9f0", "stroke-width": 1.6, style: "pointer-events:none;" });
-            const nTxt = add("text", { x: cx, y: y + 4, "text-anchor": "middle", fill: "#fff", "font-family": "ui-monospace, monospace", "font-size": 12, "font-weight": 700, style: "pointer-events:none;" });
-            nTxt.textContent = isThumb ? "T" : noteLbl;
-          }
+        const x = new Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          let s = b[i];
+          for (let c = i + 1; c < n; c++) s -= A[i][c] * x[c];
+          x[i] = s / A[i][i];
         }
+        return x;
       }
 
-      function isTimeInPipWindow(t) {
-        const wins = currentRec()?.timeline?.windows;
-        if (wins && wins.length) return wins.some(([w0, w1]) => t >= w0 && t <= w1);
-        return false;
-      }
-
-      function renderPipOverlay(t = curPlayTime) {
-        const rec = currentRec();
-        const pipBox = $("pipBox");
-        const blankMsg = $("pipBlankMsg");
-        if (!rec || rec.audioOnly || !pipEnabled) {
-          pipBox.classList.add("hidden");
-          pipBox.classList.remove("expanded");
-          return;
+      function homog4(src, dst) {
+        const A = [], b = [];
+        for (let i = 0; i < 4; i++) {
+          const [x, y] = src[i], [X, Y] = dst[i];
+          A.push([x, y, 1, 0, 0, 0, -X * x, -X * y]); b.push(X);
+          A.push([0, 0, 0, x, y, 1, -Y * x, -Y * y]); b.push(Y);
         }
-        const hasLive = Boolean(rec.pipVideo || usesCanvasPip(rec)) && isTimeInPipWindow(t);
-        pipBox.classList.remove("hidden");
-        pipBox.classList.toggle("blank", !hasLive);
-        pipBox.classList.toggle("expanded", pipExpanded && hasLive);
-        blankMsg.classList.toggle("hidden", hasLive);
+        const h = solveLinear8(A, b);
+        return h ? [...h, 1] : null;
       }
 
-      function getDuration() {
-        const audio = $("audioPlayer");
-        const rec = currentRec();
-        if (audio && Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
-        return rec?.timeline?.duration || 60;
+      function applyH(h, pt) {
+        const [u, v] = pt;
+        const w = h[6] * u + h[7] * v + 1;
+        return [(h[0] * u + h[1] * v + h[2]) / w, (h[3] * u + h[4] * v + h[5]) / w];
       }
 
-      function renderTimelineWave(t = curPlayTime) {
-        const canvas = $("waveCanvas");
-        const wrap = $("waveWrap");
-        const rec = currentRec();
-        if (!canvas || !wrap || !rec?.timeline) return;
-        const w = wrap.clientWidth, h = wrap.clientHeight;
-        if (!w || !h) return;
+      function drawBoardFretsOnCtx(ctx, bt, vt, mapPt, fontPx = 12) {
+        if (!bt || !bt.p || !bt.p.length) return;
+        const fPos = Math.max(0, Math.min(bt.p.length - 1, vt * (bt.fps || 25)));
+        const i0 = Math.floor(fPos);
+        const i1 = Math.min(bt.p.length - 1, i0 + 1);
+        const a = fPos - i0;
+        const r0 = bt.p[i0], r1 = bt.p[i1];
+        const conf = (r0[8] ?? 1) * (1 - a) + (r1[8] ?? 1) * a;
+        if (conf < 0.35) return;
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-        }
+        const P4 = [
+          [r0[0] * (1 - a) + r1[0] * a, r0[1] * (1 - a) + r1[1] * a],
+          [r0[2] * (1 - a) + r1[2] * a, r0[3] * (1 - a) + r1[3] * a],
+          [r0[4] * (1 - a) + r1[4] * a, r0[5] * (1 - a) + r1[5] * a],
+          [r0[6] * (1 - a) + r1[6] * a, r0[7] * (1 - a) + r1[7] * a],
+        ];
+        const wNut = bt.wNut || 0.067;
+        const w12 = bt.w12 || 0.083;
+        const uOf = f => 1 - Math.pow(2, -f / 12);
+        const pl = (u, v) => [u, (v - 0.5) * (wNut + (w12 - wNut) * (u / 0.5))];
+        const h = homog4([pl(0, 0), pl(0, 1), pl(0.5, 0), pl(0.5, 1)], P4);
+        if (!h) return;
 
-        const ctx = canvas.getContext("2d");
         ctx.save();
-        ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, w, h);
+        ctx.lineCap = "round";
+        ctx.font = `700 ${fontPx}px ui-monospace, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
 
-        const tl = rec.timeline;
-        const n = tl.bins;
-        const dur = getDuration();
-        const binW = w / n;
-        const playFrac = Math.max(0, Math.min(1, t / Math.max(0.1, dur)));
-        const playX = playFrac * w;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
+        ctx.lineWidth = 1;
+        for (const vRail of [0, 1]) {
+          const ra = mapPt(applyH(h, pl(uOf(0), vRail)));
+          const rb = mapPt(applyH(h, pl(uOf(15), vRail)));
+          ctx.beginPath(); ctx.moveTo(ra[0], ra[1]); ctx.lineTo(rb[0], rb[1]); ctx.stroke();
+        }
 
-        // 1. Subtle highlight bands where clear close-ups (or high-consensus audio) live
-        for (let i = 0; i < n; i++) {
-          if (tl.vis[i] === 2) {
-            ctx.fillStyle = "rgba(52, 211, 153, 0.14)";
-            ctx.fillRect(i * binW, 0, Math.ceil(binW) + 0.5, h);
+        for (let f = 0; f <= 15; f++) {
+          const u = uOf(f);
+          const fa = mapPt(applyH(h, pl(u, -0.02)));
+          const fb = mapPt(applyH(h, pl(u, 1.02)));
+          const isNut = f === 0;
+          const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 14;
+          ctx.strokeStyle = isNut ? "rgba(232, 93, 38, 0.95)" : (isDot ? "rgba(253, 224, 71, 0.90)" : "rgba(255, 255, 255, 0.45)");
+          ctx.lineWidth = (isNut || f === 12) ? 1.8 : (isDot ? 1.2 : 0.9);
+          ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
+
+          if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12) {
+            const pt = mapPt(applyH(h, pl(u - 0.004, -0.45)));
+            ctx.fillStyle = "rgba(0, 0, 0, 0.80)";
+            ctx.fillText(String(f), pt[0] + 0.9, pt[1] + 0.9);
+            ctx.fillStyle = isNut ? "#ff9a72" : "#fef08a";
+            ctx.fillText(String(f), pt[0], pt[1]);
           }
         }
-
-        // 2. Clean Soundslice-style audio waveform bars
-        for (let i = 0; i < n; i++) {
-          const amp = (tl.wave[i] || 0) / 100;
-          const barH = Math.max(2, amp * (h - 8));
-          const x = i * binW;
-          const past = x <= playX;
-          if (tl.vis[i] === 2) {
-            ctx.fillStyle = past ? "rgba(52, 211, 153, 0.85)" : "rgba(52, 211, 153, 0.42)";
-          } else {
-            ctx.fillStyle = past ? "rgba(148, 163, 184, 0.55)" : "rgba(148, 163, 184, 0.22)";
-          }
-          ctx.fillRect(x, h - 2 - barH, Math.max(1, binW - 0.8), barH);
-        }
-
-        // 3. Verified markers along top 2.5px edge
-        if (data?.bars?.length) {
-          ctx.fillStyle = "#34d399";
-          data.bars.forEach(b => {
-            if (b.status !== "verified") return;
-            const x0 = (b.start / Math.max(0.1, dur)) * w;
-            const x1 = (b.end / Math.max(0.1, dur)) * w;
-            ctx.fillRect(x0, 0, Math.max(2, x1 - x0), 2.5);
-          });
-        }
-
-        // 4. Crisp playhead
-        ctx.strokeStyle = "#60a5fa";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(playX, 0);
-        ctx.lineTo(playX, h);
-        ctx.stroke();
-
         ctx.restore();
       }
 
-      function renderActiveBar() {
-        const rec = currentRec();
-        const bar = data?.bars[activeBarIdx];
-        if (!rec || !bar) return;
-
-        const mNum = bar.measure_num;
-        const subLbl = bar.sub_label || "1";
-        const isRun = bar.event_type === "bass_run";
-        const isVer = bar.status === "verified";
-
-        $("barTitle").textContent = `m.${mNum} · ${subLbl}`;
-        $("cropTsOverlay").textContent = `${bar.section} · m.${mNum}`;
-        $("chordSymbol").textContent = bar.chord || "?";
-        $("fretsMono").textContent = fmtFrets(bar.frets);
-        $("reasonLine").textContent = bar.verification_reason || "";
-
-        const dot = $("statusDot");
-        const stTxt = $("statusText");
-        if (isVer) {
-          dot.style.background = "var(--ok)";
-          stTxt.textContent = "Verified";
-          stTxt.style.color = "var(--ok)";
-        } else if (isRun) {
-          dot.style.background = "var(--lnk)";
-          stTxt.textContent = "Bass run";
-          stTxt.style.color = "var(--lnk)";
-        } else if (bar.agree) {
-          dot.style.background = "var(--ok)";
-          stTxt.textContent = "Strong audio match";
-          stTxt.style.color = "var(--ok)";
-        } else {
-          dot.style.background = "var(--warn)";
-          stTxt.textContent = "Audio estimate";
-          stTxt.style.color = "var(--muted)";
-        }
-
-        if (rec.audioOnly) {
-          $("aoChordBig").textContent = bar.chord || "?";
-          $("aoFretsLine").textContent = fmtFrets(bar.frets);
-          $("aoNotesLine").textContent = bar.audio?.guitab_notes ? `Notes: ${bar.audio.guitab_notes}` : "";
-        }
-
-        renderFretboard(bar);
-        renderPipOverlay(curPlayTime);
-
-        // Quick alternate voicings
-        const alts = $("altsList");
-        alts.innerHTML = "";
-        (bar.alternatives || []).forEach(alt => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "alt-chip mono";
-          btn.textContent = `${alt.chord} (${fmtFrets(alt.frets)})`;
-          btn.addEventListener("click", () => {
-            if (alt.chord !== "Raw frets") bar.chord = alt.chord;
-            bar.frets = [...alt.frets];
-            bar.thumb_over = Boolean(alt.thumb_over);
-            bar.event_type = "chord";
-            onBarEdited(bar);
-          });
-          alts.appendChild(btn);
-        });
-
-        // Sync hidden/open editor fields
-        $("editChord").value = bar.chord || "";
-        $("editEventType").value = bar.event_type || "chord";
-        fretInputs.forEach((inp, i) => {
-          const v = (bar.frets || [])[i];
-          inp.value = v === null || v === undefined ? "x" : String(v);
-        });
-        $("editThumbOver").checked = Boolean(bar.thumb_over);
-        $("editNotes").value = bar.reviewer_notes || "";
-
-        // Horizontal-only smooth scroll on TAB strip (never yanks vertical page scroll)
-        $("tabTrack").querySelectorAll(".tab-slot-card").forEach(node => {
-          const isAct = Number(node.dataset.idx) === activeBarIdx;
-          node.classList.toggle("tab-slot-active", isAct);
-          node.style.boxShadow = isAct ? "inset 0 3px 0 var(--pri)" : "none";
-          node.style.background = isAct ? "color-mix(in srgb, var(--pri) 16%, var(--surf))" : "";
-          if (isAct) {
-            const scroller = $("tabScroll");
-            if (scroller) {
-              const targetLeft = Math.max(0, node.offsetLeft - (scroller.clientWidth / 2) + (node.offsetWidth / 2));
-              const behavior = Math.abs(scroller.scrollLeft - targetLeft) > 480 ? "auto" : "smooth";
-              scroller.scrollTo({ left: targetLeft, behavior });
-            }
-          }
-        });
+      function interpBoxList(t, list, fps = 25) {
+        if (!list || !list.length) return [0, 0, 1, 1];
+        const idx = Math.max(0, Math.min(list.length - 1, t * fps));
+        const i0 = Math.floor(idx), i1 = Math.min(list.length - 1, i0 + 1);
+        const a = idx - i0;
+        const c0 = list[i0], c1 = list[i1];
+        return [
+          c0[0] + (c1[0] - c0[0]) * a, c0[1] + (c1[1] - c0[1]) * a,
+          c0[2] + (c1[2] - c0[2]) * a, c0[3] + (c1[3] - c0[3]) * a,
+        ];
       }
 
-      function renderTabTimeline() {
-        const track = $("tabTrack");
-        const clef = track.firstElementChild;
-        track.innerHTML = "";
-        track.appendChild(clef);
-        if (!data) return;
-
-        data.bars.forEach((bar, idx) => {
-          if (activeFilter === "runs" && bar.event_type !== "bass_run") return;
-          if (activeFilter === "chords" && bar.event_type === "bass_run") return;
-          if (activeFilter === "verified" && bar.status !== "verified" && !bar.agree) return;
-
-          const isMeasureEnd = bar.sub_in_measure === (bar.slots_per_measure || 8);
-          const isMeasureStart = bar.sub_in_measure === 1;
-          const isRun = bar.event_type === "bass_run";
-          const isVer = bar.status === "verified";
-
-          const card = document.createElement("div");
-          card.dataset.idx = String(idx);
-          card.className = "tab-slot-card";
-          card.style.borderRight = isMeasureEnd ? "2px solid color-mix(in srgb, var(--fg) 55%, transparent)" : "1px dashed color-mix(in srgb, var(--bdr) 65%, transparent)";
-
-          const head = document.createElement("div");
-          head.className = "tab-slot-hd";
-          head.innerHTML = `
-            <div class="mono" style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 2px;line-height:1;">
-              <span>${isMeasureStart ? bar.measure_num : ""}</span>
-              <span style="opacity:0.65;">${bar.sub_label || ""}</span>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:center;gap:3px;font-weight:700;font-size:11px;line-height:1.2;color:${isRun ? "var(--lnk)" : "var(--fg)"};">
-              ${isVer ? `<span style="width:5px;height:5px;border-radius:999px;background:var(--ok);flex-shrink:0;"></span>` : ""}
-              <span class="truncate">${bar.chord || ""}</span>
-            </div>
-          `;
-
-          const staff = document.createElement("div");
-          staff.className = "tab-staff";
-          for (let sIdx = 5; sIdx >= 0; sIdx--) {
-            const line = document.createElement("div");
-            line.className = "tab-line";
-            const f = (bar.frets || [])[sIdx];
-            if (f !== null && f !== undefined) {
-              const num = document.createElement("span");
-              num.className = "tab-num mono";
-              if (isRun) { num.style.color = "var(--lnk)"; num.textContent = String(f); }
-              else if (sIdx === 0 && bar.thumb_over) { num.style.color = "var(--warn)"; num.textContent = `T${f}`; }
-              else { num.textContent = String(f); }
-              line.appendChild(num);
-            }
-            staff.appendChild(line);
-          }
-
-          const ph = document.createElement("div");
-          ph.className = "tab-playhead hidden";
-          card.appendChild(head);
-          card.appendChild(staff);
-          card.appendChild(ph);
-          card.addEventListener("click", () => selectBar(idx, true));
-          track.appendChild(card);
-        });
-      }
-
-      function buildMiniChordSvg(frets, thumbOver) {
-        const ns = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(ns, "svg");
-        svg.setAttribute("viewBox", "0 0 132 108");
-        svg.setAttribute("class", "grip-svg");
-        const add = (tag, attrs) => {
-          const el = document.createElementNS(ns, tag);
-          Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
-          svg.appendChild(el);
-          return el;
-        };
-
-        const pos = (frets || []).filter(f => typeof f === "number" && f > 0);
-        const minF = pos.length ? Math.min(...pos) : 1;
-        const maxF = pos.length ? Math.max(...pos) : 4;
-        const baseFret = maxF <= 4 ? 1 : Math.max(1, minF);
-        const numFrets = 4;
-        const left = 26, top = 22, gridW = 90, gridH = 74;
-        const sGap = gridW / 5, fGap = gridH / numFrets;
-
-        if (baseFret === 1) {
-          add("rect", { x: left - 1, y: top - 3, width: gridW + 2, height: 4, fill: "#efe6d4", rx: 1 });
-        } else {
-          add("line", { x1: left, y1: top, x2: left + gridW, y2: top, stroke: "#c29c5c", "stroke-width": 1.6 });
-          const fLbl = add("text", { x: left - 6, y: top + fGap * 0.65, "text-anchor": "end", fill: "#e6dbc6", "font-family": "ui-monospace, monospace", "font-size": 10, "font-weight": 700 });
-          fLbl.textContent = `${baseFret}fr`;
-        }
-        for (let r = 1; r <= numFrets; r++) {
-          const y = top + r * fGap;
-          add("line", { x1: left, y1: y, x2: left + gridW, y2: y, stroke: "#8f7556", "stroke-width": 1.1 });
-        }
-        for (let s = 0; s < 6; s++) {
-          const x = left + s * sGap;
-          add("line", { x1: x, y1: top, x2: x, y2: top + gridH, stroke: s < 3 ? "#d8ac6c" : "#e5e0d6", "stroke-width": 1.4 - s * 0.1 });
-          const f = (frets || [])[s];
-          if (f === null || f === undefined) {
-            const xTxt = add("text", { x, y: top - 7, "text-anchor": "middle", fill: "#94a3b8", "font-family": "ui-monospace, monospace", "font-size": 11 });
-            xTxt.textContent = "×";
-          } else if (f === 0) {
-            add("circle", { cx: x, cy: top - 10, r: 4, fill: "none", stroke: "#34d399", "stroke-width": 1.5 });
-          } else {
-            const rel = f - baseFret + 1;
-            if (rel >= 1 && rel <= numFrets) {
-              const cy = top + (rel - 0.5) * fGap;
-              const isThumb = s === 0 && Boolean(thumbOver);
-              add("circle", { cx: x, cy, r: 6.5, fill: isThumb ? "#d97706" : "#0f766e", stroke: "#fdf9f0", "stroke-width": 1.2 });
-              if (isThumb) {
-                const tTxt = add("text", { x, y: cy + 3, "text-anchor": "middle", fill: "#fff", "font-family": "ui-monospace, monospace", "font-size": 9, "font-weight": 700 });
-                tTxt.textContent = "T";
-              }
-            }
-          }
-        }
-        return svg;
-      }
-
-      function onBarEdited(bar) {
-        saveEdits();
-        renderActiveBar();
-        renderTabTimeline();
-        renderTimelineWave(curPlayTime);
-      }
-
-      const usesCanvasPip = (rec = currentRec()) =>
-        Boolean(rec && !rec.audioOnly && Array.isArray(rec.pipKeyframes) && rec.pipKeyframes.length);
-
-      function getSlaveVideos() {
-        const rec = currentRec();
-        if (!rec || rec.audioOnly) return [];
-        const out = [];
-        const video = $("videoPlayer");
-        const pip = $("pipVideo");
-        if (rec.video && video.src) out.push(video);
-        if (!usesCanvasPip(rec) && rec.pipVideo && pip.src) out.push(pip);
-        return out;
-      }
-
-      function interpPipBox(t, kfs) {
-        if (!kfs || !kfs.length) return [0, 0, 1, 1];
+      function interpKeyframes(t, kfs) {
+        if (!kfs || !kfs.length) return [0.2, 0.25, 0.95, 0.85];
         if (t <= kfs[0][0]) return kfs[0][1];
-        if (t >= kfs[kfs.length - 1][0]) return kfs[kfs.length - 1][1];
         for (let i = 0; i < kfs.length - 1; i++) {
-          const [t0, b0] = kfs[i];
-          const [t1, b1] = kfs[i + 1];
+          const [t0, b0] = kfs[i], [t1, b1] = kfs[i + 1];
           if (t0 <= t && t <= t1) {
             const a = (t - t0) / Math.max(1e-6, t1 - t0);
             return [
-              b0[0] * (1 - a) + b1[0] * a,
-              b0[1] * (1 - a) + b1[1] * a,
-              b0[2] * (1 - a) + b1[2] * a,
-              b0[3] * (1 - a) + b1[3] * a,
+              b0[0] + (b1[0] - b0[0]) * a, b0[1] + (b1[1] - b0[1]) * a,
+              b0[2] + (b1[2] - b0[2]) * a, b0[3] + (b1[3] - b0[3]) * a,
             ];
           }
         }
         return kfs[kfs.length - 1][1];
       }
 
-      function drawPipCanvas(tHint = curPlayTime) {
+      function drawStage(tHint = curTime) {
         const rec = currentRec();
-        if (!usesCanvasPip(rec) || !pipEnabled) return;
-        const video = $("videoPlayer");
-        const canvas = $("pipCanvas");
-        if (!video || !canvas || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+        const canvas = $("stageCanvas"), video = $("videoPlayer"), stage = $("videoStage");
+        if (!rec || rec.audioOnly || !canvas || !stage) return;
+
+        const bt = rec.boardTracks;
+        const hasCrop = Boolean(bt?.crop?.length);
+        const hasFrets = Boolean(fretsOn && bt?.p?.length);
+        const isCropped = (viewMode === "follow" || viewMode === "macro") && hasCrop;
+        const showCanvas = isCropped || hasFrets;
+        canvas.classList.toggle("hidden", !showCanvas);
+        if (!showCanvas) return;
+
+        const w = stage.clientWidth, h = stage.clientHeight;
+        if (!w || !h) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const tw = Math.round(w * dpr), th = Math.round(h * dpr);
+        if (canvas.width !== tw || canvas.height !== th) { canvas.width = tw; canvas.height = th; }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        if (!video || video.readyState < 2) return;
+
+        const vw = video.videoWidth || bt?.w || 480;
+        const vh = video.videoHeight || bt?.h || 368;
+        const bw = bt?.w || vw, bh = bt?.h || vh;
         const vt = Number.isFinite(video.currentTime) ? video.currentTime : tHint;
-        if (!isTimeInPipWindow(vt)) return;
-        const [x0, y0, x1, y1] = interpPipBox(vt, rec.pipKeyframes);
-        const W = video.videoWidth;
-        const H = video.videoHeight;
+
+        if (isCropped) {
+          let [x0, y0, x1, y1] = interpBoxList(vt, bt.crop, bt.fps || 25);
+          if (viewMode === "macro") {
+            const cx = 0.5 * (x0 + x1), cy = 0.5 * (y0 + y1);
+            const nw = Math.max(0.24, (x1 - x0) / 1.45), nh = Math.max(0.20, (y1 - y0) / 1.45);
+            x0 = Math.max(0, Math.min(1 - nw, cx - 0.5 * nw));
+            y0 = Math.max(0, Math.min(1 - nh, cy - 0.5 * nh));
+            x1 = x0 + nw; y1 = y0 + nh;
+          }
+          const sx = Math.max(0, Math.min(vw - 2, x0 * vw));
+          const sy = Math.max(0, Math.min(vh - 2, y0 * vh));
+          const sw = Math.max(2, Math.min(vw - sx, (x1 - x0) * vw));
+          const sh = Math.max(2, Math.min(vh - sy, (y1 - y0) * vh));
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+          if (hasFrets) {
+            drawBoardFretsOnCtx(
+              ctx, bt, vt,
+              ([nx, ny]) => [((nx * (vw / bw) - sx) / sw) * w, ((ny * (vh / bh) - sy) / sh) * h],
+              viewMode === "macro" ? 15 : 13
+            );
+          }
+          return;
+        }
+
+        const sc = Math.min(w / vw, h / vh);
+        const ox = (w - vw * sc) * 0.5, oy = (h - vh * sc) * 0.5;
+        const sxR = (vw / bw) * sc, syR = (vh / bh) * sc;
+        if (hasFrets) drawBoardFretsOnCtx(ctx, bt, vt, ([nx, ny]) => [ox + nx * sxR, oy + ny * syR], 11);
+      }
+
+      function drawPip(tHint = curTime) {
+        const rec = currentRec();
+        const canvas = $("pipCanvas"), video = $("videoPlayer");
+        const showPip = Boolean(rec && !rec.audioOnly && viewMode === "full" && pipOn && rec.pipKeyframes?.length);
+        canvas.classList.toggle("hidden", !showPip);
+        if (!showPip || !video || video.readyState < 2 || !video.videoWidth) return;
+
+        const vt = Number.isFinite(video.currentTime) ? video.currentTime : tHint;
+        const [x0, y0, x1, y1] = interpKeyframes(vt, rec.pipKeyframes);
+        const W = video.videoWidth, H = video.videoHeight;
         const sx = Math.max(0, Math.min(W - 2, x0 * W));
         const sy = Math.max(0, Math.min(H - 2, y0 * H));
         const sw = Math.max(2, Math.min(W - sx, (x1 - x0) * W));
         const sh = Math.max(2, Math.min(H - sy, (y1 - y0) * H));
-        const cw = 640;
-        const ch = 360;
-        if (canvas.width !== cw || canvas.height !== ch) {
-          canvas.width = cw;
-          canvas.height = ch;
-        }
+        const cw = 640, ch = 360;
+        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
         const ctx = canvas.getContext("2d");
-        if (!ctx) return;
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
-      }
-
-      function allMediaReady() {
-        const audio = $("audioPlayer");
-        if (!audio.src || audio.readyState < 3 || audio.seeking) return false;
-        for (const v of getSlaveVideos()) {
-          if (v.readyState < 3 || v.seeking) return false;
+        if (fretsOn && rec.boardTracks?.p?.length) {
+          const bt = rec.boardTracks;
+          const bw = bt.w || W, bh = bt.h || H;
+          drawBoardFretsOnCtx(
+            ctx, bt, vt,
+            ([nx, ny]) => [((nx * (W / bw) - sx) / sw) * cw, ((ny * (H / bh) - sy) / sh) * ch],
+            14
+          );
         }
-        return true;
       }
 
-      function seekMedia(t) {
-        const audio = $("audioPlayer");
-        const dur = getDuration();
-        const clamped = Math.max(0, Math.min(dur, t));
-        curPlayTime = clamped;
-        const slaves = getSlaveVideos();
-        if (wantPlaying && slaves.length) {
-          waitingForMedia = true;
-          stallSinceMs = 0;
-          if (!audio.paused) audio.pause();
-          slaves.forEach(v => { if (!v.paused) v.pause(); });
-        }
-        if (audio.src && audio.readyState >= 1) audio.currentTime = clamped;
-        slaves.forEach(v => {
-          v.playbackRate = playbackSpeed;
-          if (v.readyState >= 1) v.currentTime = clamped;
-        });
-        $("timeDisplay").textContent = `${fmtTime(clamped)} / ${fmtTime(dur)}`;
-        renderTimelineWave(clamped);
-        renderPipOverlay(clamped);
-        drawPipCanvas(clamped);
-      }
-
-      function selectBar(idx, seek = false) {
-        if (!data || !data.bars.length) return;
-        activeBarIdx = Math.max(0, Math.min(data.bars.length - 1, idx));
-        renderActiveBar();
-        if (seek) seekMedia(data.bars[activeBarIdx].start);
-      }
-
-      function setAudioSource(mode, keepTime = true) {
+      // --- Render Engraved 5-Line Rhythm Staff with Beamed Boom (●) & Chik (×) Noteheads ---
+      function drawBarWaveform(mi) {
         const rec = currentRec();
-        if (!rec) return;
-        if (mode === "violin" && !rec.audio?.violin) mode = "mix";
-        audioSourceMode = mode;
-        $("btnSrcMix").classList.toggle("active", mode === "mix");
-        $("btnSrcGuitar").classList.toggle("active", mode === "guitar");
-        $("btnSrcViolin").classList.toggle("active", mode === "violin");
+        const m = measures[mi];
+        const canvas = barCanvases[mi];
+        if (!rec || !m || !canvas) return;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const tw = Math.round(w * dpr), th = Math.round(h * dpr);
+        if (canvas.width !== tw || canvas.height !== th) { canvas.width = tw; canvas.height = th; }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
 
-        const audio = $("audioPlayer");
-        const slaves = getSlaveVideos();
-        const prevT = keepTime ? (audio.currentTime || curPlayTime) : (data?.bars[activeBarIdx]?.start || 0);
-        const wasPlaying = keepTime && wantPlaying;
-        if (wasPlaying) {
-          waitingForMedia = true;
-          stallSinceMs = 0;
-          audio.pause();
-          slaves.forEach(v => v.pause());
+        const span = Math.max(0.1, m.end - m.start);
+        const staffTop = 27;
+        const lineGap = 8;
+        const staffBottom = staffTop + 4 * lineGap; // 59
+        const staffMid = staffTop + 2 * lineGap;    // 43
+        const yBoom = staffTop + 3.5 * lineGap;     // bottom space (55)
+        const yChik = staffMid;                     // middle line (43)
+        const beamY = 10;
+
+        // 1. Five crisp engraved horizontal staff lines + exact staff-height barlines
+        ctx.strokeStyle = "#b9bec8";
+        ctx.lineWidth = 1;
+        for (let l = 0; l < 5; l++) {
+          const y = staffTop + l * lineGap + 0.5;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
         }
-        const src = rec.audio[mode] || rec.audio.mix;
-        if (src) {
-          audio.src = src;
-          audio.addEventListener("loadedmetadata", () => {
-            const target = Math.min(prevT, audio.duration || prevT);
-            curPlayTime = target;
-            audio.playbackRate = playbackSpeed;
-            audio.currentTime = target;
-            getSlaveVideos().forEach(v => {
-              v.playbackRate = playbackSpeed;
-              if (v.readyState >= 1) v.currentTime = target;
-            });
-            $("timeDisplay").textContent = `${fmtTime(target)} / ${fmtTime(audio.duration)}`;
-            renderTimelineWave(target);
-            renderPipOverlay(target);
-            drawPipCanvas(target);
-            if (wasPlaying) {
-              wantPlaying = true;
-              waitingForMedia = true;
-              stallSinceMs = 0;
-            }
-          }, { once: true });
-        }
-      }
-
-      function renderRecordingTabs() {
-        const wrap = $("recordingTabs");
-        wrap.innerHTML = "";
-        RECORDINGS.forEach((rec, idx) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "rec-chip" + (idx === activeRecIdx ? " active" : "");
-          btn.textContent = CLEAN_TITLES[rec.id] || rec.shortTag || rec.label;
-          btn.addEventListener("click", () => {
-            switchRecording(idx);
-          });
-          wrap.appendChild(btn);
-        });
-      }
-
-      function switchRecording(idx) {
-        activeRecIdx = idx;
-        const rec = currentRec();
-        if (!rec) return;
-
-        wantPlaying = false;
-        waitingForMedia = false;
-        stallSinceMs = 0;
-        $("audioPlayer").pause();
-        $("videoPlayer").pause();
-        $("pipVideo").pause();
-        $("btnPlay").innerHTML = "&#9654;";
-        pipExpanded = false;
-        $("btnExpandPip").textContent = "Zoom Hand";
-
-        const isAO = Boolean(rec.audioOnly);
-        const canvasPip = usesCanvasPip(rec);
-        $("videoPlayer").classList.toggle("hidden", isAO);
-        $("audioOnlyStage").classList.toggle("hidden", !isAO);
-        $("pipControls").classList.toggle("hidden", isAO);
-        $("btnNextCloseup").classList.toggle("hidden", isAO);
-        $("btnSrcViolin").classList.toggle("hidden", !rec.audio?.violin);
-        $("pipCanvas").classList.toggle("hidden", !canvasPip);
-        $("pipVideo").classList.toggle("hidden", canvasPip);
-
-        data = {
-          source_range: rec.data?.source_range || {},
-          summary: { ...(rec.data?.summary || {}) },
-          bars: unpackRecBars(rec),
-        };
-        loadEdits();
-        renderRecordingTabs();
-
-        const secWrap = $("sectionJumps");
-        secWrap.innerHTML = "";
-        const seen = new Set();
-        data.bars.forEach((b, bIdx) => {
-          if (!seen.has(b.section)) {
-            seen.add(b.section);
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "chip";
-            btn.textContent = b.section;
-            btn.addEventListener("click", () => selectBar(bIdx, true));
-            secWrap.appendChild(btn);
-          }
-        });
-        if (seen.size <= 1) secWrap.innerHTML = "";
-
-        const firstVer = data.bars.findIndex(b => b.status === "verified" || (isAO && b.agree));
-        activeBarIdx = firstVer !== -1 ? firstVer : 0;
-        curPlayTime = data.bars[activeBarIdx]?.start || 0;
-
-        const video = $("videoPlayer");
-        const pip = $("pipVideo");
-        if (!isAO && rec.video) {
-          video.src = rec.video;
-          video.addEventListener("loadedmetadata", () => {
-            video.playbackRate = playbackSpeed;
-            video.currentTime = curPlayTime;
-          }, { once: true });
+        ctx.fillStyle = "#181a1f";
+        ctx.fillRect(0, staffTop, 1.5, staffBottom - staffTop + 1);
+        if (mi === measures.length - 1) {
+          ctx.fillRect(w - 6.5, staffTop, 1.2, staffBottom - staffTop + 1);
+          ctx.fillRect(w - 3.2, staffTop, 3.2, staffBottom - staffTop + 1);
         } else {
-          video.removeAttribute("src");
-          video.load();
-        }
-        if (!isAO && !canvasPip && rec.pipVideo) {
-          pip.src = rec.pipVideo;
-          pip.addEventListener("loadedmetadata", () => {
-            pip.playbackRate = playbackSpeed;
-            pip.currentTime = curPlayTime;
-          }, { once: true });
-        } else {
-          pip.removeAttribute("src");
-          pip.load();
-        }
-        if (audioSourceMode === "violin" && !rec.audio?.violin) audioSourceMode = "mix";
-        setAudioSource(audioSourceMode, false);
-        renderTabTimeline();
-        renderActiveBar();
-        requestAnimationFrame(() => {
-          renderTimelineWave(curPlayTime);
-          renderPipOverlay(curPlayTime);
-          drawPipCanvas(curPlayTime);
-        });
-      }
-
-      function getCurrentMeasureBounds(bar) {
-        if (!data || !bar) return [0, 2];
-        const mSlots = data.bars.filter(b => b.section === bar.section && b.measure_num === bar.measure_num);
-        return mSlots.length ? [mSlots[0].start, mSlots[mSlots.length - 1].end] : [bar.start, bar.end];
-      }
-
-      function syncLoop() {
-        const audio = $("audioPlayer");
-        const video = $("videoPlayer");
-        const rec = currentRec();
-        const canvasPip = usesCanvasPip(rec);
-
-        if (canvasPip && video.readyState >= 2) {
-          drawPipCanvas(curPlayTime);
+          ctx.fillRect(w - 1.5, staffTop, 1.5, staffBottom - staffTop + 1);
         }
 
-        if (data && data.bars.length && wantPlaying) {
-          const slaves = getSlaveVideos();
-          const ready = allMediaReady();
+        // 2. Neutral rhythm clef + 4/4 time signature on Bar 1
+        let padL = 16;
+        const padR = 14;
+        if (mi === 0) {
+          // Neutral percussion / rhythm clef (two thick vertical bars)
+          ctx.fillStyle = "#181a1f";
+          ctx.fillRect(10, staffTop + lineGap - 1, 2.6, 2 * lineGap + 2);
+          ctx.fillRect(15.5, staffTop + lineGap - 1, 2.6, 2 * lineGap + 2);
+          // 4/4 time signature
+          ctx.font = "700 15px Georgia, 'Times New Roman', serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("4", 30, staffTop + lineGap);
+          ctx.fillText("4", 30, staffTop + 3 * lineGap);
+          padL = 48;
+        }
+        const usableW = Math.max(20, w - padL - padR);
+        const xOfTime = t => padL + ((t - m.start) / span) * usableW;
 
-          if (!ready) {
-            if (!waitingForMedia) {
-              if (stallSinceMs === 0) stallSinceMs = performance.now();
-              if (performance.now() - stallSinceMs > 90) {
-                waitingForMedia = true;
-                if (!audio.paused) audio.pause();
-                slaves.forEach(v => { if (!v.paused) v.pause(); });
-              }
-            }
+        // 3. Draw beamed eighth-note pairs (Boom ● + Chik ×)
+        const beats = m.beats || [];
+        const pts = beats.map(b => ({
+          x: xOfTime(b.t),
+          y: b.role === "chik" ? yChik : yBoom,
+          role: b.role,
+          sub: b.sub,
+          active: curTime >= b.t - 0.015 && curTime < b.end - 0.015,
+        }));
+
+        // Pair consecutive beats into 8th-note beams: (0,1), (2,3), (4,5), (6,7)
+        ctx.lineCap = "round";
+        for (let i = 0; i < pts.length; i += 2) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          if (b) {
+            const ax = a.x + 4.2;
+            const bx = b.x + 4.2;
+            ctx.strokeStyle = "#181a1f";
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(ax, a.y - 1); ctx.lineTo(ax, beamY);
+            ctx.moveTo(bx, b.y - 1); ctx.lineTo(bx, beamY);
+            ctx.stroke();
+            ctx.fillStyle = "#181a1f";
+            ctx.fillRect(ax - 0.6, beamY, (bx - ax) + 1.2, 3.4);
           } else {
-            stallSinceMs = 0;
-            if (waitingForMedia) {
-              const target = audio.currentTime;
-              let needSeek = false;
-              for (const v of slaves) {
-                if (Math.abs(v.currentTime - target) > 0.04) {
-                  v.playbackRate = playbackSpeed;
-                  v.currentTime = target;
-                  needSeek = true;
-                }
-              }
-              if (!needSeek) {
-                waitingForMedia = false;
-                audio.playbackRate = playbackSpeed;
-                slaves.forEach(v => { v.playbackRate = playbackSpeed; });
-                if (audio.paused) audio.play().catch(() => {});
-                slaves.forEach(v => { if (v.paused) v.play().catch(() => {}); });
-              }
-            } else if (!audio.paused) {
-              const t = audio.currentTime;
-              curPlayTime = t;
-              $("timeDisplay").textContent = `${fmtTime(t)} / ${fmtTime(audio.duration || 60)}`;
-              renderTimelineWave(t);
-              renderPipOverlay(canvasPip ? video.currentTime : t);
-
-              // Closed-loop PLL sync: smooth playbackRate nudging for 18..250ms drift, cooldown-gated hard seek only >250ms
-              const nowMs = performance.now();
-              for (const v of slaves) {
-                if (v.paused) v.play().catch(() => {});
-                const drift = t - v.currentTime;
-                if (Math.abs(drift) > 0.25) {
-                  if (nowMs - lastHardSeekMs > 450) {
-                    lastHardSeekMs = nowMs;
-                    v.playbackRate = playbackSpeed;
-                    v.currentTime = t;
-                  }
-                } else if (Math.abs(drift) > 0.018) {
-                  const adj = Math.max(-0.08, Math.min(0.08, drift * 1.15));
-                  v.playbackRate = Math.max(0.25, playbackSpeed * (1 + adj));
-                } else {
-                  v.playbackRate = playbackSpeed;
-                }
-              }
-
-              const cur = data.bars[activeBarIdx];
-              if (loopMeasure && cur) {
-                const [mStart, mEnd] = getCurrentMeasureBounds(cur);
-                if (t >= mEnd) seekMedia(mStart);
-              }
-
-              const idx = data.bars.findIndex(b => t >= b.start && t < b.end);
-              if (idx !== -1 && idx !== activeBarIdx) {
-                activeBarIdx = idx;
-                renderActiveBar();
-              }
-
-              $("tabTrack").querySelectorAll(".tab-playhead").forEach(p => p.classList.add("hidden"));
-              const ph = $("tabTrack").querySelector(`.tab-slot-card[data-idx="${activeBarIdx}"] .tab-playhead`);
-              if (ph && cur) {
-                ph.classList.remove("hidden");
-                const pct = Math.max(0, Math.min(100, ((t - cur.start) / Math.max(0.05, cur.end - cur.start)) * 100));
-                ph.style.left = `${pct}%`;
-              }
-            }
+            const ax = a.x + 4.2;
+            ctx.strokeStyle = "#181a1f";
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(ax, a.y - 1); ctx.lineTo(ax, beamY);
+            ctx.stroke();
           }
         }
-        requestAnimationFrame(syncLoop);
+
+        // Draw noteheads (solid tilted oval for Boom, crisp ×-notehead for Chik) + subtle beat labels
+        ctx.font = "500 9.5px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        for (const p of pts) {
+          const col = p.active ? "#e85d26" : "#181a1f";
+          if (p.role === "chik") {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(p.x - 4.4, p.y - 4.2); ctx.lineTo(p.x + 4.4, p.y + 4.2);
+            ctx.moveTo(p.x + 4.4, p.y - 4.2); ctx.lineTo(p.x - 4.4, p.y + 4.2);
+            ctx.stroke();
+          } else {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(-0.34);
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 4.9, 3.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = p.active ? "#e85d26" : "#9ca3af";
+          ctx.fillText(p.sub, p.x, h - 6);
+        }
+
+        // 4. Crisp vertical Soundslice orange playhead needle
+        if (curTime >= m.start - 0.01 && curTime <= m.end + 0.01) {
+          const px = Math.max(1, Math.min(w - 1, xOfTime(curTime)));
+          ctx.strokeStyle = "#e85d26";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(px, 2); ctx.lineTo(px, h - 2); ctx.stroke();
+        }
+      }
+
+      function drawAllVisibleBars() {
+        for (let i = 0; i < measures.length; i++) drawBarWaveform(i);
+      }
+
+      function updateProgressRail() {
+        const dur = currentRec()?.timeline?.duration || 30;
+        const pct = Math.max(0, Math.min(100, (curTime / dur) * 100));
+        $("progressFill").style.width = `${pct}%`;
+        const lp = $("progressLoop");
+        if (loopOn && measures[loopStartM] && measures[loopEndM]) {
+          const l0 = (measures[loopStartM].start / dur) * 100;
+          const l1 = (measures[loopEndM].end / dur) * 100;
+          lp.style.left = `${l0}%`;
+          lp.style.width = `${Math.max(1, l1 - l0)}%`;
+          lp.classList.remove("hidden");
+        } else {
+          lp.classList.add("hidden");
+        }
+      }
+
+      function renderSheet() {
+        const rec = currentRec();
+        const grid = $("sheetGrid");
+        if (!rec || !grid) return;
+        const notes = loadNotes(rec.id);
+        grid.innerHTML = "";
+        barCanvases = [];
+
+        measures.forEach((m, mi) => {
+          const block = document.createElement("div");
+          block.className = "bar-block";
+          block.dataset.mi = mi;
+          block.innerHTML = `
+            <div class="bar-head">
+              <span class="bar-num-italic">${m.num}</span>
+              <span class="bar-beats-lbl mono">${m.start.toFixed(1)}s</span>
+            </div>
+            <div class="wave-frame"><canvas></canvas></div>
+            <div class="bar-note-wrap">
+              <input type="text" class="bar-note-inp" placeholder="Add note…" value="${(notes[m.num] || "").replace(/"/g, "&quot;")}" />
+            </div>
+          `;
+          const cvs = block.querySelector("canvas");
+          barCanvases.push(cvs);
+
+          // Tap anywhere inside the soundwave bar to jump to that exact time!
+          block.querySelector(".wave-frame").addEventListener("click", e => {
+            closePopovers();
+            const r = e.currentTarget.getBoundingClientRect();
+            const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            const targetT = m.start + frac * (m.end - m.start);
+            if (loopOn && (mi < loopStartM || mi > loopEndM)) {
+              loopStartM = mi;
+              loopEndM = Math.min(measures.length - 1, mi + loopSpanBars - 1);
+            }
+            seekTo(targetT);
+          });
+
+          // Tap note input to annotate without jumping
+          const inp = block.querySelector(".bar-note-inp");
+          inp.addEventListener("click", e => e.stopPropagation());
+          inp.addEventListener("input", e => saveNote(rec.id, m.num, e.target.value));
+
+          grid.appendChild(block);
+        });
+
+        updateBarStates(true);
+        requestAnimationFrame(drawAllVisibleBars);
+      }
+
+      function updateBarStates(scrollActive = false) {
+        const m = measures[activeMeasureIdx];
+        if (m) $("barCounter").textContent = `${m.num} of ${measures.length}`;
+        $("btnLoop").classList.toggle("active", loopOn);
+        $("btnLoopPop").classList.toggle("active", loopOn);
+
+        document.querySelectorAll(".bar-block").forEach(el => {
+          const mi = Number(el.dataset.mi);
+          const isAct = mi === activeMeasureIdx;
+          const inLoop = loopOn && mi >= loopStartM && mi <= loopEndM;
+          el.classList.toggle("active", isAct);
+          el.classList.toggle("in-loop", inLoop);
+          if (isAct && scrollActive) {
+            const sc = $("sheetScroll");
+            const top = el.offsetTop - 24;
+            if (Math.abs(sc.scrollTop - top) > 70) {
+              sc.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+            }
+          }
+        });
+        updateProgressRail();
+      }
+
+      // --- Audio & Zero-Drift PLL Video Sync ---
+      function setStemSrc(keepTime = true) {
+        const rec = currentRec(), audio = $("audioPlayer");
+        if (!rec || !audio) return;
+        const wasPlaying = isPlaying;
+        const t = keepTime ? curTime : 0;
+        const src = rec.audio?.[activeStem] || rec.audio?.guitar || rec.audio?.mix || "";
+        if (audio.src !== src) { audio.src = src; audio.load(); }
+        audio.playbackRate = playbackRate;
+        audio.preservesPitch = true;
+        audio.currentTime = t;
+        if (wasPlaying) audio.play().catch(() => {});
+      }
+
+      function seekTo(t) {
+        const rec = currentRec();
+        const dur = rec?.timeline?.duration || 30;
+        curTime = Math.max(0, Math.min(dur, t));
+        const audio = $("audioPlayer"), video = $("videoPlayer");
+        if (audio && audio.readyState >= 1) audio.currentTime = curTime;
+        if (video && !rec?.audioOnly && video.readyState >= 1) video.currentTime = curTime;
+        syncBarFromTime(curTime, true);
+        drawStage(curTime); drawPip(curTime);
+        drawAllVisibleBars();
+        updateProgressRail();
+      }
+
+      function jumpToMeasure(mi) {
+        if (!measures[mi]) return;
+        activeMeasureIdx = mi;
+        if (loopOn) {
+          loopStartM = mi;
+          loopEndM = Math.min(measures.length - 1, mi + loopSpanBars - 1);
+        }
+        seekTo(measures[mi].start);
+      }
+
+      function syncBarFromTime(t, forceScroll = false) {
+        if (!measures.length) return;
+        let mi = 0;
+        for (let i = 0; i < measures.length; i++) {
+          if (t + 0.02 >= measures[i].start) mi = i; else break;
+        }
+        if (mi !== activeMeasureIdx || forceScroll) {
+          const prev = activeMeasureIdx;
+          activeMeasureIdx = mi;
+          updateBarStates(prev !== mi || forceScroll);
+          if (prev !== mi) drawBarWaveform(prev);
+        }
+      }
+
+      function setPlayUI(playing) {
+        $("playIcon").innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
       }
 
       function togglePlay() {
-        const audio = $("audioPlayer");
-        const video = $("videoPlayer");
-        const pip = $("pipVideo");
-        const slaves = getSlaveVideos();
+        const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer");
+        if (!rec || !audio) return;
+        if (isPlaying) {
+          isPlaying = false;
+          audio.pause();
+          if (video && !rec.audioOnly) video.pause();
+          setPlayUI(false);
+        } else {
+          isPlaying = true;
+          setPlayUI(true);
+          audio.playbackRate = playbackRate;
+          audio.currentTime = curTime;
+          if (video && !rec.audioOnly) {
+            video.playbackRate = playbackRate;
+            video.currentTime = curTime;
+            video.play().catch(() => {});
+          }
+          audio.play().catch(() => { isPlaying = false; setPlayUI(false); });
+        }
+      }
 
-        if (!wantPlaying) {
-          wantPlaying = true;
-          stallSinceMs = 0;
-          $("btnPlay").innerHTML = "&#10074;&#10074;";
-          audio.playbackRate = playbackSpeed;
-          const target = Number.isFinite(audio.currentTime) ? audio.currentTime : curPlayTime;
-          for (const v of slaves) {
-            v.playbackRate = playbackSpeed;
-            if (v.readyState >= 1 && !v.seeking && Math.abs(v.currentTime - target) > 0.04) {
-              v.currentTime = target;
+      function tick() {
+        const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer");
+        if (rec && isPlaying && audio && !audio.paused) {
+          curTime = audio.currentTime;
+          if (loopOn && measures[loopStartM] && measures[loopEndM]) {
+            const lStart = measures[loopStartM].start, lEnd = measures[loopEndM].end;
+            if (curTime >= lEnd - 0.02 || curTime < lStart - 0.15) {
+              curTime = lStart;
+              audio.currentTime = lStart;
+              if (video && !rec.audioOnly) video.currentTime = lStart;
             }
           }
-          if (allMediaReady()) {
-            waitingForMedia = false;
-            audio.play().catch(() => {
-              wantPlaying = false;
-              $("btnPlay").innerHTML = "&#9654;";
-              showToast("Tap Play again");
-            });
-            slaves.forEach(v => v.play().catch(() => {}));
-          } else {
-            // Unlock mobile audio synchronously within the user gesture, then wait for video buffer/seek to finish
-            waitingForMedia = true;
-            audio.play().then(() => {
-              if (waitingForMedia) audio.pause();
-            }).catch(() => {});
-            slaves.forEach(v => {
-              if (v.readyState >= 2) {
-                v.play().then(() => { if (waitingForMedia) v.pause(); }).catch(() => {});
-              }
-            });
+          if (video && !rec.audioOnly && video.readyState >= 2) {
+            const drift = video.currentTime - curTime;
+            if (Math.abs(drift) > 0.22) { video.currentTime = curTime; video.playbackRate = playbackRate; }
+            else if (Math.abs(drift) > 0.035) { video.playbackRate = Math.max(0.15, playbackRate * (1 - drift * 0.8)); }
+            else { video.playbackRate = playbackRate; }
           }
-        } else {
-          wantPlaying = false;
-          waitingForMedia = false;
-          stallSinceMs = 0;
-          audio.pause();
-          video.pause();
-          video.playbackRate = playbackSpeed;
-          pip.pause();
-          pip.playbackRate = playbackSpeed;
-          $("btnPlay").innerHTML = "&#9654;";
+          syncBarFromTime(curTime, false);
+          drawBarWaveform(activeMeasureIdx);
+          updateProgressRail();
         }
+        drawStage(curTime);
+        drawPip(curTime);
+        requestAnimationFrame(tick);
       }
 
-      function scrubToTime(t) {
-        seekMedia(t);
-        const idx = data?.bars.findIndex(b => t >= b.start && t < b.end);
-        if (idx !== undefined && idx !== -1) {
-          activeBarIdx = idx;
-          renderActiveBar();
-        }
+      function setViewMode(mode) {
+        viewMode = mode;
+        const rec = currentRec();
+        const hasCrop = Boolean(rec && !rec.audioOnly && rec.boardTracks?.crop?.length);
+        if (!hasCrop && (viewMode === "follow" || viewMode === "macro")) viewMode = "full";
+        document.querySelectorAll("[data-view]").forEach(b => {
+          const on = b.dataset.view === viewMode;
+          b.classList.toggle("on", on);
+          b.lastElementChild.textContent = on ? "✓" : "";
+        });
+        drawStage(curTime); drawPip(curTime);
       }
 
-      // Wire Controls
+      function loadRecording(idx) {
+        recIdx = idx;
+        const rec = currentRec();
+        if (!rec) return;
+        isPlaying = false;
+        setPlayUI(false);
+        curTime = 0;
+        $("trackTitle").textContent = rec.shortTag || rec.label || rec.id;
+
+        const rlist = $("recList");
+        rlist.innerHTML = "";
+        RECORDINGS.forEach((r, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "pop-item" + (i === recIdx ? " on" : "");
+          b.innerHTML = `<span>${r.shortTag || r.label || r.id}</span><span>${i === recIdx ? "✓" : ""}</span>`;
+          b.addEventListener("click", () => { closePopovers(); loadRecording(i); });
+          rlist.appendChild(b);
+        });
+
+        measures = (rec.measures || []).map((m, mi) => ({
+          num: m.num, start: m.start, end: m.end,
+          beats: (m.beats || []).map(b => ({ ...b, mi })),
+        }));
+        flatBeats = [];
+        measures.forEach((m, mi) => m.beats.forEach(b => { b.idx = flatBeats.length; flatBeats.push(b); }));
+        activeMeasureIdx = 0;
+        loopOn = false; loopStartM = 0; loopEndM = 0;
+
+        const video = $("videoPlayer"), stage = $("videoStage");
+        stage.classList.toggle("audio-only", Boolean(rec.audioOnly));
+        if (!rec.audioOnly && rec.video) {
+          video.src = rec.video;
+          video.load();
+          video.onloadeddata = () => { video.currentTime = curTime; drawStage(curTime); drawPip(curTime); };
+        }
+
+        const hasCrop = Boolean(!rec.audioOnly && rec.boardTracks?.crop?.length);
+        setViewMode(hasCrop ? "follow" : "full");
+
+        if (!rec.audio?.[activeStem]) activeStem = rec.audio?.guitar ? "guitar" : "mix";
+        document.querySelectorAll("[data-stem]").forEach(b => {
+          const st = b.dataset.stem;
+          b.classList.toggle("hidden", !rec.audio?.[st]);
+          const on = st === activeStem;
+          b.classList.toggle("on", on);
+          b.lastElementChild.textContent = on ? "✓" : "";
+        });
+        setStemSrc(false);
+        renderSheet();
+      }
+
+      // --- Event Bindings ---
+      document.addEventListener("click", e => {
+        if (!e.target.closest(".popover") && !e.target.closest(".dock-controls") && !e.target.closest("#btnRecMenu") && !e.target.closest("#btnSeamView")) {
+          closePopovers();
+        }
+      });
+
       $("btnPlay").addEventListener("click", togglePlay);
-      $("videoPlayer").addEventListener("seeked", () => {
-        if (usesCanvasPip()) {
-          const vt = $("videoPlayer").currentTime;
-          renderPipOverlay(vt);
-          drawPipCanvas(vt);
-        }
+      $("videoStage").addEventListener("click", () => { closePopovers(); togglePlay(); });
+      $("btnPrevBar").addEventListener("click", () => jumpToMeasure(Math.max(0, activeMeasureIdx - 1)));
+      $("btnNextBar").addEventListener("click", () => jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)));
+      $("btnRecMenu").addEventListener("click", () => togglePopover("popRecs"));
+
+      // Seam handle cycles Follow -> Macro -> Full
+      $("btnSeamView").addEventListener("click", () => {
+        const order = ["follow", "macro", "full"];
+        const next = order[(order.indexOf(viewMode) + 1) % order.length];
+        setViewMode(next);
+        showToast(next === "follow" ? "Follow Hand" : (next === "macro" ? "Macro Close-Up" : "Full Frame + PiP"));
       });
-      $("videoPlayer").addEventListener("loadeddata", () => {
-        if (usesCanvasPip()) {
-          const vt = $("videoPlayer").currentTime;
-          renderPipOverlay(vt);
-          drawPipCanvas(vt);
+
+      $("btnSpeed").addEventListener("click", () => togglePopover("popSpeed"));
+      $("btnViewPop").addEventListener("click", () => togglePopover("popView"));
+      $("btnLoopPop").addEventListener("click", () => togglePopover("popLoop"));
+      $("btnMixerPop").addEventListener("click", () => togglePopover("popMixer"));
+
+      $("btnLoop").addEventListener("click", () => {
+        loopOn = !loopOn;
+        if (loopOn) {
+          loopStartM = activeMeasureIdx;
+          loopEndM = Math.min(measures.length - 1, activeMeasureIdx + loopSpanBars - 1);
+          showToast(loopStartM === loopEndM ? `Looping bar ${measures[loopStartM].num}` : `Looping bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
+        } else {
+          showToast("Loop off");
         }
+        updateBarStates(false);
       });
+
+      document.querySelectorAll("[data-spd]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          playbackRate = Number(btn.dataset.spd) || 0.5;
+          $("speedLbl").textContent = `${Math.round(playbackRate * 100)}%`;
+          document.querySelectorAll("[data-spd]").forEach(b => b.classList.toggle("on", b === btn));
+          const audio = $("audioPlayer"), video = $("videoPlayer");
+          if (audio) audio.playbackRate = playbackRate;
+          if (video) video.playbackRate = playbackRate;
+          closePopovers();
+        });
+      });
+
+      document.querySelectorAll("[data-view]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setViewMode(btn.dataset.view);
+          closePopovers();
+        });
+      });
+
+      $("popFretsToggle").addEventListener("click", () => {
+        fretsOn = !fretsOn;
+        $("popFretsToggle").classList.toggle("on", fretsOn);
+        $("popFretsToggle").lastElementChild.textContent = fretsOn ? "ON" : "OFF";
+        drawStage(curTime); drawPip(curTime);
+      });
+      $("popPipToggle").addEventListener("click", () => {
+        pipOn = !pipOn;
+        $("popPipToggle").classList.toggle("on", pipOn);
+        $("popPipToggle").lastElementChild.textContent = pipOn ? "ON" : "OFF";
+        drawPip(curTime);
+      });
+
+      $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
+      $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
+
+      document.querySelectorAll("[data-bars]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          loopSpanBars = Number(btn.dataset.bars) || 1;
+          loopOn = true;
+          loopStartM = activeMeasureIdx;
+          loopEndM = Math.min(measures.length - 1, activeMeasureIdx + loopSpanBars - 1);
+          document.querySelectorAll("[data-bars]").forEach(b => b.classList.toggle("on", b === btn));
+          updateBarStates(false);
+          closePopovers();
+        });
+      });
+      $("btnSetA").addEventListener("click", () => {
+        loopStartM = activeMeasureIdx;
+        if (loopEndM < loopStartM) loopEndM = loopStartM;
+        loopOn = true;
+        updateBarStates(false);
+        showToast(`Loop start: bar ${measures[loopStartM].num}`);
+        closePopovers();
+      });
+      $("btnSetB").addEventListener("click", () => {
+        loopEndM = Math.max(loopStartM, activeMeasureIdx);
+        loopOn = true;
+        updateBarStates(false);
+        showToast(`Loop: bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
+        closePopovers();
+      });
+
+      document.querySelectorAll("[data-stem]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeStem = btn.dataset.stem;
+          document.querySelectorAll("[data-stem]").forEach(b => {
+            const on = b === btn;
+            b.classList.toggle("on", on);
+            b.lastElementChild.textContent = on ? "✓" : "";
+          });
+          setStemSrc(true);
+          showToast(btn.firstElementChild.textContent);
+          closePopovers();
+        });
+      });
+
+      $("progressRail").addEventListener("click", e => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const dur = currentRec()?.timeline?.duration || 30;
+        seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur);
+      });
+
+      window.addEventListener("resize", drawAllVisibleBars);
+      window.addEventListener("keydown", e => {
+        if (document.activeElement?.tagName === "INPUT") return;
+        if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+        else if (e.code === "ArrowUp" || e.code === "ArrowLeft") { e.preventDefault(); jumpToMeasure(Math.max(0, activeMeasureIdx - 1)); }
+        else if (e.code === "ArrowDown" || e.code === "ArrowRight") { e.preventDefault(); jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)); }
+        else if (e.key === "l" || e.key === "L") $("btnLoop").click();
+      });
+
       $("audioPlayer").addEventListener("ended", () => {
-        wantPlaying = false;
-        waitingForMedia = false;
-        stallSinceMs = 0;
-        $("videoPlayer").pause();
-        $("pipVideo").pause();
-        $("btnPlay").innerHTML = "&#9654;";
+        if (loopOn && measures[loopStartM]) {
+          seekTo(measures[loopStartM].start);
+          $("audioPlayer").play().catch(() => {});
+          if (!currentRec()?.audioOnly) $("videoPlayer").play().catch(() => {});
+        } else {
+          isPlaying = false;
+          setPlayUI(false);
+        }
       });
 
-      let waveDragging = false;
-      const scrubWavePointer = (ev) => {
-        const rect = $("waveWrap").getBoundingClientRect();
-        if (!rect.width) return;
-        const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-        scrubToTime(frac * getDuration());
-      };
-      $("waveWrap").addEventListener("pointerdown", (ev) => {
-        waveDragging = true;
-        try { $("waveWrap").setPointerCapture(ev.pointerId); } catch (_) {}
-        scrubWavePointer(ev);
-      });
-      $("waveWrap").addEventListener("pointermove", (ev) => { if (waveDragging) scrubWavePointer(ev); });
-      $("waveWrap").addEventListener("pointerup", () => { waveDragging = false; });
-      $("waveWrap").addEventListener("pointercancel", () => { waveDragging = false; });
-      window.addEventListener("resize", () => renderTimelineWave(curPlayTime));
-
-      $("btnPrevBar").addEventListener("click", () => selectBar(activeBarIdx - 1, true));
-      $("btnNextBar").addEventListener("click", () => selectBar(activeBarIdx + 1, true));
-      $("btnLoopMeasure").addEventListener("click", () => {
-        loopMeasure = !loopMeasure;
-        $("btnLoopMeasure").classList.toggle("on", loopMeasure);
-        showToast(loopMeasure ? "Looping current bar" : "Bar loop off");
-      });
-
-      $("btnNextCloseup").addEventListener("click", () => {
-        const wins = currentRec()?.timeline?.windows;
-        if (!wins || !wins.length) return;
-        let nextW = wins.find(([w0]) => w0 > curPlayTime + 0.4) || wins[0];
-        scrubToTime(nextW[0] + 0.05);
-        showToast(`Hand close-up · ${fmtTime(nextW[0])}`);
-      });
-
-      document.querySelectorAll(".speed-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          const rate = Number(btn.dataset.speed);
-          playbackSpeed = rate;
-          $("audioPlayer").playbackRate = rate;
-          $("videoPlayer").playbackRate = rate;
-          $("pipVideo").playbackRate = rate;
-        });
-      });
-
-      $("btnSrcMix").addEventListener("click", () => setAudioSource("mix", true));
-      $("btnSrcGuitar").addEventListener("click", () => setAudioSource("guitar", true));
-      $("btnSrcViolin").addEventListener("click", () => setAudioSource("violin", true));
-
-      $("btnTogglePip").addEventListener("click", () => {
-        pipEnabled = !pipEnabled;
-        if (!pipEnabled) { pipExpanded = false; $("btnExpandPip").textContent = "Zoom Hand"; }
-        $("btnTogglePip").classList.toggle("on", pipEnabled);
-        renderPipOverlay(curPlayTime);
-      });
-
-      const toggleExpand = () => {
-        if (!pipEnabled || currentRec()?.audioOnly) return;
-        pipExpanded = !pipExpanded;
-        $("btnExpandPip").textContent = pipExpanded ? "Back" : "Zoom Hand";
-        renderPipOverlay(curPlayTime);
-      };
-      $("btnExpandPip").addEventListener("click", toggleExpand);
-      $("pipBox").addEventListener("click", toggleExpand);
-
-      $("btnToggleEditor").addEventListener("click", () => {
-        const open = $("editorSheet").classList.toggle("hidden");
-        $("btnToggleEditor").classList.toggle("pri", !open);
-      });
-
-      document.querySelectorAll(".filter-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          activeFilter = btn.dataset.filter;
-          renderTabTimeline();
-          renderActiveBar();
-        });
-      });
-
-      $("btnAudition").addEventListener("click", () => auditionVoicing(data?.bars[activeBarIdx]?.frets));
-      $("editChord").addEventListener("input", () => { data.bars[activeBarIdx].chord = $("editChord").value.trim() || "?"; onBarEdited(data.bars[activeBarIdx]); });
-      $("editEventType").addEventListener("change", () => { data.bars[activeBarIdx].event_type = $("editEventType").value; onBarEdited(data.bars[activeBarIdx]); });
-      fretInputs.forEach((inp, i) => inp.addEventListener("change", () => { data.bars[activeBarIdx].frets[i] = parseFretInput(inp.value); onBarEdited(data.bars[activeBarIdx]); }));
-      $("editThumbOver").addEventListener("change", () => { data.bars[activeBarIdx].thumb_over = $("editThumbOver").checked; onBarEdited(data.bars[activeBarIdx]); });
-      $("editNotes").addEventListener("input", () => { data.bars[activeBarIdx].reviewer_notes = $("editNotes").value; saveEdits(); });
-
-      $("btnMarkVerified").addEventListener("click", () => {
-        const b = data.bars[activeBarIdx];
-        b.status = "verified";
-        b.is_guess = false;
-        b.verification_reason = "Verified in editor";
-        onBarEdited(b);
-        showToast(`m.${b.measure_num} verified`);
-      });
-      $("btnResetEdits").addEventListener("click", () => {
-        try { localStorage.removeItem(storageKey()); } catch (_) {}
-        switchRecording(activeRecIdx);
-        showToast("Edits reset");
-      });
-
-      $("btnExportJson").addEventListener("click", () => {
-        const jsonStr = JSON.stringify({ ...data, exported_at: new Date().toISOString() }, null, 2);
-        $("exportTextarea").value = jsonStr;
-        $("exportDrawer").classList.remove("hidden");
-        $("exportDrawer").scrollIntoView({ behavior: "smooth" });
-        try {
-          const blob = new Blob([jsonStr], { type: "application/json" });
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob);
-          a.download = `${currentRec().id}_voicings.json`;
-          a.click();
-        } catch (_) {}
-      });
-      $("btnCopyJson").addEventListener("click", () => {
-        navigator.clipboard?.writeText($("exportTextarea").value).then(() => showToast("Copied JSON")).catch(() => {
-          $("exportTextarea").select(); document.execCommand("copy"); showToast("Copied JSON");
-        });
-      });
-      $("btnCloseExport").addEventListener("click", () => $("exportDrawer").classList.add("hidden"));
-
-      // Keyboard practice shortcuts (laptop)
-      window.addEventListener("keydown", (ev) => {
-        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-        if (ev.code === "Space") { ev.preventDefault(); togglePlay(); }
-        else if (ev.code === "ArrowLeft") { ev.preventDefault(); selectBar(activeBarIdx - 1, true); }
-        else if (ev.code === "ArrowRight") { ev.preventDefault(); selectBar(activeBarIdx + 1, true); }
-        else if (ev.key.toLowerCase() === "l") { $("btnLoopMeasure").click(); }
-        else if (ev.key.toLowerCase() === "g") { setAudioSource(audioSourceMode === "guitar" ? "mix" : "guitar", true); }
-        else if (ev.key.toLowerCase() === "z") { toggleExpand(); }
-      });
-
-      if (RECORDINGS.length) switchRecording(0);
-      requestAnimationFrame(syncLoop);
+      if (RECORDINGS.length) loadRecording(0);
+      requestAnimationFrame(tick);
     })();
   </script>
 </body>
