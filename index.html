@@ -236,9 +236,9 @@
       border-radius: 0;
       z-index: 20;
     }
-    .pip-box video { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.14s ease; }
-    .pip-box.blank video { opacity: 0; }
-    .pip-box.expanded video { object-fit: contain; }
+    .pip-box video, .pip-box canvas { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.14s ease; }
+    .pip-box.blank video, .pip-box.blank canvas { opacity: 0; }
+    .pip-box.expanded video, .pip-box.expanded canvas { object-fit: contain; }
     .pip-blank-msg {
       position: absolute;
       inset: 0;
@@ -852,6 +852,7 @@
             <!-- Persistent 1/4 Bottom-Right Hand Close-Up (blanks cleanly on cutaways) -->
             <div id="pipBox" title="Tap to zoom hand close-up" class="pip-box">
               <video id="pipVideo" muted playsinline preload="auto"></video>
+              <canvas id="pipCanvas" class="hidden"></canvas>
               <div id="pipBlankMsg" class="pip-blank-msg hidden">Camera cutaway</div>
             </div>
           </div>
@@ -1032,6 +1033,11 @@
       let pipEnabled = true;
       let pipExpanded = false;
       let curPlayTime = 0;
+      let wantPlaying = false;
+      let waitingForMedia = false;
+      let playbackSpeed = 1.0;
+      let stallSinceMs = 0;
+      let lastHardSeekMs = 0;
       let audioCtx = null;
 
       const $ = id => document.getElementById(id);
@@ -1285,7 +1291,7 @@
           pipBox.classList.remove("expanded");
           return;
         }
-        const hasLive = Boolean(rec.pipVideo) && isTimeInPipWindow(t);
+        const hasLive = Boolean(rec.pipVideo || usesCanvasPip(rec)) && isTimeInPipWindow(t);
         pipBox.classList.remove("hidden");
         pipBox.classList.toggle("blank", !hasLive);
         pipBox.classList.toggle("expanded", pipExpanded && hasLive);
@@ -1584,20 +1590,98 @@
         renderTimelineWave(curPlayTime);
       }
 
-      function seekMedia(t) {
-        const audio = $("audioPlayer");
+      const usesCanvasPip = (rec = currentRec()) =>
+        Boolean(rec && !rec.audioOnly && Array.isArray(rec.pipKeyframes) && rec.pipKeyframes.length);
+
+      function getSlaveVideos() {
+        const rec = currentRec();
+        if (!rec || rec.audioOnly) return [];
+        const out = [];
         const video = $("videoPlayer");
         const pip = $("pipVideo");
+        if (rec.video && video.src) out.push(video);
+        if (!usesCanvasPip(rec) && rec.pipVideo && pip.src) out.push(pip);
+        return out;
+      }
+
+      function interpPipBox(t, kfs) {
+        if (!kfs || !kfs.length) return [0, 0, 1, 1];
+        if (t <= kfs[0][0]) return kfs[0][1];
+        if (t >= kfs[kfs.length - 1][0]) return kfs[kfs.length - 1][1];
+        for (let i = 0; i < kfs.length - 1; i++) {
+          const [t0, b0] = kfs[i];
+          const [t1, b1] = kfs[i + 1];
+          if (t0 <= t && t <= t1) {
+            const a = (t - t0) / Math.max(1e-6, t1 - t0);
+            return [
+              b0[0] * (1 - a) + b1[0] * a,
+              b0[1] * (1 - a) + b1[1] * a,
+              b0[2] * (1 - a) + b1[2] * a,
+              b0[3] * (1 - a) + b1[3] * a,
+            ];
+          }
+        }
+        return kfs[kfs.length - 1][1];
+      }
+
+      function drawPipCanvas(tHint = curPlayTime) {
         const rec = currentRec();
+        if (!usesCanvasPip(rec) || !pipEnabled) return;
+        const video = $("videoPlayer");
+        const canvas = $("pipCanvas");
+        if (!video || !canvas || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+        const vt = Number.isFinite(video.currentTime) ? video.currentTime : tHint;
+        if (!isTimeInPipWindow(vt)) return;
+        const [x0, y0, x1, y1] = interpPipBox(vt, rec.pipKeyframes);
+        const W = video.videoWidth;
+        const H = video.videoHeight;
+        const sx = Math.max(0, Math.min(W - 2, x0 * W));
+        const sy = Math.max(0, Math.min(H - 2, y0 * H));
+        const sw = Math.max(2, Math.min(W - sx, (x1 - x0) * W));
+        const sh = Math.max(2, Math.min(H - sy, (y1 - y0) * H));
+        const cw = 640;
+        const ch = 360;
+        if (canvas.width !== cw || canvas.height !== ch) {
+          canvas.width = cw;
+          canvas.height = ch;
+        }
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+      }
+
+      function allMediaReady() {
+        const audio = $("audioPlayer");
+        if (!audio.src || audio.readyState < 3 || audio.seeking) return false;
+        for (const v of getSlaveVideos()) {
+          if (v.readyState < 3 || v.seeking) return false;
+        }
+        return true;
+      }
+
+      function seekMedia(t) {
+        const audio = $("audioPlayer");
         const dur = getDuration();
         const clamped = Math.max(0, Math.min(dur, t));
         curPlayTime = clamped;
-        if (audio.src) audio.currentTime = clamped;
-        if (!rec?.audioOnly && video.src) video.currentTime = clamped;
-        if (!rec?.audioOnly && pip.src) pip.currentTime = clamped;
+        const slaves = getSlaveVideos();
+        if (wantPlaying && slaves.length) {
+          waitingForMedia = true;
+          stallSinceMs = 0;
+          if (!audio.paused) audio.pause();
+          slaves.forEach(v => { if (!v.paused) v.pause(); });
+        }
+        if (audio.src && audio.readyState >= 1) audio.currentTime = clamped;
+        slaves.forEach(v => {
+          v.playbackRate = playbackSpeed;
+          if (v.readyState >= 1) v.currentTime = clamped;
+        });
         $("timeDisplay").textContent = `${fmtTime(clamped)} / ${fmtTime(dur)}`;
         renderTimelineWave(clamped);
         renderPipOverlay(clamped);
+        drawPipCanvas(clamped);
       }
 
       function selectBar(idx, seek = false) {
@@ -1617,26 +1701,35 @@
         $("btnSrcViolin").classList.toggle("active", mode === "violin");
 
         const audio = $("audioPlayer");
-        const video = $("videoPlayer");
-        const pip = $("pipVideo");
+        const slaves = getSlaveVideos();
         const prevT = keepTime ? (audio.currentTime || curPlayTime) : (data?.bars[activeBarIdx]?.start || 0);
-        const wasPlaying = keepTime && !audio.paused;
+        const wasPlaying = keepTime && wantPlaying;
+        if (wasPlaying) {
+          waitingForMedia = true;
+          stallSinceMs = 0;
+          audio.pause();
+          slaves.forEach(v => v.pause());
+        }
         const src = rec.audio[mode] || rec.audio.mix;
         if (src) {
           audio.src = src;
           audio.addEventListener("loadedmetadata", () => {
             const target = Math.min(prevT, audio.duration || prevT);
             curPlayTime = target;
+            audio.playbackRate = playbackSpeed;
             audio.currentTime = target;
-            if (!rec.audioOnly && video.src && video.readyState >= 1) video.currentTime = target;
-            if (!rec.audioOnly && pip.src && pip.readyState >= 1) pip.currentTime = target;
+            getSlaveVideos().forEach(v => {
+              v.playbackRate = playbackSpeed;
+              if (v.readyState >= 1) v.currentTime = target;
+            });
             $("timeDisplay").textContent = `${fmtTime(target)} / ${fmtTime(audio.duration)}`;
             renderTimelineWave(target);
             renderPipOverlay(target);
+            drawPipCanvas(target);
             if (wasPlaying) {
-              audio.play().catch(() => {});
-              if (!rec.audioOnly && video.src) video.play().catch(() => {});
-              if (!rec.audioOnly && pip.src) pip.play().catch(() => {});
+              wantPlaying = true;
+              waitingForMedia = true;
+              stallSinceMs = 0;
             }
           }, { once: true });
         }
@@ -1662,6 +1755,9 @@
         const rec = currentRec();
         if (!rec) return;
 
+        wantPlaying = false;
+        waitingForMedia = false;
+        stallSinceMs = 0;
         $("audioPlayer").pause();
         $("videoPlayer").pause();
         $("pipVideo").pause();
@@ -1670,11 +1766,14 @@
         $("btnExpandPip").textContent = "Zoom Hand";
 
         const isAO = Boolean(rec.audioOnly);
+        const canvasPip = usesCanvasPip(rec);
         $("videoPlayer").classList.toggle("hidden", isAO);
         $("audioOnlyStage").classList.toggle("hidden", !isAO);
         $("pipControls").classList.toggle("hidden", isAO);
         $("btnNextCloseup").classList.toggle("hidden", isAO);
         $("btnSrcViolin").classList.toggle("hidden", !rec.audio?.violin);
+        $("pipCanvas").classList.toggle("hidden", !canvasPip);
+        $("pipVideo").classList.toggle("hidden", canvasPip);
 
         data = {
           source_range: rec.data?.source_range || {},
@@ -1708,14 +1807,20 @@
         const pip = $("pipVideo");
         if (!isAO && rec.video) {
           video.src = rec.video;
-          video.addEventListener("loadedmetadata", () => { video.currentTime = curPlayTime; }, { once: true });
+          video.addEventListener("loadedmetadata", () => {
+            video.playbackRate = playbackSpeed;
+            video.currentTime = curPlayTime;
+          }, { once: true });
         } else {
           video.removeAttribute("src");
           video.load();
         }
-        if (!isAO && rec.pipVideo) {
+        if (!isAO && !canvasPip && rec.pipVideo) {
           pip.src = rec.pipVideo;
-          pip.addEventListener("loadedmetadata", () => { pip.currentTime = curPlayTime; }, { once: true });
+          pip.addEventListener("loadedmetadata", () => {
+            pip.playbackRate = playbackSpeed;
+            pip.currentTime = curPlayTime;
+          }, { once: true });
         } else {
           pip.removeAttribute("src");
           pip.load();
@@ -1727,6 +1832,7 @@
         requestAnimationFrame(() => {
           renderTimelineWave(curPlayTime);
           renderPipOverlay(curPlayTime);
+          drawPipCanvas(curPlayTime);
         });
       }
 
@@ -1739,36 +1845,91 @@
       function syncLoop() {
         const audio = $("audioPlayer");
         const video = $("videoPlayer");
-        const pip = $("pipVideo");
         const rec = currentRec();
-        if (data && data.bars.length && !audio.paused) {
-          const t = audio.currentTime;
-          curPlayTime = t;
-          $("timeDisplay").textContent = `${fmtTime(t)} / ${fmtTime(audio.duration || 60)}`;
-          renderTimelineWave(t);
-          renderPipOverlay(t);
+        const canvasPip = usesCanvasPip(rec);
 
-          if (!rec?.audioOnly && video.src && Math.abs(video.currentTime - t) > 0.16) video.currentTime = t;
-          if (!rec?.audioOnly && pip.src && Math.abs(pip.currentTime - t) > 0.16) pip.currentTime = t;
+        if (canvasPip && video.readyState >= 2) {
+          drawPipCanvas(curPlayTime);
+        }
 
-          const cur = data.bars[activeBarIdx];
-          if (loopMeasure && cur) {
-            const [mStart, mEnd] = getCurrentMeasureBounds(cur);
-            if (t >= mEnd) seekMedia(mStart);
-          }
+        if (data && data.bars.length && wantPlaying) {
+          const slaves = getSlaveVideos();
+          const ready = allMediaReady();
 
-          const idx = data.bars.findIndex(b => t >= b.start && t < b.end);
-          if (idx !== -1 && idx !== activeBarIdx) {
-            activeBarIdx = idx;
-            renderActiveBar();
-          }
+          if (!ready) {
+            if (!waitingForMedia) {
+              if (stallSinceMs === 0) stallSinceMs = performance.now();
+              if (performance.now() - stallSinceMs > 90) {
+                waitingForMedia = true;
+                if (!audio.paused) audio.pause();
+                slaves.forEach(v => { if (!v.paused) v.pause(); });
+              }
+            }
+          } else {
+            stallSinceMs = 0;
+            if (waitingForMedia) {
+              const target = audio.currentTime;
+              let needSeek = false;
+              for (const v of slaves) {
+                if (Math.abs(v.currentTime - target) > 0.04) {
+                  v.playbackRate = playbackSpeed;
+                  v.currentTime = target;
+                  needSeek = true;
+                }
+              }
+              if (!needSeek) {
+                waitingForMedia = false;
+                audio.playbackRate = playbackSpeed;
+                slaves.forEach(v => { v.playbackRate = playbackSpeed; });
+                if (audio.paused) audio.play().catch(() => {});
+                slaves.forEach(v => { if (v.paused) v.play().catch(() => {}); });
+              }
+            } else if (!audio.paused) {
+              const t = audio.currentTime;
+              curPlayTime = t;
+              $("timeDisplay").textContent = `${fmtTime(t)} / ${fmtTime(audio.duration || 60)}`;
+              renderTimelineWave(t);
+              renderPipOverlay(canvasPip ? video.currentTime : t);
 
-          $("tabTrack").querySelectorAll(".tab-playhead").forEach(p => p.classList.add("hidden"));
-          const ph = $("tabTrack").querySelector(`.tab-slot-card[data-idx="${activeBarIdx}"] .tab-playhead`);
-          if (ph && cur) {
-            ph.classList.remove("hidden");
-            const pct = Math.max(0, Math.min(100, ((t - cur.start) / Math.max(0.05, cur.end - cur.start)) * 100));
-            ph.style.left = `${pct}%`;
+              // Closed-loop PLL sync: smooth playbackRate nudging for 18..250ms drift, cooldown-gated hard seek only >250ms
+              const nowMs = performance.now();
+              for (const v of slaves) {
+                if (v.paused) v.play().catch(() => {});
+                const drift = t - v.currentTime;
+                if (Math.abs(drift) > 0.25) {
+                  if (nowMs - lastHardSeekMs > 450) {
+                    lastHardSeekMs = nowMs;
+                    v.playbackRate = playbackSpeed;
+                    v.currentTime = t;
+                  }
+                } else if (Math.abs(drift) > 0.018) {
+                  const adj = Math.max(-0.08, Math.min(0.08, drift * 1.15));
+                  v.playbackRate = Math.max(0.25, playbackSpeed * (1 + adj));
+                } else {
+                  v.playbackRate = playbackSpeed;
+                }
+              }
+
+              const cur = data.bars[activeBarIdx];
+              if (loopMeasure && cur) {
+                const [mStart, mEnd] = getCurrentMeasureBounds(cur);
+                if (t >= mEnd) seekMedia(mStart);
+              }
+
+              const idx = data.bars.findIndex(b => t >= b.start && t < b.end);
+              if (idx !== -1 && idx !== activeBarIdx) {
+                activeBarIdx = idx;
+                renderActiveBar();
+              }
+
+              $("tabTrack").querySelectorAll(".tab-playhead").forEach(p => p.classList.add("hidden"));
+              const ph = $("tabTrack").querySelector(`.tab-slot-card[data-idx="${activeBarIdx}"] .tab-playhead`);
+              if (ph && cur) {
+                ph.classList.remove("hidden");
+                const pct = Math.max(0, Math.min(100, ((t - cur.start) / Math.max(0.05, cur.end - cur.start)) * 100));
+                ph.style.left = `${pct}%`;
+              }
+            }
           }
         }
         requestAnimationFrame(syncLoop);
@@ -1778,25 +1939,49 @@
         const audio = $("audioPlayer");
         const video = $("videoPlayer");
         const pip = $("pipVideo");
-        const rec = currentRec();
-        if (audio.paused) {
-          audio.play().then(() => {
-            $("btnPlay").innerHTML = "&#10074;&#10074;";
-            if (!rec?.audioOnly && video.src) {
-              video.currentTime = audio.currentTime;
-              video.playbackRate = audio.playbackRate;
-              video.play().catch(() => {});
+        const slaves = getSlaveVideos();
+
+        if (!wantPlaying) {
+          wantPlaying = true;
+          stallSinceMs = 0;
+          $("btnPlay").innerHTML = "&#10074;&#10074;";
+          audio.playbackRate = playbackSpeed;
+          const target = Number.isFinite(audio.currentTime) ? audio.currentTime : curPlayTime;
+          for (const v of slaves) {
+            v.playbackRate = playbackSpeed;
+            if (v.readyState >= 1 && !v.seeking && Math.abs(v.currentTime - target) > 0.04) {
+              v.currentTime = target;
             }
-            if (!rec?.audioOnly && pip.src) {
-              pip.currentTime = audio.currentTime;
-              pip.playbackRate = audio.playbackRate;
-              pip.play().catch(() => {});
-            }
-          }).catch(() => showToast("Tap Play again"));
+          }
+          if (allMediaReady()) {
+            waitingForMedia = false;
+            audio.play().catch(() => {
+              wantPlaying = false;
+              $("btnPlay").innerHTML = "&#9654;";
+              showToast("Tap Play again");
+            });
+            slaves.forEach(v => v.play().catch(() => {}));
+          } else {
+            // Unlock mobile audio synchronously within the user gesture, then wait for video buffer/seek to finish
+            waitingForMedia = true;
+            audio.play().then(() => {
+              if (waitingForMedia) audio.pause();
+            }).catch(() => {});
+            slaves.forEach(v => {
+              if (v.readyState >= 2) {
+                v.play().then(() => { if (waitingForMedia) v.pause(); }).catch(() => {});
+              }
+            });
+          }
         } else {
+          wantPlaying = false;
+          waitingForMedia = false;
+          stallSinceMs = 0;
           audio.pause();
           video.pause();
+          video.playbackRate = playbackSpeed;
           pip.pause();
+          pip.playbackRate = playbackSpeed;
           $("btnPlay").innerHTML = "&#9654;";
         }
       }
@@ -1812,7 +1997,24 @@
 
       // Wire Controls
       $("btnPlay").addEventListener("click", togglePlay);
+      $("videoPlayer").addEventListener("seeked", () => {
+        if (usesCanvasPip()) {
+          const vt = $("videoPlayer").currentTime;
+          renderPipOverlay(vt);
+          drawPipCanvas(vt);
+        }
+      });
+      $("videoPlayer").addEventListener("loadeddata", () => {
+        if (usesCanvasPip()) {
+          const vt = $("videoPlayer").currentTime;
+          renderPipOverlay(vt);
+          drawPipCanvas(vt);
+        }
+      });
       $("audioPlayer").addEventListener("ended", () => {
+        wantPlaying = false;
+        waitingForMedia = false;
+        stallSinceMs = 0;
         $("videoPlayer").pause();
         $("pipVideo").pause();
         $("btnPlay").innerHTML = "&#9654;";
@@ -1856,6 +2058,7 @@
           document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
           btn.classList.add("active");
           const rate = Number(btn.dataset.speed);
+          playbackSpeed = rate;
           $("audioPlayer").playbackRate = rate;
           $("videoPlayer").playbackRate = rate;
           $("pipVideo").playbackRate = rate;
