@@ -252,21 +252,16 @@
       letter-spacing: 0.02em;
     }
 
-    /* Engraved Waveform Container (crisp black barlines on pure white) */
+    /* Engraved Rhythm Staff Container (pure white) */
     .wave-frame {
       position: relative;
-      height: 78px;
-      border-left: 1.5px solid #181a1f;
-      border-right: 1.5px solid #181a1f;
-      border-top: 1px solid #d5d8e0;
-      border-bottom: 1px solid #d5d8e0;
+      height: 82px;
       background: #ffffff;
       transition: background 0.12s;
     }
     .bar-block.in-loop .wave-frame {
       background: var(--orange-soft);
-      border-top-color: var(--orange);
-      border-bottom-color: rgba(232, 93, 38, 0.35);
+      box-shadow: inset 0 2px 0 var(--orange);
     }
     .wave-frame canvas {
       width: 100%;
@@ -916,7 +911,7 @@
         }
       }
 
-      // --- Render Real 120 Hz Soundwave inside each Engraved Bar ---
+      // --- Render Engraved 5-Line Rhythm Staff with Beamed Boom (●) & Chik (×) Noteheads ---
       function drawBarWaveform(mi) {
         const rec = currentRec();
         const m = measures[mi];
@@ -932,51 +927,118 @@
         ctx.clearRect(0, 0, w, h);
 
         const span = Math.max(0.1, m.end - m.start);
-        const midY = h * 0.5;
+        const staffTop = 27;
+        const lineGap = 8;
+        const staffBottom = staffTop + 4 * lineGap; // 59
+        const staffMid = staffTop + 2 * lineGap;    // 43
+        const yBoom = staffTop + 3.5 * lineGap;     // bottom space (55)
+        const yChik = staffMid;                     // middle line (43)
+        const beamY = 10;
 
-        // Subtle horizontal staff centerline
-        ctx.strokeStyle = "#eef0f4";
+        // 1. Five crisp engraved horizontal staff lines + exact staff-height barlines
+        ctx.strokeStyle = "#b9bec8";
         ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+        for (let l = 0; l < 5; l++) {
+          const y = staffTop + l * lineGap + 0.5;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+        ctx.fillStyle = "#181a1f";
+        ctx.fillRect(0, staffTop, 1.5, staffBottom - staffTop + 1);
+        if (mi === measures.length - 1) {
+          ctx.fillRect(w - 6.5, staffTop, 1.2, staffBottom - staffTop + 1);
+          ctx.fillRect(w - 3.2, staffTop, 3.2, staffBottom - staffTop + 1);
+        } else {
+          ctx.fillRect(w - 1.5, staffTop, 1.5, staffBottom - staffTop + 1);
+        }
 
-        // Subtle beat gridlines (1, 2, 3, 4) and faint &-subdivisions
-        ctx.font = "500 9px -apple-system, sans-serif";
-        ctx.textAlign = "left";
-        for (const b of m.beats) {
-          const x = ((b.t - m.start) / span) * w;
-          const isMain = b.role === "boom";
-          if (x > 2) {
-            ctx.strokeStyle = isMain ? "#e2e5ec" : "#f1f3f7";
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-          }
-          if (isMain) {
-            ctx.fillStyle = "#b0b6c2";
-            ctx.fillText(b.sub, Math.min(w - 10, x + 3), 10);
+        // 2. Neutral rhythm clef + 4/4 time signature on Bar 1
+        let padL = 16;
+        const padR = 14;
+        if (mi === 0) {
+          // Neutral percussion / rhythm clef (two thick vertical bars)
+          ctx.fillStyle = "#181a1f";
+          ctx.fillRect(10, staffTop + lineGap - 1, 2.6, 2 * lineGap + 2);
+          ctx.fillRect(15.5, staffTop + lineGap - 1, 2.6, 2 * lineGap + 2);
+          // 4/4 time signature
+          ctx.font = "700 15px Georgia, 'Times New Roman', serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("4", 30, staffTop + lineGap);
+          ctx.fillText("4", 30, staffTop + 3 * lineGap);
+          padL = 48;
+        }
+        const usableW = Math.max(20, w - padL - padR);
+        const xOfTime = t => padL + ((t - m.start) / span) * usableW;
+
+        // 3. Draw beamed eighth-note pairs (Boom ● + Chik ×)
+        const beats = m.beats || [];
+        const pts = beats.map(b => ({
+          x: xOfTime(b.t),
+          y: b.role === "chik" ? yChik : yBoom,
+          role: b.role,
+          sub: b.sub,
+          active: curTime >= b.t - 0.015 && curTime < b.end - 0.015,
+        }));
+
+        // Pair consecutive beats into 8th-note beams: (0,1), (2,3), (4,5), (6,7)
+        ctx.lineCap = "round";
+        for (let i = 0; i < pts.length; i += 2) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          if (b) {
+            const ax = a.x + 4.2;
+            const bx = b.x + 4.2;
+            ctx.strokeStyle = "#181a1f";
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(ax, a.y - 1); ctx.lineTo(ax, beamY);
+            ctx.moveTo(bx, b.y - 1); ctx.lineTo(bx, beamY);
+            ctx.stroke();
+            ctx.fillStyle = "#181a1f";
+            ctx.fillRect(ax - 0.6, beamY, (bx - ax) + 1.2, 3.4);
+          } else {
+            const ax = a.x + 4.2;
+            ctx.strokeStyle = "#181a1f";
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(ax, a.y - 1); ctx.lineTo(ax, beamY);
+            ctx.stroke();
           }
         }
 
-        // Actual symmetric 120 Hz acoustic guitar soundwave
-        const wh = rec.timeline?.waveHi;
-        if (wh && wh.p && wh.p.length) {
-          const fps = wh.fps || 120;
-          const i0 = Math.max(0, Math.floor(m.start * fps));
-          const i1 = Math.min(wh.p.length - 1, Math.ceil(m.end * fps));
-          const stepW = Math.max(1.1, w / Math.max(1, i1 - i0));
-          ctx.fillStyle = "#1d2028";
-          for (let i = i0; i <= i1; i++) {
-            const x = ((i / fps - m.start) / span) * w;
-            const amp = Math.max(0.8, (wh.p[i] / 99) * (midY - 7));
-            ctx.fillRect(x, midY - amp, Math.max(1.1, stepW * 0.75), amp * 2);
+        // Draw noteheads (solid tilted oval for Boom, crisp ×-notehead for Chik) + subtle beat labels
+        ctx.font = "500 9.5px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        for (const p of pts) {
+          const col = p.active ? "#e85d26" : "#181a1f";
+          if (p.role === "chik") {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(p.x - 4.4, p.y - 4.2); ctx.lineTo(p.x + 4.4, p.y + 4.2);
+            ctx.moveTo(p.x + 4.4, p.y - 4.2); ctx.lineTo(p.x - 4.4, p.y + 4.2);
+            ctx.stroke();
+          } else {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(-0.34);
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 4.9, 3.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
           }
+          ctx.fillStyle = p.active ? "#e85d26" : "#9ca3af";
+          ctx.fillText(p.sub, p.x, h - 6);
         }
 
-        // Crisp vertical Soundslice orange playhead needle
+        // 4. Crisp vertical Soundslice orange playhead needle
         if (curTime >= m.start - 0.01 && curTime <= m.end + 0.01) {
-          const px = Math.max(1, Math.min(w - 1, ((curTime - m.start) / span) * w));
+          const px = Math.max(1, Math.min(w - 1, xOfTime(curTime)));
           ctx.strokeStyle = "#e85d26";
           ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(px, 2); ctx.lineTo(px, h - 2); ctx.stroke();
         }
       }
 
