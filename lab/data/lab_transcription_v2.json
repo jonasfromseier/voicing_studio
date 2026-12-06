@@ -1,0 +1,4063 @@
+{
+  "site_start": 57.0,
+  "duration": 30.0,
+  "bass_line": [
+    {
+      "t": 0.569,
+      "site_t": 57.57,
+      "note": "E2",
+      "midi": 40,
+      "conf": 0.09,
+      "string": "E",
+      "fret": 0,
+      "role": "alt5",
+      "chord": "A"
+    },
+    {
+      "t": 1.126,
+      "site_t": 58.13,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A"
+    },
+    {
+      "t": 1.753,
+      "site_t": 58.75,
+      "note": "A2",
+      "midi": 45,
+      "conf": 0.11,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A"
+    },
+    {
+      "t": 2.345,
+      "site_t": 59.34,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "alt5",
+      "chord": "D"
+    },
+    {
+      "t": 2.961,
+      "site_t": 59.96,
+      "note": "D3",
+      "midi": 50,
+      "conf": 0.74,
+      "string": "D",
+      "fret": 0,
+      "role": "alt5-grip",
+      "chord": "D/F#"
+    },
+    {
+      "t": 3.518,
+      "site_t": 60.52,
+      "note": "C#3",
+      "midi": 49,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 4,
+      "role": "alt5",
+      "chord": "F#"
+    },
+    {
+      "t": 4.098,
+      "site_t": 61.1,
+      "note": "B2",
+      "midi": 47,
+      "conf": 0.7,
+      "string": "A",
+      "fret": 2,
+      "role": "soft",
+      "chord": "Am"
+    },
+    {
+      "t": 4.702,
+      "site_t": 61.7,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "Am6"
+    },
+    {
+      "t": 5.271,
+      "site_t": 62.27,
+      "note": "Bb2",
+      "midi": 46,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 6,
+      "role": "root",
+      "chord": "Bbm6"
+    },
+    {
+      "t": 5.84,
+      "site_t": 62.84,
+      "note": "B2",
+      "midi": 47,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 7,
+      "role": "alt5",
+      "chord": "E/G#"
+    },
+    {
+      "t": 6.351,
+      "site_t": 63.35,
+      "note": "E2",
+      "midi": 40,
+      "conf": 0.09,
+      "string": "E",
+      "fret": 0,
+      "role": "alt5",
+      "chord": "E/G#"
+    },
+    {
+      "t": 6.978,
+      "site_t": 63.98,
+      "note": "E3",
+      "midi": 52,
+      "conf": 0.12,
+      "string": "D",
+      "fret": 2,
+      "role": "alt5-grip",
+      "chord": "E/G#"
+    },
+    {
+      "t": 7.546,
+      "site_t": 64.55,
+      "note": "D3",
+      "midi": 50,
+      "conf": 0.2,
+      "string": "D",
+      "fret": 0,
+      "role": "alt5-grip",
+      "chord": "D/F#"
+    },
+    {
+      "t": 8.115,
+      "site_t": 65.11,
+      "note": "C#3",
+      "midi": 49,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 4,
+      "role": "root",
+      "chord": "C#7"
+    },
+    {
+      "t": 8.707,
+      "site_t": 65.71,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A7"
+    },
+    {
+      "t": 9.276,
+      "site_t": 66.28,
+      "note": "F#3",
+      "midi": 54,
+      "conf": 0.37,
+      "string": "D",
+      "fret": 4,
+      "role": "soft",
+      "chord": "E/G#"
+    },
+    {
+      "t": 9.845,
+      "site_t": 66.84,
+      "note": "E2",
+      "midi": 40,
+      "conf": 0.09,
+      "string": "E",
+      "fret": 0,
+      "role": "alt5",
+      "chord": "E/G#"
+    },
+    {
+      "t": 10.368,
+      "site_t": 67.37,
+      "note": "E2",
+      "midi": 40,
+      "conf": 0.09,
+      "string": "E",
+      "fret": 0,
+      "role": "soft",
+      "chord": "G"
+    },
+    {
+      "t": 10.96,
+      "site_t": 67.96,
+      "note": "F#3",
+      "midi": 54,
+      "conf": 0.81,
+      "string": "D",
+      "fret": 4,
+      "role": "alt5-grip",
+      "chord": "A6"
+    },
+    {
+      "t": 11.575,
+      "site_t": 68.58,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A7"
+    },
+    {
+      "t": 12.179,
+      "site_t": 69.18,
+      "note": "D3",
+      "midi": 50,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 5,
+      "role": "root",
+      "chord": "D"
+    },
+    {
+      "t": 12.725,
+      "site_t": 69.72,
+      "note": "C#3",
+      "midi": 49,
+      "conf": 0.34,
+      "string": "A",
+      "fret": 4,
+      "role": "root",
+      "chord": "C#m"
+    },
+    {
+      "t": 13.317,
+      "site_t": 70.32,
+      "note": "B2",
+      "midi": 47,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 7,
+      "role": "alt5",
+      "chord": "E/G#"
+    },
+    {
+      "t": 13.886,
+      "site_t": 70.89,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A7"
+    },
+    {
+      "t": 14.466,
+      "site_t": 71.47,
+      "note": "Bb2",
+      "midi": 46,
+      "conf": 0.1,
+      "string": "E",
+      "fret": 6,
+      "role": "root",
+      "chord": "Bbm"
+    },
+    {
+      "t": 15.012,
+      "site_t": 72.01,
+      "note": "F#3",
+      "midi": 54,
+      "conf": 0.7,
+      "string": "D",
+      "fret": 4,
+      "role": "alt5-grip",
+      "chord": "A6"
+    },
+    {
+      "t": 15.581,
+      "site_t": 72.58,
+      "note": "E2",
+      "midi": 40,
+      "conf": 0.09,
+      "string": "E",
+      "fret": 0,
+      "role": "alt5",
+      "chord": "A"
+    },
+    {
+      "t": 16.173,
+      "site_t": 73.17,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A"
+    },
+    {
+      "t": 16.776,
+      "site_t": 73.78,
+      "note": "B2",
+      "midi": 47,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 7,
+      "role": "root",
+      "chord": "Bm6"
+    },
+    {
+      "t": 17.357,
+      "site_t": 74.36,
+      "note": "C#3",
+      "midi": 49,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 4,
+      "role": "alt5",
+      "chord": "C#m/G#"
+    },
+    {
+      "t": 17.926,
+      "site_t": 74.93,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "soft",
+      "chord": "Bbm"
+    },
+    {
+      "t": 18.518,
+      "site_t": 75.52,
+      "note": "B2",
+      "midi": 47,
+      "conf": 0.86,
+      "string": "E",
+      "fret": 7,
+      "role": "alt5",
+      "chord": "E/G#"
+    },
+    {
+      "t": 19.087,
+      "site_t": 76.09,
+      "note": "E2",
+      "midi": 40,
+      "conf": 0.09,
+      "string": "E",
+      "fret": 0,
+      "role": "alt5",
+      "chord": "A"
+    },
+    {
+      "t": 19.783,
+      "site_t": 76.78,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A"
+    },
+    {
+      "t": 20.503,
+      "site_t": 77.5,
+      "note": "A2",
+      "midi": 45,
+      "conf": 0.56,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A"
+    },
+    {
+      "t": 21.049,
+      "site_t": 78.05,
+      "note": "E3",
+      "midi": 52,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 7,
+      "role": "alt5-grip",
+      "chord": "A"
+    },
+    {
+      "t": 21.595,
+      "site_t": 78.59,
+      "note": "E3",
+      "midi": 52,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 7,
+      "role": "alt5-grip",
+      "chord": "A"
+    },
+    {
+      "t": 22.14,
+      "site_t": 79.14,
+      "note": "E3",
+      "midi": 52,
+      "conf": 0.28,
+      "string": "A",
+      "fret": 7,
+      "role": "alt5-grip",
+      "chord": "A"
+    },
+    {
+      "t": 22.756,
+      "site_t": 79.76,
+      "note": "E2",
+      "midi": 40,
+      "conf": 0.09,
+      "string": "E",
+      "fret": 0,
+      "role": "alt5",
+      "chord": "A"
+    },
+    {
+      "t": 23.22,
+      "site_t": 80.22,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A"
+    },
+    {
+      "t": 23.789,
+      "site_t": 80.79,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 0,
+      "role": "soft",
+      "chord": "B"
+    },
+    {
+      "t": 24.323,
+      "site_t": 81.32,
+      "note": "B2",
+      "midi": 47,
+      "conf": 0.52,
+      "string": "E",
+      "fret": 7,
+      "role": "root",
+      "chord": "B"
+    },
+    {
+      "t": 24.822,
+      "site_t": 81.82,
+      "note": "B2",
+      "midi": 47,
+      "conf": 0.36,
+      "string": "E",
+      "fret": 7,
+      "role": "root",
+      "chord": "Bm7"
+    },
+    {
+      "t": 25.368,
+      "site_t": 82.37,
+      "note": "A2",
+      "midi": 45,
+      "conf": 1.0,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A"
+    },
+    {
+      "t": 25.879,
+      "site_t": 82.88,
+      "note": "A2",
+      "midi": 45,
+      "conf": 0.05,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A"
+    },
+    {
+      "t": 26.366,
+      "site_t": 83.37,
+      "note": "A2",
+      "midi": 45,
+      "conf": 0.65,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "Am"
+    },
+    {
+      "t": 26.924,
+      "site_t": 83.92,
+      "note": "A2",
+      "midi": 45,
+      "conf": 0.15,
+      "string": "E",
+      "fret": 5,
+      "role": "root",
+      "chord": "A7"
+    },
+    {
+      "t": 27.411,
+      "site_t": 84.41,
+      "note": "F#3",
+      "midi": 54,
+      "conf": 0.04,
+      "string": "D",
+      "fret": 4,
+      "role": "soft",
+      "chord": "A"
+    },
+    {
+      "t": 27.852,
+      "site_t": 84.85,
+      "note": "E3",
+      "midi": 52,
+      "conf": 1.0,
+      "string": "D",
+      "fret": 2,
+      "role": "alt5-grip",
+      "chord": "A"
+    },
+    {
+      "t": 28.398,
+      "site_t": 85.4,
+      "note": "D3",
+      "midi": 50,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 5,
+      "role": "root",
+      "chord": "D"
+    },
+    {
+      "t": 28.932,
+      "site_t": 85.93,
+      "note": "C#3",
+      "midi": 49,
+      "conf": 1.0,
+      "string": "A",
+      "fret": 4,
+      "role": "root",
+      "chord": "C#m"
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "type": "boom_chik",
+      "t": 0.569,
+      "t_end": 1.138,
+      "site_t": 57.57,
+      "site_t_end": 58.14,
+      "dum_t": 0.569,
+      "chik_t": 0.836,
+      "dum_bass": "E2",
+      "bass_conf": 0.09,
+      "bass_role": "alt5",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "START",
+      "scores": {
+        "chik_cos": 0.29,
+        "comb_cos": 0.42,
+        "bass_match": 0.76,
+        "vis_score": 2.66,
+        "total": 4.08
+      },
+      "alts": [
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.04
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 3.93
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.55,
+        "f_mid": 4.79,
+        "f_hi": 6.28,
+        "thumb_over": true,
+        "f_thumb": 4.32,
+        "flux": 10.73
+      }
+    },
+    {
+      "id": 2,
+      "type": "boom_chik",
+      "t": 1.126,
+      "t_end": 1.736,
+      "site_t": 58.13,
+      "site_t_end": 58.74,
+      "dum_t": 1.126,
+      "chik_t": 1.44,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "HOLD (87%)",
+      "scores": {
+        "chik_cos": 0.43,
+        "comb_cos": 0.7,
+        "bass_match": 1.0,
+        "vis_score": 2.86,
+        "total": 4.48
+      },
+      "alts": [
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.39
+        },
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            null,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.3
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.51,
+        "f_mid": 4.7,
+        "f_hi": 6.29,
+        "thumb_over": true,
+        "f_thumb": 4.06,
+        "flux": 8.71
+      }
+    },
+    {
+      "id": 3,
+      "type": "boom_chik",
+      "t": 1.753,
+      "t_end": 2.328,
+      "site_t": 58.75,
+      "site_t_end": 59.33,
+      "dum_t": 1.753,
+      "chik_t": 2.032,
+      "dum_bass": "A2",
+      "bass_conf": 0.11,
+      "bass_role": "root",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "HOLD (91%)",
+      "scores": {
+        "chik_cos": 0.12,
+        "comb_cos": 0.43,
+        "bass_match": 1.0,
+        "vis_score": 2.86,
+        "total": 4.29
+      },
+      "alts": [
+        {
+          "chord": "Amaj7",
+          "frets": [
+            5,
+            null,
+            6,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.14
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.06
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.33,
+        "f_mid": 4.59,
+        "f_hi": 6.05,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 15.05
+      }
+    },
+    {
+      "id": 4,
+      "type": "boom_chik",
+      "t": 2.345,
+      "t_end": 2.914,
+      "site_t": 59.34,
+      "site_t_end": 59.91,
+      "dum_t": 2.345,
+      "chik_t": 2.624,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "alt5",
+      "chord": "D",
+      "frets": [
+        null,
+        5,
+        4,
+        2,
+        3,
+        null
+      ],
+      "thumb_over": false,
+      "style": "C-shape major",
+      "motion": "SLIDE -2f (77%)",
+      "scores": {
+        "chik_cos": 0.32,
+        "comb_cos": 0.32,
+        "bass_match": 0.76,
+        "vis_score": 1.29,
+        "total": 2.69
+      },
+      "alts": [
+        {
+          "chord": "A6/9",
+          "frets": [
+            5,
+            4,
+            4,
+            4,
+            5,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.74
+        },
+        {
+          "chord": "D7",
+          "frets": [
+            null,
+            5,
+            4,
+            5,
+            3,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.66
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 2.41,
+        "f_mid": 3.67,
+        "f_hi": 5.02,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 22.42
+      }
+    },
+    {
+      "id": 5,
+      "type": "boom_chik",
+      "t": 2.961,
+      "t_end": 3.495,
+      "site_t": 59.96,
+      "site_t_end": 60.49,
+      "dum_t": 2.961,
+      "chik_t": 3.204,
+      "dum_bass": "D3",
+      "bass_conf": 0.74,
+      "bass_role": "alt5-grip",
+      "chord": "D/F#",
+      "frets": [
+        2,
+        null,
+        0,
+        2,
+        3,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over D/F#",
+      "motion": "SLIDE -1f (75%)",
+      "scores": {
+        "chik_cos": 0.66,
+        "comb_cos": 0.74,
+        "bass_match": 0.9,
+        "vis_score": 2.35,
+        "total": 4.25
+      },
+      "alts": [
+        {
+          "chord": "D/F#",
+          "frets": [
+            2,
+            null,
+            0,
+            2,
+            3,
+            2
+          ],
+          "thumb_over": true,
+          "score": 4.14
+        },
+        {
+          "chord": "D",
+          "frets": [
+            null,
+            null,
+            0,
+            2,
+            3,
+            2
+          ],
+          "thumb_over": false,
+          "score": 3.99
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 1.42,
+        "f_mid": 2.48,
+        "f_hi": 3.62,
+        "thumb_over": true,
+        "f_thumb": 1.69,
+        "flux": 15.21
+      }
+    },
+    {
+      "id": 6,
+      "type": "boom_chik",
+      "t": 3.518,
+      "t_end": 4.075,
+      "site_t": 60.52,
+      "site_t_end": 61.08,
+      "dum_t": 3.518,
+      "chik_t": 3.785,
+      "dum_bass": "C#3",
+      "bass_conf": 1.0,
+      "bass_role": "alt5",
+      "chord": "F#",
+      "frets": [
+        2,
+        null,
+        null,
+        3,
+        2,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "SLIDE -2f (83%)",
+      "scores": {
+        "chik_cos": 0.47,
+        "comb_cos": 0.53,
+        "bass_match": 0.76,
+        "vis_score": 0.97,
+        "total": 2.46
+      },
+      "alts": [
+        {
+          "chord": "F#",
+          "frets": [
+            2,
+            null,
+            null,
+            3,
+            2,
+            2
+          ],
+          "thumb_over": true,
+          "score": 2.37
+        },
+        {
+          "chord": "A/C#",
+          "frets": [
+            null,
+            4,
+            2,
+            2,
+            2,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.34
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 1.02,
+        "f_mid": 1.96,
+        "f_hi": 3.22,
+        "thumb_over": true,
+        "f_thumb": 1.5,
+        "flux": 22.04
+      }
+    },
+    {
+      "id": 7,
+      "type": "boom_chik",
+      "t": 4.098,
+      "t_end": 4.656,
+      "site_t": 61.1,
+      "site_t_end": 61.66,
+      "dum_t": 4.098,
+      "chik_t": 4.365,
+      "dum_bass": "B2",
+      "bass_conf": 0.7,
+      "bass_role": "soft",
+      "chord": "Am",
+      "frets": [
+        5,
+        null,
+        null,
+        5,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over minor (damped D)",
+      "motion": "SLIDE +3f (63%)",
+      "scores": {
+        "chik_cos": 0.11,
+        "comb_cos": 0.19,
+        "bass_match": 0.32,
+        "vis_score": 2.33,
+        "total": 1.2
+      },
+      "alts": [
+        {
+          "chord": "Am7",
+          "frets": [
+            5,
+            null,
+            5,
+            5,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.12
+        },
+        {
+          "chord": "Am",
+          "frets": [
+            5,
+            null,
+            null,
+            5,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 1.11
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 2.83,
+        "f_mid": 3.97,
+        "f_hi": 5.31,
+        "thumb_over": true,
+        "f_thumb": 3.88,
+        "flux": 27.65
+      }
+    },
+    {
+      "id": 8,
+      "type": "boom_chik",
+      "t": 4.702,
+      "t_end": 5.23,
+      "site_t": 61.7,
+      "site_t_end": 62.23,
+      "dum_t": 4.702,
+      "chik_t": 4.946,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "Am6",
+      "frets": [
+        5,
+        null,
+        4,
+        5,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "m6 grip",
+      "motion": "CHANGE (+0.0f)",
+      "scores": {
+        "chik_cos": 0.27,
+        "comb_cos": 0.67,
+        "bass_match": 1.0,
+        "vis_score": 2.89,
+        "total": 4.43
+      },
+      "alts": [
+        {
+          "chord": "Am",
+          "frets": [
+            5,
+            null,
+            null,
+            5,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.06
+        },
+        {
+          "chord": "A6/9",
+          "frets": [
+            5,
+            4,
+            4,
+            4,
+            5,
+            null
+          ],
+          "thumb_over": false,
+          "score": 3.98
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 2.87,
+        "f_mid": 3.96,
+        "f_hi": 5.14,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 22.78
+      }
+    },
+    {
+      "id": 9,
+      "type": "boom_chik",
+      "t": 5.271,
+      "t_end": 5.799,
+      "site_t": 62.27,
+      "site_t_end": 62.8,
+      "dum_t": 5.271,
+      "chik_t": 5.515,
+      "dum_bass": "Bb2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "Bbm6",
+      "frets": [
+        6,
+        null,
+        5,
+        6,
+        6,
+        null
+      ],
+      "thumb_over": true,
+      "style": "m6 grip",
+      "motion": "SLIDE +1f (87%)",
+      "scores": {
+        "chik_cos": 0.34,
+        "comb_cos": 0.51,
+        "bass_match": 1.0,
+        "vis_score": 2.72,
+        "total": 2.81
+      },
+      "alts": [
+        {
+          "chord": "Bbdim7",
+          "frets": [
+            6,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.78
+        },
+        {
+          "chord": "Eb7",
+          "frets": [
+            null,
+            6,
+            5,
+            6,
+            4,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.43
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.23,
+        "f_mid": 4.32,
+        "f_hi": 5.46,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 16.41
+      }
+    },
+    {
+      "id": 10,
+      "type": "boom_chik",
+      "t": 5.84,
+      "t_end": 6.374,
+      "site_t": 62.84,
+      "site_t_end": 63.37,
+      "dum_t": 5.84,
+      "chik_t": 6.084,
+      "dum_bass": "B2",
+      "bass_conf": 1.0,
+      "bass_role": "alt5",
+      "chord": "E/G#",
+      "frets": [
+        4,
+        null,
+        6,
+        4,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb 1st-inversion",
+      "motion": "HOLD (87%)",
+      "scores": {
+        "chik_cos": 0.54,
+        "comb_cos": 0.47,
+        "bass_match": 0.76,
+        "vis_score": 2.63,
+        "total": 3.67
+      },
+      "alts": [
+        {
+          "chord": "E",
+          "frets": [
+            null,
+            7,
+            6,
+            4,
+            5,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.95
+        },
+        {
+          "chord": "E7",
+          "frets": [
+            null,
+            7,
+            6,
+            7,
+            5,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.27
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.42,
+        "f_mid": 4.61,
+        "f_hi": 6.2,
+        "thumb_over": true,
+        "f_thumb": 4.12,
+        "flux": 10.46
+      }
+    },
+    {
+      "id": 11,
+      "type": "boom_chik",
+      "t": 6.351,
+      "t_end": 6.954,
+      "site_t": 63.35,
+      "site_t_end": 63.95,
+      "dum_t": 6.351,
+      "chik_t": 6.664,
+      "dum_bass": "E2",
+      "bass_conf": 0.09,
+      "bass_role": "alt5",
+      "chord": "E/G#",
+      "frets": [
+        4,
+        null,
+        6,
+        4,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb 1st-inversion",
+      "motion": "HOLD (82%)",
+      "scores": {
+        "chik_cos": 0.67,
+        "comb_cos": 0.6,
+        "bass_match": 0.76,
+        "vis_score": 2.39,
+        "total": 3.62
+      },
+      "alts": [
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.02
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.97
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.94,
+        "f_mid": 5.1,
+        "f_hi": 6.54,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 12.57
+      }
+    },
+    {
+      "id": 12,
+      "type": "boom_chik",
+      "t": 6.978,
+      "t_end": 7.523,
+      "site_t": 63.98,
+      "site_t_end": 64.52,
+      "dum_t": 6.978,
+      "chik_t": 7.245,
+      "dum_bass": "E3",
+      "bass_conf": 0.12,
+      "bass_role": "alt5-grip",
+      "chord": "E/G#",
+      "frets": [
+        4,
+        null,
+        2,
+        4,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over E/G#",
+      "motion": "SLIDE -2f (64%)",
+      "scores": {
+        "chik_cos": 0.26,
+        "comb_cos": 0.5,
+        "bass_match": 0.9,
+        "vis_score": 0.69,
+        "total": 2.3
+      },
+      "alts": [
+        {
+          "chord": "G#m",
+          "frets": [
+            4,
+            null,
+            null,
+            4,
+            4,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.72
+        },
+        {
+          "chord": "G#m",
+          "frets": [
+            4,
+            null,
+            null,
+            4,
+            4,
+            4
+          ],
+          "thumb_over": true,
+          "score": 2.64
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 2.43,
+        "f_mid": 3.62,
+        "f_hi": 4.88,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 24.21
+      }
+    },
+    {
+      "id": 13,
+      "type": "boom_chik",
+      "t": 7.546,
+      "t_end": 8.092,
+      "site_t": 64.55,
+      "site_t_end": 65.09,
+      "dum_t": 7.546,
+      "chik_t": 7.802,
+      "dum_bass": "D3",
+      "bass_conf": 0.2,
+      "bass_role": "alt5-grip",
+      "chord": "D/F#",
+      "frets": [
+        2,
+        null,
+        0,
+        2,
+        3,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over D/F#",
+      "motion": "SLIDE -1f (74%)",
+      "scores": {
+        "chik_cos": 0.78,
+        "comb_cos": 0.77,
+        "bass_match": 0.9,
+        "vis_score": 2.03,
+        "total": 4.16
+      },
+      "alts": [
+        {
+          "chord": "D/F#",
+          "frets": [
+            2,
+            null,
+            0,
+            2,
+            3,
+            2
+          ],
+          "thumb_over": true,
+          "score": 4.01
+        },
+        {
+          "chord": "D",
+          "frets": [
+            null,
+            null,
+            0,
+            2,
+            3,
+            2
+          ],
+          "thumb_over": false,
+          "score": 3.85
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 1.25,
+        "f_mid": 2.35,
+        "f_hi": 3.41,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 17.22
+      }
+    },
+    {
+      "id": 14,
+      "type": "boom_chik",
+      "t": 8.115,
+      "t_end": 8.673,
+      "site_t": 65.11,
+      "site_t_end": 65.67,
+      "dum_t": 8.115,
+      "chik_t": 8.382,
+      "dum_bass": "C#3",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "C#7",
+      "frets": [
+        null,
+        4,
+        3,
+        4,
+        2,
+        null
+      ],
+      "thumb_over": false,
+      "style": "C-shape 7th",
+      "motion": "SLIDE +1f (69%)",
+      "scores": {
+        "chik_cos": 0.34,
+        "comb_cos": 0.6,
+        "bass_match": 1.0,
+        "vis_score": 2.13,
+        "total": 3.56
+      },
+      "alts": [
+        {
+          "chord": "C#",
+          "frets": [
+            null,
+            4,
+            3,
+            1,
+            2,
+            null
+          ],
+          "thumb_over": false,
+          "score": 3.57
+        },
+        {
+          "chord": "F#",
+          "frets": [
+            2,
+            4,
+            4,
+            3,
+            2,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.49
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 1.32,
+        "f_mid": 2.73,
+        "f_hi": 4.0,
+        "thumb_over": true,
+        "f_thumb": 1.53,
+        "flux": 20.83
+      }
+    },
+    {
+      "id": 15,
+      "type": "boom_chik",
+      "t": 8.707,
+      "t_end": 9.247,
+      "site_t": 65.71,
+      "site_t_end": 66.25,
+      "dum_t": 8.707,
+      "chik_t": 8.963,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "A7",
+      "frets": [
+        5,
+        null,
+        5,
+        6,
+        null,
+        null
+      ],
+      "thumb_over": true,
+      "style": "7th shell",
+      "motion": "CHANGE (+4.0f)",
+      "scores": {
+        "chik_cos": 0.59,
+        "comb_cos": 0.81,
+        "bass_match": 1.0,
+        "vis_score": 1.34,
+        "total": 3.5
+      },
+      "alts": [
+        {
+          "chord": "Dm/A",
+          "frets": [
+            5,
+            null,
+            7,
+            7,
+            6,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.28
+        },
+        {
+          "chord": "D/A",
+          "frets": [
+            5,
+            5,
+            7,
+            7,
+            7,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.2
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 4.04,
+        "f_mid": 6.07,
+        "f_hi": 7.42,
+        "thumb_over": true,
+        "f_thumb": 3.78,
+        "flux": 29.94
+      }
+    },
+    {
+      "id": 16,
+      "type": "boom_chik",
+      "t": 9.276,
+      "t_end": 9.822,
+      "site_t": 66.28,
+      "site_t_end": 66.82,
+      "dum_t": 9.276,
+      "chik_t": 9.532,
+      "dum_bass": "F#3",
+      "bass_conf": 0.37,
+      "bass_role": "soft",
+      "chord": "E/G#",
+      "frets": [
+        4,
+        null,
+        6,
+        4,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb 1st-inversion",
+      "motion": "CHANGE (+0.0f)",
+      "scores": {
+        "chik_cos": 0.22,
+        "comb_cos": 0.23,
+        "bass_match": 0.48,
+        "vis_score": 1.16,
+        "total": 2.64
+      },
+      "alts": [
+        {
+          "chord": "A6",
+          "frets": [
+            5,
+            null,
+            4,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.91
+        },
+        {
+          "chord": "Am6",
+          "frets": [
+            5,
+            null,
+            4,
+            5,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.28
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.85,
+        "f_mid": 5.31,
+        "f_hi": 6.58,
+        "thumb_over": true,
+        "f_thumb": 5.07,
+        "flux": 21.78
+      }
+    },
+    {
+      "id": 17,
+      "type": "boom_chik",
+      "t": 9.845,
+      "t_end": 10.403,
+      "site_t": 66.84,
+      "site_t_end": 67.4,
+      "dum_t": 9.845,
+      "chik_t": 10.112,
+      "dum_bass": "E2",
+      "bass_conf": 0.09,
+      "bass_role": "alt5",
+      "chord": "E/G#",
+      "frets": [
+        4,
+        null,
+        6,
+        4,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb 1st-inversion",
+      "motion": "HOLD (78%)",
+      "scores": {
+        "chik_cos": 0.59,
+        "comb_cos": 0.62,
+        "bass_match": 0.76,
+        "vis_score": 2.13,
+        "total": 3.54
+      },
+      "alts": [
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.48
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.48
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.3,
+        "f_mid": 4.39,
+        "f_hi": 5.48,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 16.32
+      }
+    },
+    {
+      "id": 18,
+      "type": "boom_chik",
+      "t": 10.368,
+      "t_end": 10.995,
+      "site_t": 67.37,
+      "site_t_end": 68.0,
+      "dum_t": 10.368,
+      "chik_t": 10.693,
+      "dum_bass": "E2",
+      "bass_conf": 0.09,
+      "bass_role": "soft",
+      "chord": "G",
+      "frets": [
+        3,
+        null,
+        null,
+        4,
+        3,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "SLIDE -2f (78%)",
+      "scores": {
+        "chik_cos": 0.35,
+        "comb_cos": 0.26,
+        "bass_match": 0.19,
+        "vis_score": 2.33,
+        "total": 3.3
+      },
+      "alts": [
+        {
+          "chord": "D/F#",
+          "frets": [
+            2,
+            null,
+            4,
+            2,
+            3,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.07
+        },
+        {
+          "chord": "G",
+          "frets": [
+            3,
+            null,
+            null,
+            4,
+            3,
+            3
+          ],
+          "thumb_over": true,
+          "score": 2.96
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 2.2,
+        "f_mid": 3.38,
+        "f_hi": 4.64,
+        "thumb_over": true,
+        "f_thumb": 2.05,
+        "flux": 21.66
+      }
+    },
+    {
+      "id": 19,
+      "type": "boom_chik",
+      "t": 10.96,
+      "t_end": 11.581,
+      "site_t": 67.96,
+      "site_t_end": 68.58,
+      "dum_t": 10.96,
+      "chik_t": 11.297,
+      "dum_bass": "F#3",
+      "bass_conf": 0.81,
+      "bass_role": "alt5-grip",
+      "chord": "A6",
+      "frets": [
+        5,
+        null,
+        4,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "6th grip",
+      "motion": "SLIDE +1f (81%)",
+      "scores": {
+        "chik_cos": 0.11,
+        "comb_cos": 0.47,
+        "bass_match": 0.9,
+        "vis_score": 2.17,
+        "total": 3.42
+      },
+      "alts": [
+        {
+          "chord": "G#7",
+          "frets": [
+            4,
+            6,
+            4,
+            5,
+            4,
+            4
+          ],
+          "thumb_over": true,
+          "score": 3.32
+        },
+        {
+          "chord": "G#m7",
+          "frets": [
+            4,
+            6,
+            4,
+            4,
+            4,
+            4
+          ],
+          "thumb_over": true,
+          "score": 3.24
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.18,
+        "f_mid": 4.29,
+        "f_hi": 5.36,
+        "thumb_over": true,
+        "f_thumb": 3.9,
+        "flux": 16.34
+      }
+    },
+    {
+      "id": 20,
+      "type": "boom_chik",
+      "t": 11.575,
+      "t_end": 12.156,
+      "site_t": 68.58,
+      "site_t_end": 69.16,
+      "dum_t": 11.575,
+      "chik_t": 11.865,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "A7",
+      "frets": [
+        5,
+        null,
+        5,
+        6,
+        null,
+        null
+      ],
+      "thumb_over": true,
+      "style": "7th shell",
+      "motion": "CHANGE (+1.0f)",
+      "scores": {
+        "chik_cos": 0.33,
+        "comb_cos": 0.67,
+        "bass_match": 1.0,
+        "vis_score": -0.49,
+        "total": 1.43
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.3
+        },
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 0.91
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 5.22,
+        "f_mid": 6.74,
+        "f_hi": 8.64,
+        "thumb_over": true,
+        "f_thumb": 3.9,
+        "flux": 27.44
+      }
+    },
+    {
+      "id": 21,
+      "type": "boom_chik",
+      "t": 12.179,
+      "t_end": 12.736,
+      "site_t": 69.18,
+      "site_t_end": 69.74,
+      "dum_t": 12.179,
+      "chik_t": 12.446,
+      "dum_bass": "D3",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "D",
+      "frets": [
+        null,
+        5,
+        7,
+        7,
+        7,
+        null
+      ],
+      "thumb_over": false,
+      "style": "A-string major barre",
+      "motion": "CHANGE (-0.8f)",
+      "scores": {
+        "chik_cos": 0.35,
+        "comb_cos": 0.6,
+        "bass_match": 1.0,
+        "vis_score": 1.68,
+        "total": 3.5
+      },
+      "alts": [
+        {
+          "chord": "Dm",
+          "frets": [
+            null,
+            5,
+            7,
+            7,
+            6,
+            null
+          ],
+          "thumb_over": false,
+          "score": 3.1
+        },
+        {
+          "chord": "D/A",
+          "frets": [
+            5,
+            5,
+            7,
+            7,
+            7,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.34
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 5.29,
+        "f_mid": 6.96,
+        "f_hi": 8.69,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 24.31
+      }
+    },
+    {
+      "id": 22,
+      "type": "boom_chik",
+      "t": 12.725,
+      "t_end": 13.305,
+      "site_t": 69.72,
+      "site_t_end": 70.31,
+      "dum_t": 12.725,
+      "chik_t": 13.026,
+      "dum_bass": "C#3",
+      "bass_conf": 0.34,
+      "bass_role": "root",
+      "chord": "C#m",
+      "frets": [
+        null,
+        4,
+        6,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": false,
+      "style": "A-string minor barre",
+      "motion": "SLIDE -2f (88%)",
+      "scores": {
+        "chik_cos": 0.33,
+        "comb_cos": 0.44,
+        "bass_match": 1.0,
+        "vis_score": 2.03,
+        "total": 3.82
+      },
+      "alts": [
+        {
+          "chord": "C#m",
+          "frets": [
+            null,
+            4,
+            6,
+            6,
+            5,
+            4
+          ],
+          "thumb_over": false,
+          "score": 3.72
+        },
+        {
+          "chord": "C#",
+          "frets": [
+            null,
+            4,
+            6,
+            6,
+            6,
+            null
+          ],
+          "thumb_over": false,
+          "score": 3.43
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 2.98,
+        "f_mid": 4.22,
+        "f_hi": 5.49,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 23.58
+      }
+    },
+    {
+      "id": 23,
+      "type": "boom_chik",
+      "t": 13.317,
+      "t_end": 13.868,
+      "site_t": 70.32,
+      "site_t_end": 70.87,
+      "dum_t": 13.317,
+      "chik_t": 13.584,
+      "dum_bass": "B2",
+      "bass_conf": 1.0,
+      "bass_role": "alt5",
+      "chord": "E/G#",
+      "frets": [
+        4,
+        null,
+        6,
+        4,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb 1st-inversion",
+      "motion": "CHANGE (+0.0f)",
+      "scores": {
+        "chik_cos": 0.47,
+        "comb_cos": 0.51,
+        "bass_match": 0.76,
+        "vis_score": 1.76,
+        "total": 3.17
+      },
+      "alts": [
+        {
+          "chord": "E",
+          "frets": [
+            null,
+            7,
+            6,
+            4,
+            5,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.12
+        },
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            null,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.6
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.37,
+        "f_mid": 4.5,
+        "f_hi": 5.7,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 17.05
+      }
+    },
+    {
+      "id": 24,
+      "type": "boom_chik",
+      "t": 13.886,
+      "t_end": 14.443,
+      "site_t": 70.89,
+      "site_t_end": 71.44,
+      "dum_t": 13.886,
+      "chik_t": 14.153,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "A7",
+      "frets": [
+        5,
+        7,
+        5,
+        6,
+        5,
+        5
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over 7th barre",
+      "motion": "CHANGE (+0.5f)",
+      "scores": {
+        "chik_cos": 0.35,
+        "comb_cos": 0.64,
+        "bass_match": 1.0,
+        "vis_score": 2.58,
+        "total": 4.44
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.39
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.36
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.92,
+        "f_mid": 5.16,
+        "f_hi": 6.66,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 20.7
+      }
+    },
+    {
+      "id": 25,
+      "type": "boom_chik",
+      "t": 14.466,
+      "t_end": 15.012,
+      "site_t": 71.47,
+      "site_t_end": 72.01,
+      "dum_t": 14.466,
+      "chik_t": 14.733,
+      "dum_bass": "Bb2",
+      "bass_conf": 0.1,
+      "bass_role": "root",
+      "chord": "Bbm",
+      "frets": [
+        6,
+        null,
+        8,
+        6,
+        6,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over minor",
+      "motion": "SLIDE +1f (71%)",
+      "scores": {
+        "chik_cos": 0.39,
+        "comb_cos": 0.5,
+        "bass_match": 1.0,
+        "vis_score": 2.79,
+        "total": 3.13
+      },
+      "alts": [
+        {
+          "chord": "Bbm",
+          "frets": [
+            6,
+            8,
+            8,
+            6,
+            6,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.06
+        },
+        {
+          "chord": "Bbm",
+          "frets": [
+            6,
+            8,
+            8,
+            6,
+            6,
+            6
+          ],
+          "thumb_over": true,
+          "score": 2.99
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 5.14,
+        "f_mid": 6.88,
+        "f_hi": 8.1,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 17.33
+      }
+    },
+    {
+      "id": 26,
+      "type": "boom_chik",
+      "t": 15.012,
+      "t_end": 15.581,
+      "site_t": 72.01,
+      "site_t_end": 72.58,
+      "dum_t": 15.012,
+      "chik_t": 15.29,
+      "dum_bass": "F#3",
+      "bass_conf": 0.7,
+      "bass_role": "alt5-grip",
+      "chord": "A6",
+      "frets": [
+        5,
+        null,
+        4,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "6th grip",
+      "motion": "SLIDE -2f (71%)",
+      "scores": {
+        "chik_cos": 0.4,
+        "comb_cos": 0.48,
+        "bass_match": 0.9,
+        "vis_score": 2.24,
+        "total": 3.35
+      },
+      "alts": [
+        {
+          "chord": "Am6",
+          "frets": [
+            5,
+            null,
+            4,
+            5,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.66
+        },
+        {
+          "chord": "Adim7",
+          "frets": [
+            5,
+            null,
+            4,
+            5,
+            4,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.24
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.97,
+        "f_mid": 5.14,
+        "f_hi": 6.75,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 23.21
+      }
+    },
+    {
+      "id": 27,
+      "type": "boom_chik",
+      "t": 15.581,
+      "t_end": 16.155,
+      "site_t": 72.58,
+      "site_t_end": 73.16,
+      "dum_t": 15.581,
+      "chik_t": 15.871,
+      "dum_bass": "E2",
+      "bass_conf": 0.09,
+      "bass_role": "alt5",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "HOLD (79%)",
+      "scores": {
+        "chik_cos": 0.19,
+        "comb_cos": 0.23,
+        "bass_match": 0.76,
+        "vis_score": 2.61,
+        "total": 3.77
+      },
+      "alts": [
+        {
+          "chord": "Amaj7",
+          "frets": [
+            5,
+            null,
+            6,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.63
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 3.58
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.56,
+        "f_mid": 4.67,
+        "f_hi": 6.1,
+        "thumb_over": true,
+        "f_thumb": 4.11,
+        "flux": 14.59
+      }
+    },
+    {
+      "id": 28,
+      "type": "boom_chik",
+      "t": 16.173,
+      "t_end": 16.736,
+      "site_t": 73.17,
+      "site_t_end": 73.74,
+      "dum_t": 16.173,
+      "chik_t": 16.44,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "HOLD (89%)",
+      "scores": {
+        "chik_cos": 0.29,
+        "comb_cos": 0.66,
+        "bass_match": 1.0,
+        "vis_score": 2.54,
+        "total": 3.94
+      },
+      "alts": [
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            null,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.98
+        },
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.94
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.29,
+        "f_mid": 4.58,
+        "f_hi": 6.37,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 18.53
+      }
+    },
+    {
+      "id": 29,
+      "type": "boom_chik",
+      "t": 16.776,
+      "t_end": 17.322,
+      "site_t": 73.78,
+      "site_t_end": 74.32,
+      "dum_t": 16.776,
+      "chik_t": 17.032,
+      "dum_bass": "B2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "Bm6",
+      "frets": [
+        7,
+        null,
+        6,
+        7,
+        7,
+        null
+      ],
+      "thumb_over": true,
+      "style": "m6 grip",
+      "motion": "CHANGE (+1.5f)",
+      "scores": {
+        "chik_cos": 0.47,
+        "comb_cos": 0.65,
+        "bass_match": 1.0,
+        "vis_score": 2.16,
+        "total": 3.84
+      },
+      "alts": [
+        {
+          "chord": "B6",
+          "frets": [
+            7,
+            null,
+            6,
+            8,
+            7,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.0
+        },
+        {
+          "chord": "Bdim7",
+          "frets": [
+            7,
+            null,
+            6,
+            7,
+            6,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.42
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 4.88,
+        "f_mid": 6.82,
+        "f_hi": 8.02,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 19.08
+      }
+    },
+    {
+      "id": 30,
+      "type": "boom_chik",
+      "t": 17.357,
+      "t_end": 17.897,
+      "site_t": 74.36,
+      "site_t_end": 74.9,
+      "dum_t": 17.357,
+      "chik_t": 17.612,
+      "dum_bass": "C#3",
+      "bass_conf": 1.0,
+      "bass_role": "alt5",
+      "chord": "C#m/G#",
+      "frets": [
+        4,
+        null,
+        6,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb 2nd-inv minor",
+      "motion": "SLIDE -1f (65%)",
+      "scores": {
+        "chik_cos": 0.3,
+        "comb_cos": 0.43,
+        "bass_match": 0.76,
+        "vis_score": 1.87,
+        "total": 2.74
+      },
+      "alts": [
+        {
+          "chord": "C#m",
+          "frets": [
+            null,
+            4,
+            6,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.0
+        },
+        {
+          "chord": "C#m",
+          "frets": [
+            null,
+            4,
+            6,
+            6,
+            5,
+            4
+          ],
+          "thumb_over": false,
+          "score": 1.92
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.81,
+        "f_mid": 5.0,
+        "f_hi": 6.63,
+        "thumb_over": true,
+        "f_thumb": 4.14,
+        "flux": 18.71
+      }
+    },
+    {
+      "id": 31,
+      "type": "boom_chik",
+      "t": 17.926,
+      "t_end": 18.471,
+      "site_t": 74.93,
+      "site_t_end": 75.47,
+      "dum_t": 17.926,
+      "chik_t": 18.181,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "soft",
+      "chord": "Bbm",
+      "frets": [
+        6,
+        null,
+        8,
+        6,
+        6,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over minor",
+      "motion": "SLIDE +2f (80%)",
+      "scores": {
+        "chik_cos": 0.21,
+        "comb_cos": 0.22,
+        "bass_match": 0.07,
+        "vis_score": 2.73,
+        "total": 1.44
+      },
+      "alts": [
+        {
+          "chord": "Dm/A",
+          "frets": [
+            5,
+            null,
+            7,
+            7,
+            6,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.87
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.38
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 5.39,
+        "f_mid": 7.03,
+        "f_hi": 8.43,
+        "thumb_over": true,
+        "f_thumb": 3.94,
+        "flux": 24.87
+      }
+    },
+    {
+      "id": 32,
+      "type": "boom_chik",
+      "t": 18.518,
+      "t_end": 19.064,
+      "site_t": 75.52,
+      "site_t_end": 76.06,
+      "dum_t": 18.518,
+      "chik_t": 18.762,
+      "dum_bass": "B2",
+      "bass_conf": 0.86,
+      "bass_role": "alt5",
+      "chord": "E/G#",
+      "frets": [
+        4,
+        null,
+        6,
+        4,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb 1st-inversion",
+      "motion": "SLIDE -2f (83%)",
+      "scores": {
+        "chik_cos": 0.29,
+        "comb_cos": 0.3,
+        "bass_match": 0.76,
+        "vis_score": 2.01,
+        "total": 3.07
+      },
+      "alts": [
+        {
+          "chord": "E",
+          "frets": [
+            null,
+            7,
+            6,
+            4,
+            5,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.82
+        },
+        {
+          "chord": "E6",
+          "frets": [
+            null,
+            7,
+            6,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": false,
+          "score": 2.08
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 4.1,
+        "f_mid": 5.57,
+        "f_hi": 7.12,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 23.02
+      }
+    },
+    {
+      "id": 33,
+      "type": "boom_chik",
+      "t": 19.087,
+      "t_end": 19.772,
+      "site_t": 76.09,
+      "site_t_end": 76.77,
+      "dum_t": 19.087,
+      "chik_t": 19.365,
+      "dum_bass": "E2",
+      "bass_conf": 0.09,
+      "bass_role": "alt5",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "HOLD (86%)",
+      "scores": {
+        "chik_cos": 0.38,
+        "comb_cos": 0.45,
+        "bass_match": 0.76,
+        "vis_score": 2.58,
+        "total": 3.97
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 3.85
+        },
+        {
+          "chord": "Amaj7",
+          "frets": [
+            5,
+            null,
+            6,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.68
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 2.89,
+        "f_mid": 4.43,
+        "f_hi": 6.03,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 15.03
+      }
+    },
+    {
+      "id": 34,
+      "type": "boom_chik",
+      "t": 19.783,
+      "t_end": 20.457,
+      "site_t": 76.78,
+      "site_t_end": 77.46,
+      "dum_t": 19.783,
+      "chik_t": 20.178,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "HOLD (91%)",
+      "scores": {
+        "chik_cos": 0.58,
+        "comb_cos": 0.8,
+        "bass_match": 1.0,
+        "vis_score": 2.91,
+        "total": 4.65
+      },
+      "alts": [
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.55
+        },
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            null,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.52
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 2.96,
+        "f_mid": 4.72,
+        "f_hi": 6.5,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 15.03
+      }
+    },
+    {
+      "id": 35,
+      "type": "boom_chik",
+      "t": 20.503,
+      "t_end": 21.026,
+      "site_t": 77.5,
+      "site_t_end": 78.03,
+      "dum_t": 20.503,
+      "chik_t": 20.735,
+      "dum_bass": "A2",
+      "bass_conf": 0.56,
+      "bass_role": "root",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "HOLD (92%)",
+      "scores": {
+        "chik_cos": 0.39,
+        "comb_cos": 0.61,
+        "bass_match": 1.0,
+        "vis_score": 2.87,
+        "total": 4.53
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.31
+        },
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.21
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.1,
+        "f_mid": 4.76,
+        "f_hi": 6.38,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 7.24
+      }
+    },
+    {
+      "id": 36,
+      "type": "boom_chik",
+      "t": 21.049,
+      "t_end": 21.6,
+      "site_t": 78.05,
+      "site_t_end": 78.6,
+      "dum_t": 21.049,
+      "chik_t": 21.316,
+      "dum_bass": "E3",
+      "bass_conf": 1.0,
+      "bass_role": "alt5-grip",
+      "chord": "A",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major barre",
+      "motion": "HOLD (81%)",
+      "scores": {
+        "chik_cos": 0.87,
+        "comb_cos": 0.84,
+        "bass_match": 0.9,
+        "vis_score": 2.99,
+        "total": 4.9
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.86
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            7,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.51
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 4.46,
+        "f_mid": 5.56,
+        "f_hi": 6.86,
+        "thumb_over": true,
+        "f_thumb": 4.73,
+        "flux": 13.52
+      }
+    },
+    {
+      "id": 37,
+      "type": "boom_chik",
+      "t": 21.595,
+      "t_end": 22.163,
+      "site_t": 78.59,
+      "site_t_end": 79.16,
+      "dum_t": 21.595,
+      "chik_t": 21.885,
+      "dum_bass": "E3",
+      "bass_conf": 1.0,
+      "bass_role": "alt5-grip",
+      "chord": "A",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major barre",
+      "motion": "HOLD (95%)",
+      "scores": {
+        "chik_cos": 0.58,
+        "comb_cos": 0.75,
+        "bass_match": 0.9,
+        "vis_score": 3.02,
+        "total": 4.97
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.92
+        },
+        {
+          "chord": "Am",
+          "frets": [
+            5,
+            7,
+            7,
+            5,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.72
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 4.47,
+        "f_mid": 5.59,
+        "f_hi": 6.86,
+        "thumb_over": true,
+        "f_thumb": 4.79,
+        "flux": 7.82
+      }
+    },
+    {
+      "id": 38,
+      "type": "boom_chik",
+      "t": 22.14,
+      "t_end": 22.721,
+      "site_t": 79.14,
+      "site_t_end": 79.72,
+      "dum_t": 22.14,
+      "chik_t": 22.442,
+      "dum_bass": "E3",
+      "bass_conf": 0.28,
+      "bass_role": "alt5-grip",
+      "chord": "A",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major barre",
+      "motion": "HOLD (77%)",
+      "scores": {
+        "chik_cos": 0.53,
+        "comb_cos": 0.71,
+        "bass_match": 0.9,
+        "vis_score": 2.54,
+        "total": 4.49
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.45
+        },
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            7,
+            5,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.4
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 4.3,
+        "f_mid": 5.33,
+        "f_hi": 6.46,
+        "thumb_over": true,
+        "f_thumb": 4.33,
+        "flux": 12.2
+      }
+    },
+    {
+      "id": 39,
+      "type": "boom_chik",
+      "t": 22.756,
+      "t_end": 23.255,
+      "site_t": 79.76,
+      "site_t_end": 80.25,
+      "dum_t": 22.756,
+      "chik_t": 22.999,
+      "dum_bass": "E2",
+      "bass_conf": 0.09,
+      "bass_role": "alt5",
+      "chord": "A",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major barre",
+      "motion": "HOLD (81%)",
+      "scores": {
+        "chik_cos": 0.49,
+        "comb_cos": 0.74,
+        "bass_match": 0.76,
+        "vis_score": 2.82,
+        "total": 4.55
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.51
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            7,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.47
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 4.43,
+        "f_mid": 5.46,
+        "f_hi": 6.53,
+        "thumb_over": true,
+        "f_thumb": 4.68,
+        "flux": 8.68
+      }
+    },
+    {
+      "id": 40,
+      "type": "boom_chik",
+      "t": 23.22,
+      "t_end": 23.783,
+      "site_t": 80.22,
+      "site_t_end": 80.78,
+      "dum_t": 23.22,
+      "chik_t": 23.51,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "A",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major barre",
+      "motion": "HOLD (90%)",
+      "scores": {
+        "chik_cos": 0.34,
+        "comb_cos": 0.63,
+        "bass_match": 1.0,
+        "vis_score": 3.02,
+        "total": 4.88
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.84
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            7,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.82
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 4.56,
+        "f_mid": 5.55,
+        "f_hi": 6.8,
+        "thumb_over": true,
+        "f_thumb": 4.77,
+        "flux": 13.64
+      }
+    },
+    {
+      "id": 41,
+      "type": "boom_chik",
+      "t": 23.789,
+      "t_end": 24.329,
+      "site_t": 80.79,
+      "site_t_end": 81.33,
+      "dum_t": 23.789,
+      "chik_t": 24.056,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "soft",
+      "chord": "B",
+      "frets": [
+        7,
+        null,
+        null,
+        8,
+        7,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "SLIDE +2f (84%)",
+      "scores": {
+        "chik_cos": 0.23,
+        "comb_cos": 0.38,
+        "bass_match": 0.04,
+        "vis_score": 2.57,
+        "total": 1.6
+      },
+      "alts": [
+        {
+          "chord": "Bm",
+          "frets": [
+            7,
+            null,
+            9,
+            7,
+            7,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.61
+        },
+        {
+          "chord": "Bm",
+          "frets": [
+            7,
+            null,
+            null,
+            7,
+            7,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.59
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 6.43,
+        "f_mid": 7.52,
+        "f_hi": 8.7,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 11.58
+      }
+    },
+    {
+      "id": 42,
+      "type": "boom_chik",
+      "t": 24.323,
+      "t_end": 24.851,
+      "site_t": 81.32,
+      "site_t_end": 81.85,
+      "dum_t": 24.323,
+      "chik_t": 24.602,
+      "dum_bass": "B2",
+      "bass_conf": 0.52,
+      "bass_role": "root",
+      "chord": "B",
+      "frets": [
+        7,
+        null,
+        null,
+        8,
+        7,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "HOLD (81%)",
+      "scores": {
+        "chik_cos": 0.21,
+        "comb_cos": 0.48,
+        "bass_match": 1.0,
+        "vis_score": 2.93,
+        "total": 3.33
+      },
+      "alts": [
+        {
+          "chord": "Bm",
+          "frets": [
+            7,
+            null,
+            null,
+            7,
+            7,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.36
+        },
+        {
+          "chord": "B",
+          "frets": [
+            7,
+            null,
+            null,
+            8,
+            7,
+            7
+          ],
+          "thumb_over": true,
+          "score": 3.3
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 6.36,
+        "f_mid": 7.15,
+        "f_hi": 8.15,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 7.67
+      }
+    },
+    {
+      "id": 43,
+      "type": "boom_chik",
+      "t": 24.822,
+      "t_end": 25.356,
+      "site_t": 81.82,
+      "site_t_end": 82.36,
+      "dum_t": 24.822,
+      "chik_t": 25.101,
+      "dum_bass": "B2",
+      "bass_conf": 0.36,
+      "bass_role": "root",
+      "chord": "Bm7",
+      "frets": [
+        7,
+        null,
+        7,
+        7,
+        7,
+        null
+      ],
+      "thumb_over": true,
+      "style": "m7 shell",
+      "motion": "SLIDE -1f (90%)",
+      "scores": {
+        "chik_cos": 0.45,
+        "comb_cos": 0.53,
+        "bass_match": 1.0,
+        "vis_score": 2.72,
+        "total": 4.47
+      },
+      "alts": [
+        {
+          "chord": "Bm",
+          "frets": [
+            7,
+            null,
+            null,
+            7,
+            7,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.33
+        },
+        {
+          "chord": "Bm",
+          "frets": [
+            7,
+            null,
+            null,
+            7,
+            7,
+            7
+          ],
+          "thumb_over": true,
+          "score": 4.32
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 5.73,
+        "f_mid": 6.72,
+        "f_hi": 7.53,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 12.36
+      }
+    },
+    {
+      "id": 44,
+      "type": "boom_chik",
+      "t": 25.368,
+      "t_end": 25.867,
+      "site_t": 82.37,
+      "site_t_end": 82.87,
+      "dum_t": 25.368,
+      "chik_t": 25.612,
+      "dum_bass": "A2",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        5
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "CHANGE (-1.5f)",
+      "scores": {
+        "chik_cos": 0.35,
+        "comb_cos": 0.66,
+        "bass_match": 1.0,
+        "vis_score": 2.74,
+        "total": 4.29
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            null,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.22
+        },
+        {
+          "chord": "Amaj7",
+          "frets": [
+            5,
+            null,
+            6,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 4.14
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.92,
+        "f_mid": 5.09,
+        "f_hi": 6.47,
+        "thumb_over": false,
+        "f_thumb": null,
+        "flux": 12.36
+      }
+    },
+    {
+      "id": 45,
+      "type": "boom_chik",
+      "t": 25.879,
+      "t_end": 26.378,
+      "site_t": 82.88,
+      "site_t_end": 83.38,
+      "dum_t": 25.879,
+      "chik_t": 26.122,
+      "dum_bass": "A2",
+      "bass_conf": 0.05,
+      "bass_role": "root",
+      "chord": "A",
+      "frets": [
+        5,
+        null,
+        null,
+        6,
+        5,
+        5
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major (damped D)",
+      "motion": "WIDE",
+      "scores": {
+        "chik_cos": 0.46,
+        "comb_cos": 0.53,
+        "bass_match": 1.0,
+        "vis_score": -0.12,
+        "total": 1.75
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            null,
+            7,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.78
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 1.76
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.97,
+        "f_mid": 5.04,
+        "f_hi": 6.19,
+        "thumb_over": true,
+        "f_thumb": 4.28,
+        "flux": 10.0
+      }
+    },
+    {
+      "id": 46,
+      "type": "boom_chik",
+      "t": 26.366,
+      "t_end": 26.877,
+      "site_t": 83.37,
+      "site_t_end": 83.88,
+      "dum_t": 26.366,
+      "chik_t": 26.633,
+      "dum_bass": "A2",
+      "bass_conf": 0.65,
+      "bass_role": "root",
+      "chord": "Am",
+      "frets": [
+        5,
+        null,
+        null,
+        5,
+        5,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over minor (damped D)",
+      "motion": "WIDE",
+      "scores": {
+        "chik_cos": 0.05,
+        "comb_cos": 0.58,
+        "bass_match": 1.0,
+        "vis_score": 2.74,
+        "total": 4.29
+      },
+      "alts": [
+        {
+          "chord": "Am",
+          "frets": [
+            5,
+            null,
+            null,
+            5,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 4.26
+        },
+        {
+          "chord": "Am7",
+          "frets": [
+            5,
+            null,
+            5,
+            5,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 3.79
+        }
+      ],
+      "vis": {
+        "vis": true,
+        "f_lo": 3.93,
+        "f_mid": 4.83,
+        "f_hi": 6.04,
+        "thumb_over": true,
+        "f_thumb": 4.23,
+        "flux": 10.0
+      }
+    },
+    {
+      "id": 47,
+      "type": "boom_chik",
+      "t": 26.924,
+      "t_end": 27.376,
+      "site_t": 83.92,
+      "site_t_end": 84.38,
+      "dum_t": 26.924,
+      "chik_t": 27.121,
+      "dum_bass": "A2",
+      "bass_conf": 0.15,
+      "bass_role": "root",
+      "chord": "A7",
+      "frets": [
+        5,
+        null,
+        5,
+        6,
+        null,
+        null
+      ],
+      "thumb_over": true,
+      "style": "7th shell",
+      "motion": "WIDE",
+      "scores": {
+        "chik_cos": 0.56,
+        "comb_cos": 0.59,
+        "bass_match": 1.0,
+        "vis_score": 0.0,
+        "total": 1.93
+      },
+      "alts": [
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            null,
+            5,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 1.84
+        },
+        {
+          "chord": "A7",
+          "frets": [
+            5,
+            7,
+            5,
+            6,
+            5,
+            5
+          ],
+          "thumb_over": true,
+          "score": 1.79
+        }
+      ],
+      "vis": {
+        "vis": false,
+        "flux": 0.0
+      }
+    },
+    {
+      "id": 48,
+      "type": "boom_chik",
+      "t": 27.411,
+      "t_end": 27.887,
+      "site_t": 84.41,
+      "site_t_end": 84.89,
+      "dum_t": 27.411,
+      "chik_t": 27.632,
+      "dum_bass": "F#3",
+      "bass_conf": 0.04,
+      "bass_role": "soft",
+      "chord": "A",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        5
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major barre",
+      "motion": "WIDE",
+      "scores": {
+        "chik_cos": 0.82,
+        "comb_cos": 0.74,
+        "bass_match": 0.85,
+        "vis_score": 0.0,
+        "total": 2.05
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            null,
+            0,
+            2,
+            2,
+            2,
+            0
+          ],
+          "thumb_over": false,
+          "score": 2.05
+        },
+        {
+          "chord": "A",
+          "frets": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.04
+        }
+      ],
+      "vis": {
+        "vis": false,
+        "flux": 0.0
+      }
+    },
+    {
+      "id": 49,
+      "type": "boom_chik",
+      "t": 27.852,
+      "t_end": 28.41,
+      "site_t": 84.85,
+      "site_t_end": 85.41,
+      "dum_t": 27.852,
+      "chik_t": 28.143,
+      "dum_bass": "E3",
+      "bass_conf": 1.0,
+      "bass_role": "alt5-grip",
+      "chord": "A",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        5
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major barre",
+      "motion": "WIDE",
+      "scores": {
+        "chik_cos": 0.34,
+        "comb_cos": 0.71,
+        "bass_match": 0.9,
+        "vis_score": 0.0,
+        "total": 1.84
+      },
+      "alts": [
+        {
+          "chord": "A",
+          "frets": [
+            null,
+            0,
+            2,
+            2,
+            2,
+            null
+          ],
+          "thumb_over": false,
+          "score": 1.79
+        },
+        {
+          "chord": "A",
+          "frets": [
+            null,
+            0,
+            2,
+            2,
+            2,
+            0
+          ],
+          "thumb_over": false,
+          "score": 1.76
+        }
+      ],
+      "vis": {
+        "vis": false,
+        "flux": 0.0
+      }
+    },
+    {
+      "id": 50,
+      "type": "boom_chik",
+      "t": 28.398,
+      "t_end": 28.938,
+      "site_t": 85.4,
+      "site_t_end": 85.94,
+      "dum_t": 28.398,
+      "chik_t": 28.677,
+      "dum_bass": "D3",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "D",
+      "frets": [
+        10,
+        12,
+        12,
+        11,
+        10,
+        null
+      ],
+      "thumb_over": true,
+      "style": "Thumb-over major barre",
+      "motion": "WIDE",
+      "scores": {
+        "chik_cos": 0.27,
+        "comb_cos": 0.57,
+        "bass_match": 1.0,
+        "vis_score": 0.0,
+        "total": 1.75
+      },
+      "alts": [
+        {
+          "chord": "D",
+          "frets": [
+            10,
+            12,
+            12,
+            11,
+            10,
+            10
+          ],
+          "thumb_over": true,
+          "score": 1.75
+        },
+        {
+          "chord": "D",
+          "frets": [
+            null,
+            5,
+            4,
+            2,
+            3,
+            null
+          ],
+          "thumb_over": false,
+          "score": 1.74
+        }
+      ],
+      "vis": {
+        "vis": false,
+        "flux": 0.0
+      }
+    },
+    {
+      "id": 51,
+      "type": "boom_chik",
+      "t": 28.932,
+      "t_end": 29.484,
+      "site_t": 85.93,
+      "site_t_end": 86.48,
+      "dum_t": 28.932,
+      "chik_t": 29.199,
+      "dum_bass": "C#3",
+      "bass_conf": 1.0,
+      "bass_role": "root",
+      "chord": "C#m",
+      "frets": [
+        null,
+        4,
+        6,
+        6,
+        5,
+        null
+      ],
+      "thumb_over": false,
+      "style": "A-string minor barre",
+      "motion": "WIDE",
+      "scores": {
+        "chik_cos": 0.54,
+        "comb_cos": 0.72,
+        "bass_match": 1.0,
+        "vis_score": 0.0,
+        "total": 2.07
+      },
+      "alts": [
+        {
+          "chord": "C#m",
+          "frets": [
+            9,
+            11,
+            11,
+            9,
+            9,
+            null
+          ],
+          "thumb_over": true,
+          "score": 2.05
+        },
+        {
+          "chord": "C#m",
+          "frets": [
+            null,
+            4,
+            6,
+            6,
+            5,
+            4
+          ],
+          "thumb_over": false,
+          "score": 2.04
+        }
+      ],
+      "vis": {
+        "vis": false,
+        "flux": 0.0
+      }
+    }
+  ]
+}

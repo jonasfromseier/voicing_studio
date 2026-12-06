@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fret Labeler</title>
+<style>
+  :root { --bg:#0f1318; --panel:#1a2029; --fg:#e8edf3; --mut:#8a96a6; --a:#ff4d4d; --b:#3fa9ff; --ok:#4ade80; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.35 system-ui, -apple-system, sans-serif; }
+  header { padding:8px 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0 8px 0 0; }
+  .dots { display:flex; gap:4px; }
+  .dot { width:26px; height:26px; border-radius:50%; border:1px solid #445; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--mut); }
+  .dot.cur { border-color:var(--fg); color:var(--fg); }
+  .dot.done { background:#1f5133; color:#bff5cf; border-color:var(--ok); }
+  .dot.skip { background:#3a3020; color:#e5c88a; }
+  #instr { margin:0 10px 6px; padding:8px 10px; background:var(--panel); border-radius:8px; }
+  #instr b.a { color:var(--a); } #instr b.b { color:var(--b); }
+  #wrap { position:relative; }
+  #view.move { touch-action:none; overflow:hidden; }
+  #view { width:100vw; height:56vh; overflow:auto; background:#000; -webkit-overflow-scrolling:touch; }
+  #cv { display:block; }
+  #loupe { position:absolute; top:6px; left:6px; width:132px; height:132px; border:2px solid #fff; border-radius:8px; background:#000; pointer-events:none; box-shadow:0 2px 10px #000a; }
+  .row { display:flex; gap:6px; padding:6px 10px; align-items:center; flex-wrap:wrap; }
+  button { background:#2a3341; color:var(--fg); border:1px solid #3a4556; border-radius:8px; padding:9px 12px; font-size:14px; }
+  button.on { background:#3b4a60; border-color:#9fb3cc; }
+  button.pa.on { border-color:var(--a); color:#ffd0d0; }
+  button.pb.on { border-color:var(--b); color:#cfe8ff; }
+  button.primary { background:#1f5133; border-color:var(--ok); }
+  .lbl { color:var(--mut); font-size:12px; min-width:52px; }
+  select { background:#2a3341; color:var(--fg); border:1px solid #3a4556; border-radius:8px; padding:8px; font-size:14px; }
+  #nudge button { width:46px; }
+  textarea { width:calc(100vw - 20px); margin:0 10px; height:90px; background:#0a0d11; color:#bfe; border:1px solid #333; border-radius:6px; font:11px monospace; }
+  .help { color:var(--mut); font-size:12px; padding:0 10px 4px; }
+</style>
+</head><body>
+<header>
+  <h1>Fret Labeler</h1>
+  <div class="dots" id="dots"></div>
+</header>
+<div id="instr"></div>
+<div id="wrap">
+  <div id="view"><canvas id="cv"></canvas></div>
+  <canvas id="loupe" width="264" height="264"></canvas>
+</div>
+<div class="row">
+  <span class="lbl">Zoom</span>
+  <button data-z="1">1×</button><button data-z="2">2×</button><button data-z="3">3×</button><button data-z="4">4×</button>
+  <label style="margin-left:auto;color:var(--mut);font-size:12px"><input type="checkbox" id="showGrid" checked> preview frets</label>
+</div>
+<div class="row">
+  <span class="lbl">Point</span>
+  <button class="pa" data-p="0">A upper</button><button class="pa" data-p="1">A lower</button>
+  <button class="pb" data-p="2">B upper</button><button class="pb" data-p="3">B lower</button>
+</div>
+<div class="row">
+  <span class="lbl">Finger</span>
+  <button id="mMove" class="on">Drag = move point</button><button id="mScroll">Drag = scroll</button>
+</div>
+<div class="row"><span id="status" style="color:#4ade80;font-size:13px">Tap the image to place the highlighted point.</span></div>
+<div class="row" id="nudge">
+  <span class="lbl">Nudge</span>
+  <button data-dx="-1" data-dy="0">←</button><button data-dx="1" data-dy="0">→</button>
+  <button data-dx="0" data-dy="-1">↑</button><button data-dx="0" data-dy="1">↓</button>
+  <span class="help" style="padding:0">½ px steps</span>
+</div>
+<div class="row">
+  <span class="lbl">Fret A</span><select id="fa"></select>
+  <span class="lbl" style="min-width:40px">Fret B</span><select id="fb"></select>
+</div>
+<div class="row">
+  <button id="prev">◀ Prev</button>
+  <button id="skip">Skip frame</button>
+  <button id="clear">Reset frame</button>
+  <button id="next" class="primary">Next ▶</button>
+</div>
+<div class="row"><button id="copy" class="primary" style="flex:1">Copy all labels (paste into chat)</button></div>
+<textarea id="out" readonly></textarea>
+<div class="help">Scroll the image with one finger; a quick tap places the selected point. Your labels are saved in this browser, so it's safe to close and come back later.</div>
+
+<script>
+const FRAMES = __FRAMES__;   // [{t, w, h, src}]
+const KEY = "fretlabels_m1_30s_v3";
+const PREFILL = __PREFILL__;  // t -> [[x,y]x4] best guesses
+let labels = {};
+try { labels = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { labels = {}; }
+let fi = 0, active = 0, zoom = 2;
+const imgs = FRAMES.map(f => { const im = new Image(); im.src = f.src; return im; });
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const view = document.getElementById("view");
+const loupe = document.getElementById("loupe"), lctx = loupe.getContext("2d");
+const dpr = window.devicePixelRatio || 1;
+const NAMES = ["A upper", "A lower", "B upper", "B lower"];
+
+const fa = document.getElementById("fa"), fb = document.getElementById("fb");
+for (let f = 0; f <= 7; f++) fa.add(new Option(f === 0 ? "0 (nut)" : String(f), f));
+for (let f = 5; f <= 17; f++) fb.add(new Option(f === 14 ? "14 (body joint)" : String(f), f));
+
+function cur() {
+  const k = FRAMES[fi].t.toFixed(1);
+  if (!labels[k]) labels[k] = { A: 0, B: 12, pts: PREFILL[k] ? PREFILL[k].map(p => p.slice()) : [null, null, null, null], skip: false, ok: false };
+  return labels[k];
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(labels)); } catch (e) {} renderOut(); renderDots(); }
+
+// ---- homography (unit square-ish (u,v) -> image) ----
+function solve(A, b) { // gaussian elimination
+  const n = b.length;
+  for (let i = 0; i < n; i++) {
+    let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+    [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
+    if (Math.abs(A[i][i]) < 1e-12) return null;
+    for (let r = i + 1; r < n; r++) { const m = A[r][i] / A[i][i]; for (let c = i; c < n; c++) A[r][c] -= m * A[i][c]; b[r] -= m * b[i]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < n; c++) s -= A[i][c] * x[c]; x[i] = s / A[i][i]; }
+  return x;
+}
+function homog(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [X, Y] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -X * x, -X * y]); b.push(X);
+    A.push([0, 0, 0, x, y, 1, -Y * x, -Y * y]); b.push(Y);
+  }
+  const h = solve(A, b); if (!h) return null; h.push(1); return h;
+}
+function apply(h, u, v) { const w = h[6] * u + h[7] * v + 1; return [(h[0] * u + h[1] * v + h[2]) / w, (h[3] * u + h[4] * v + h[5]) / w]; }
+const uOf = f => 1 - Math.pow(2, -f / 12);
+// Tapered fretboard model (in units of scale length): ~43.5 mm wide at the nut, ~54 mm at fret 12 on a ~650 mm scale.
+// The board is NOT a rectangle; treating it as one makes the homography read the taper as perspective and squeezes the frets.
+const W_NUT = 0.0670, W_12 = 0.0830;
+const widthAt = u => W_NUT + (W_12 - W_NUT) * (u / 0.5);
+const pl = (u, v) => [u, (v - 0.5) * widthAt(u)];   // (u along neck, v 0=upper edge 1=lower edge) -> flat-board coords
+
+function draw() {
+  const F = FRAMES[fi], im = imgs[fi], L = cur();
+  const W = F.w * zoom, H = F.h * zoom;
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  if (im.complete) ctx.drawImage(im, 0, 0);
+  const lw = 1 / zoom;
+  // preview frets
+  const P = L.pts;
+  if (document.getElementById("showGrid").checked && P.every(p => p)) {
+    const uA = uOf(L.A), uB = uOf(L.B);
+    const h = homog([pl(uA, 0), pl(uA, 1), pl(uB, 0), pl(uB, 1)], P);
+    if (h) {
+      for (let f = 0; f <= 17; f++) {
+        const u = uOf(f), p0 = apply(h, ...pl(u, -0.04)), p1 = apply(h, ...pl(u, 1.04));
+        ctx.strokeStyle = f === 0 ? "rgba(255,80,80,.9)" : ([3,5,7,9,12,15,17].includes(f) ? "rgba(255,235,60,.85)" : "rgba(255,255,255,.55)");
+        ctx.lineWidth = lw * (f === 0 || f === 12 ? 1.6 : 1);
+        ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.stroke();
+        if ([0,3,5,7,9,12,14].includes(f)) {
+          const pt = apply(h, ...pl(u, -0.18));
+          ctx.fillStyle = ctx.strokeStyle; ctx.font = `${11 / zoom}px sans-serif`; ctx.fillText(String(f), pt[0] - 3 / zoom, pt[1]);
+        }
+      }
+      // rails
+      ctx.strokeStyle = "rgba(120,255,200,.6)"; ctx.lineWidth = lw;
+      for (const v of [0, 1]) { const a = apply(h, ...pl(uOf(0), v)), b = apply(h, ...pl(uOf(17), v)); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+    }
+  }
+  // points
+  P.forEach((p, i) => {
+    if (!p) return;
+    const col = i < 2 ? "#ff4d4d" : "#3fa9ff";
+    ctx.strokeStyle = col; ctx.lineWidth = lw * (i === active ? 2 : 1.2);
+    const r = 5 / zoom;
+    ctx.beginPath(); ctx.moveTo(p[0] - r * 2, p[1]); ctx.lineTo(p[0] + r * 2, p[1]); ctx.moveTo(p[0], p[1] - r * 2); ctx.lineTo(p[0], p[1] + r * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.stroke();
+  });
+  if (P[0] && P[1]) { ctx.strokeStyle = "#ff4d4d"; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(...P[0]); ctx.lineTo(...P[1]); ctx.stroke(); }
+  if (P[2] && P[3]) { ctx.strokeStyle = "#3fa9ff"; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(...P[2]); ctx.lineTo(...P[3]); ctx.stroke(); }
+  drawLoupe();
+  renderUI();
+}
+
+function drawLoupe() {
+  const L = cur(), p = L.pts[active], im = imgs[fi];
+  lctx.fillStyle = "#000"; lctx.fillRect(0, 0, 264, 264);
+  let c = p;
+  if (!c) { // center on visible view centre
+    c = [(view.scrollLeft + view.clientWidth / 2) / zoom, (view.scrollTop + view.clientHeight / 2) / zoom];
+  }
+  const M = 8, half = 264 / (2 * M);
+  lctx.imageSmoothingEnabled = false;
+  if (im.complete) lctx.drawImage(im, c[0] - half, c[1] - half, 2 * half, 2 * half, 0, 0, 264, 264);
+  lctx.strokeStyle = active < 2 ? "#ff4d4d" : "#3fa9ff"; lctx.lineWidth = 2;
+  lctx.beginPath(); lctx.moveTo(132, 0); lctx.lineTo(132, 110); lctx.moveTo(132, 154); lctx.lineTo(132, 264);
+  lctx.moveTo(0, 132); lctx.lineTo(110, 132); lctx.moveTo(154, 132); lctx.lineTo(264, 132); lctx.stroke();
+}
+
+function renderUI() {
+  const L = cur();
+  document.querySelectorAll("[data-z]").forEach(b => b.classList.toggle("on", +b.dataset.z === zoom));
+  document.querySelectorAll("[data-p]").forEach(b => b.classList.toggle("on", +b.dataset.p === active));
+  fa.value = L.A; fb.value = L.B;
+  const F = FRAMES[fi];
+  const fretTxt = f => f === 0 ? "the <b>nut</b> (the edge where the strings leave the white nut, on the fretboard side)" : `<b>fret wire ${f}</b>`;
+  const which = active < 2 ? `<b class="a">A</b> = ${fretTxt(L.A)}` : `<b class="b">B</b> = ${fretTxt(L.B)}`;
+  const edge = active % 2 === 0 ? "<b>upper</b> edge of the fretboard (low-E side, nearer his face)" : "<b>lower</b> edge of the fretboard (high-e side)";
+  document.getElementById("instr").innerHTML =
+    `Frame ${fi + 1}/${FRAMES.length} · clip t=${F.t.toFixed(1)}s ${L.skip ? "· <i>skipped</i>" : ""}<br>` +
+    `Adjust <b>${NAMES[active]}</b> (drag anywhere to move it finely, or tap to jump it): where ${which} meets the ${edge}.` +
+    `<br><span style="color:var(--mut);font-size:12px">If the nut is off-screen or hidden, change Fret A to any clearly visible wire. Fret 12 wire is the one just <i>past</i> the double dots (toward the body). Check that the white/yellow preview lines sit on the real fret wires.</span>`;
+}
+function renderDots() {
+  const d = document.getElementById("dots"); d.innerHTML = "";
+  FRAMES.forEach((F, i) => {
+    const L = labels[F.t.toFixed(1)], el = document.createElement("div");
+    el.className = "dot" + (i === fi ? " cur" : "") + (L && L.skip ? " skip" : (L && L.ok && L.pts.every(p => p) ? " done" : ""));
+    el.textContent = i + 1; el.onclick = () => go(i); d.appendChild(el);
+  });
+}
+function renderOut() {
+  const out = {};
+  for (const F of FRAMES) {
+    const k = F.t.toFixed(1), L = labels[k]; if (!L) continue;
+    if (L.skip) { out[k] = "skip"; continue; }
+    if (!L.pts.some(p => p)) continue;
+    out[k] = { ok: !!L.ok, A: L.A, B: L.B, p: L.pts.map(p => p ? [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2] : null) };
+  }
+  document.getElementById("out").value = "FRETLABELS " + JSON.stringify(out);
+}
+function go(i) {
+  fi = Math.max(0, Math.min(FRAMES.length - 1, i));
+  const L = cur(); active = Math.max(0, L.pts.findIndex(p => !p)); if (L.pts.every(p => p)) active = 0;
+  renderDots(); draw(); centerNeck();
+}
+
+// tap to place: pointer events (works in embedded viewers where click may be swallowed)
+let down = null, mode = "move";
+const GAIN = 0.3;  // precision drag: finger moves 10px -> point moves 3 screen px
+function setMode(m) {
+  mode = m; view.classList.toggle("move", m === "move");
+  document.getElementById("mMove").classList.toggle("on", m === "move");
+  document.getElementById("mScroll").classList.toggle("on", m === "scroll");
+}
+document.getElementById("mMove").onclick = () => setMode("move");
+document.getElementById("mScroll").onclick = () => setMode("scroll");
+function placeAt(clientX, clientY) {
+  const r = cv.getBoundingClientRect();
+  const x = (clientX - r.left) / zoom, y = (clientY - r.top) / zoom;
+  const L = cur(); L.skip = false; L.ok = true; L.pts[active] = [x, y];
+  document.getElementById("status").textContent = `Placed ${NAMES[active]} at (${x.toFixed(1)}, ${y.toFixed(1)})`;
+  if (!PREFILL[FRAMES[fi].t.toFixed(1)]) { const nxt = L.pts.findIndex(p => !p); if (nxt >= 0) active = nxt; }
+  save(); draw();
+}
+function nearestPoint(clientX, clientY) {
+  const r = cv.getBoundingClientRect(), L = cur(); let best = -1, bd = 1e9;
+  L.pts.forEach((p, i) => { if (!p) return; const d = Math.hypot(r.left + p[0] * zoom - clientX, r.top + p[1] * zoom - clientY); if (d < bd) { bd = d; best = i; } });
+  return [best, bd];
+}
+cv.addEventListener("pointerdown", e => {
+  down = { x: e.clientX, y: e.clientY, t: Date.now(), sl: view.scrollLeft, st: view.scrollTop, lx: e.clientX, ly: e.clientY, dragged: false };
+  if (mode === "move") {
+    const [i, d] = nearestPoint(e.clientX, e.clientY);
+    if (i >= 0 && d < 60 && i !== active) { active = i; draw(); }
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+});
+cv.addEventListener("pointermove", e => {
+  if (!down || mode !== "move") return;
+  const L = cur(), p = L.pts[active]; if (!p) return;
+  const dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY;
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down.dragged = true;
+  if (!down.dragged) return;
+  p[0] -= dx * GAIN / zoom; p[1] -= dy * GAIN / zoom; L.ok = true;  // drag the image under the crosshair (map-style)
+  const F = FRAMES[fi]; p[0] = Math.max(0, Math.min(F.w - 1, p[0])); p[1] = Math.max(0, Math.min(F.h - 1, p[1]));
+  view.scrollLeft = p[0] * zoom - view.clientWidth / 2; view.scrollTop = p[1] * zoom - view.clientHeight / 2;
+  document.getElementById("status").textContent = `Moving ${NAMES[active]} → (${p[0].toFixed(1)}, ${p[1].toFixed(1)})`;
+  draw();
+});
+cv.addEventListener("pointerup", e => {
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) + Math.abs(view.scrollLeft - down.sl) + Math.abs(view.scrollTop - down.st);
+  const dt = Date.now() - down.t, dragged = down.dragged; down = null;
+  if (dragged) { save(); return; }
+  if (moved < 10 && dt < 700) {
+    // In move mode a tap near an existing point just selects it; elsewhere it places the active point
+    if (mode === "move") { const [i, d] = nearestPoint(e.clientX, e.clientY); if (i >= 0 && d < 22) { active = i; draw(); return; } }
+    placeAt(e.clientX, e.clientY);
+  }
+});
+cv.addEventListener("pointercancel", () => { down = null; });
+view.addEventListener("scroll", () => { if (!cur().pts[active]) drawLoupe(); });
+document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => {
+  const cx = (view.scrollLeft + view.clientWidth / 2) / zoom, cy = (view.scrollTop + view.clientHeight / 2) / zoom;
+  zoom = +b.dataset.z; draw();
+  view.scrollLeft = cx * zoom - view.clientWidth / 2; view.scrollTop = cy * zoom - view.clientHeight / 2;
+});
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+  active = +b.dataset.p; const p = cur().pts[active];
+  if (p) { view.scrollLeft = p[0] * zoom - view.clientWidth / 2; view.scrollTop = p[1] * zoom - view.clientHeight / 2; }
+  draw();
+});
+document.querySelectorAll("#nudge [data-dx]").forEach(b => b.onclick = () => {
+  const L = cur(), p = L.pts[active]; if (!p) return;
+  p[0] += 0.5 * +b.dataset.dx; p[1] += 0.5 * +b.dataset.dy; save(); draw();
+});
+fa.onchange = () => { cur().A = +fa.value; save(); draw(); };
+fb.onchange = () => { cur().B = +fb.value; save(); draw(); };
+document.getElementById("showGrid").onchange = draw;
+document.getElementById("prev").onclick = () => go(fi - 1);
+document.getElementById("next").onclick = () => { const L = cur(); if (!L.skip && L.pts.every(p => p)) { L.ok = true; save(); } go(fi + 1); };
+document.getElementById("skip").onclick = () => { const L = cur(); L.skip = true; save(); go(fi + 1); };
+document.getElementById("clear").onclick = () => {
+  const k = FRAMES[fi].t.toFixed(1), L = cur();
+  L.pts = PREFILL[k] ? PREFILL[k].map(p => p.slice()) : [null, null, null, null]; L.A = 0; L.B = 12; L.skip = false; L.ok = false; active = 0;
+  save(); draw(); centerNeck();
+};
+document.getElementById("copy").onclick = async () => {
+  renderOut(); const ta = document.getElementById("out");
+  try { await navigator.clipboard.writeText(ta.value); document.getElementById("copy").textContent = "Copied ✓ — paste into chat"; }
+  catch (e) { ta.focus(); ta.select(); document.execCommand("copy"); document.getElementById("copy").textContent = "Selected — copy & paste into chat"; }
+};
+imgs.forEach((im, i) => im.onload = () => { if (i === fi) { draw(); centerNeck(); } });
+function centerNeck() {
+  const p = cur().pts[active];
+  const cx = p ? p[0] : FRAMES[fi].w * 0.62, cy = p ? p[1] : FRAMES[fi].h * 0.45;
+  view.scrollLeft = cx * zoom - view.clientWidth / 2; view.scrollTop = cy * zoom - view.clientHeight / 2;
+}
+FRAMES.forEach((F, i) => {
+  fi = i; const L = cur(), k = F.t.toFixed(1);
+  L.pts = L.pts.map((p, j) => (p && isFinite(p[0]) && isFinite(p[1]) && p[0] >= 0 && p[0] < F.w && p[1] >= 0 && p[1] < F.h) ? p : (PREFILL[k] ? PREFILL[k][j].slice() : null));
+}); fi = 0; save();
+setMode("move"); renderDots(); renderOut(); go(0);
+</script>
+</body></html>
