@@ -3,29 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Practice Studio — Peerie Willie Johnson</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>Practice Studio</title>
   <style>
     :root {
-      --paper: #f6f3ec;
-      --paper-elev: #ffffff;
-      --paper-soft: #ede8dd;
-      --hairline: #dfd9cc;
-      --hairline-strong: #cfc7b6;
-      --ink: #191714;
-      --ink-muted: #6c665c;
-      --ink-faint: #9c9487;
-      --cinema: #12110f;
-      --accent: #c2572a;
-      --accent-soft: rgba(194, 87, 42, 0.12);
-      --accent-mid: rgba(194, 87, 42, 0.24);
-      --chik: #246a64;
-      --chik-soft: rgba(36, 106, 100, 0.14);
-      --boom: #c2572a;
-      --shadow-sm: 0 1px 2px rgba(25, 23, 20, 0.06), 0 1px 1px rgba(25, 23, 20, 0.04);
-      --shadow-md: 0 6px 20px rgba(25, 23, 20, 0.08), 0 1px 3px rgba(25, 23, 20, 0.05);
+      --bar-bg: #1c1e22;
+      --bar-bdr: #30343c;
+      --bar-fg: #eceef2;
+      --bar-muted: #9aa0ac;
+      --sheet-bg: #ffffff;
+      --sheet-ink: #181a1f;
+      --sheet-muted: #8b919e;
+      --sheet-grid: #e8eaef;
+      --orange: #e85d26;
+      --orange-soft: rgba(232, 93, 38, 0.09);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -34,103 +24,137 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--sheet-bg);
+      color: var(--sheet-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
-      line-height: 1.35;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow: hidden;
     }
 
-    .serif { font-family: "Instrument Serif", Georgia, "Times New Roman", serif; }
-    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .hidden { display: none !important; }
 
-    .app-shell {
-      max-width: 960px;
-      margin: 0 auto;
-      min-height: 100dvh;
+    /* Full-height 4-zone Soundslice Shell: Top Bar -> Video -> White Sheet -> Bottom Bar */
+    .shell {
       display: flex;
       flex-direction: column;
-      background: var(--paper);
-      padding-bottom: 124px;
+      height: 100dvh;
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--sheet-bg);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.14);
     }
 
-    /* 1. Editorial Studio Header */
+    /* 1. Soundslice Dark Top Bar */
     .topbar {
-      height: 48px;
-      padding: 0 16px;
+      height: 46px;
+      flex-shrink: 0;
+      background: var(--bar-bg);
+      color: var(--bar-fg);
+      padding: 0 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      background: var(--paper-elev);
-      border-bottom: 1px solid var(--hairline);
+      gap: 8px;
+      border-bottom: 1px solid #0e0f12;
+      z-index: 20;
     }
-    .brand-wrap {
+    .top-left {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: 8px;
       min-width: 0;
     }
-    .brand-title {
-      font-family: "Instrument Serif", Georgia, serif;
-      font-size: 21px;
-      font-weight: 400;
-      letter-spacing: -0.01em;
-      color: var(--ink);
-      line-height: 1;
-      white-space: nowrap;
+    .logo-mark {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
     }
-    .brand-sub {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--ink-faint);
+    .track-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--bar-fg);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .rec-select {
-      appearance: none;
-      -webkit-appearance: none;
-      background: var(--paper);
-      border: 1px solid var(--hairline);
-      color: var(--ink);
-      font-family: inherit;
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .nav-cluster {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--bar-bdr);
+      border-radius: 6px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .bar-counter {
+      padding: 0 10px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
       font-size: 12px;
       font-weight: 600;
-      padding: 6px 26px 6px 10px;
-      border-radius: 8px;
-      max-width: 210px;
-      cursor: pointer;
-      outline: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c665c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 8px center;
-      transition: border-color 0.15s;
+      color: var(--bar-fg);
+      border-right: 1px solid var(--bar-bdr);
+      white-space: nowrap;
     }
-    .rec-select:hover, .rec-select:focus { border-color: var(--hairline-strong); }
+    .top-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: var(--bar-fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .top-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .top-btn + .top-btn { border-left: 1px solid var(--bar-bdr); }
+    .top-icon-box {
+      width: 32px;
+      height: 30px;
+      border: 1px solid var(--bar-bdr);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--bar-fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .top-icon-box:hover { background: rgba(255, 255, 255, 0.08); }
 
-    /* 2. Cinema Video Stage (Edge-to-Edge, Unobstructed) */
-    .cinema-band {
-      background: var(--cinema);
+    /* 2. Pure Black Unobstructed Video Pane + Centered Seam Handle */
+    .video-section {
       position: relative;
+      flex-shrink: 0;
+      background: #000000;
     }
     .stage-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: var(--cinema);
+      max-height: 34dvh;
+      background: #000000;
       overflow: hidden;
       cursor: pointer;
       user-select: none;
     }
     .stage-wrap.audio-only {
-      aspect-ratio: 16 / 4;
+      height: 72px;
+      aspect-ratio: auto;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #a8a29e;
-      font-size: 13px;
+      color: var(--bar-muted);
+      font-size: 12px;
     }
     #videoPlayer {
       position: absolute;
@@ -138,7 +162,7 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
-      background: var(--cinema);
+      background: #000000;
     }
     #stageCanvas {
       position: absolute;
@@ -150,571 +174,462 @@
     }
     #pipCanvas {
       position: absolute;
-      right: 12px;
-      bottom: 12px;
-      width: 38%;
-      max-width: 250px;
+      right: 10px;
+      bottom: 10px;
+      width: 36%;
+      max-width: 220px;
       aspect-ratio: 16 / 9;
-      border-radius: 8px;
-      border: 1.5px solid rgba(255, 255, 255, 0.35);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
       background: #000;
       z-index: 6;
       pointer-events: none;
     }
-
-    /* 3. Camera & Fret View Strip (Tactile Matte Controls on Paper) */
-    .view-bar {
+    .seam-handle {
+      position: absolute;
+      left: 50%;
+      bottom: -11px;
+      transform: translateX(-50%);
+      z-index: 15;
+      width: 32px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid #d4d7de;
+      background: #ffffff;
+      color: #6b7280;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 16px;
-      background: var(--paper-elev);
-      border-bottom: 1px solid var(--hairline);
-    }
-    .grp {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .seg {
-      display: inline-flex;
-      background: var(--paper-soft);
-      padding: 3px;
-      border-radius: 9px;
-      gap: 2px;
-    }
-    .seg button {
-      border: none;
-      background: transparent;
-      color: var(--ink-muted);
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 6.5px;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-    .seg button:hover { color: var(--ink); }
-    .seg button.on {
-      background: var(--paper-elev);
-      color: var(--ink);
-      box-shadow: var(--shadow-sm);
+      justify-content: center;
     }
 
-    .pill-btn {
-      border: 1px solid var(--hairline);
-      background: var(--paper-elev);
-      color: var(--ink-muted);
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 8px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.14s ease;
-    }
-    .pill-btn:hover { border-color: var(--hairline-strong); color: var(--ink); }
-    .pill-btn:active { transform: scale(0.97); }
-    .pill-btn.on {
-      background: var(--ink);
-      border-color: var(--ink);
-      color: var(--paper-elev);
-    }
-    .pill-btn.accent-on {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .live-readout {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      white-space: nowrap;
-    }
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--boom);
-      transition: background 0.1s;
-    }
-    .pulse-dot.chik { background: var(--chik); }
-
-    /* 4. Soundslice-Style Warm Paper Score & Groove Workspace */
-    .workspace {
+    /* 3. Pure Crisp White Soundwave Sheet */
+    .sheet-scroll {
       flex: 1;
-      display: flex;
-      flex-direction: column;
-      background: var(--paper);
-    }
-
-    .measure-section {
-      background: var(--paper-elev);
-      border-bottom: 1px solid var(--hairline);
-    }
-    .measure-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      padding: 12px 16px 6px;
-    }
-    .active-bar-heading {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-    .active-bar-num {
-      font-family: "Instrument Serif", Georgia, serif;
-      font-size: 28px;
-      line-height: 1;
-      color: var(--ink);
-    }
-    .active-bar-meta {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--ink-muted);
-    }
-    .wave-legend {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-muted);
-    }
-    .leg-swatch {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .leg-swatch i {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 2px;
-    }
-
-    /* Horizontal Engraved Bar Ruler */
-    .bar-scroller {
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--sheet-bg);
+      padding: 20px 16px 28px;
       position: relative;
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding: 4px 16px 12px;
-      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
-    .bar-scroller::-webkit-scrollbar { display: none; }
-    .bar-track {
-      display: flex;
-      width: max-content;
-      border: 1px solid var(--hairline);
-      border-radius: 10px;
-      overflow: hidden;
-      background: var(--paper);
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 26px 0;
     }
-    .m-col {
-      width: 158px;
-      flex: 0 0 auto;
-      border-right: 1px solid var(--hairline);
-      padding: 8px 7px 9px;
+    @media (min-width: 720px) {
+      .sheet-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .bar-block {
+      position: relative;
+      padding: 0 2px;
       cursor: pointer;
-      position: relative;
-      transition: background 0.14s;
     }
-    .m-col:last-child { border-right: none; }
-    .m-col.active {
-      background: var(--paper-elev);
-    }
-    .m-col.in-loop {
-      background: var(--accent-soft);
-      box-shadow: inset 0 2.5px 0 var(--accent);
-    }
-    .m-col.active.in-loop {
-      background: rgba(194, 87, 42, 0.17);
-    }
-    .m-head {
+    .bar-head {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 7px;
+      margin-bottom: 4px;
       padding: 0 2px;
     }
-    .m-num {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--ink-faint);
+    .bar-num-italic {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 13px;
+      color: #3a3f4a;
+      line-height: 1;
     }
-    .m-col.active .m-num { color: var(--ink); }
-    .m-note {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--accent);
-      max-width: 104px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .bar-beats-lbl {
+      font-size: 10px;
+      color: #a3a9b5;
+      letter-spacing: 0.02em;
     }
-    .m-beats {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      gap: 2px;
+
+    /* Engraved Waveform Container (crisp black barlines on pure white) */
+    .wave-frame {
+      position: relative;
+      height: 78px;
+      border-left: 1.5px solid #181a1f;
+      border-right: 1.5px solid #181a1f;
+      border-top: 1px solid #d5d8e0;
+      border-bottom: 1px solid #d5d8e0;
+      background: #ffffff;
+      transition: background 0.12s;
     }
-    .b-cell {
+    .bar-block.in-loop .wave-frame {
+      background: var(--orange-soft);
+      border-top-color: var(--orange);
+      border-bottom-color: rgba(232, 93, 38, 0.35);
+    }
+    .wave-frame canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Subtle Sheet-Music Style Note Below Bar */
+    .bar-note-wrap {
+      margin-top: 4px;
+      text-align: center;
+      min-height: 18px;
+    }
+    .bar-note-inp {
+      width: 100%;
       border: none;
       background: transparent;
-      padding: 5px 0 4px;
-      border-radius: 5px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      color: var(--ink-faint);
-      font-size: 9.5px;
-      font-weight: 600;
-      transition: background 0.1s, color 0.1s;
+      text-align: center;
+      font-family: inherit;
+      font-size: 12px;
+      color: #3f4450;
+      outline: none;
+      padding: 1px 4px;
     }
-    .b-cell:hover { background: rgba(25, 23, 20, 0.05); color: var(--ink); }
-    .b-dot {
-      width: 5px;
+    .bar-note-inp::placeholder { color: transparent; }
+    .bar-block.active .bar-note-inp::placeholder,
+    .bar-note-inp:focus::placeholder { color: #b8bec9; }
+
+    /* 4. Iconic Soundslice Dark Bottom Transport Bar */
+    .bottom-dock {
+      flex-shrink: 0;
+      background: var(--bar-bg);
+      color: var(--bar-fg);
+      position: relative;
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* Thin Orange Progress Bar along top edge of bottom dock */
+    .progress-rail {
+      position: relative;
       height: 5px;
-      border-radius: 50%;
-      background: var(--boom);
-      opacity: 0.42;
-      transition: transform 0.1s, opacity 0.1s;
-    }
-    .b-cell.chik .b-dot { background: var(--chik); }
-    .b-cell.active {
-      background: var(--ink);
-      color: var(--paper-elev);
-    }
-    .b-cell.active .b-dot {
-      opacity: 1;
-      transform: scale(1.25);
-      background: #fde68a;
-    }
-    .b-cell.chik.active .b-dot { background: #99f6e4; }
-
-    /* Tall Sculpted Acoustic Rhythm Waveform */
-    .wave-stage {
-      padding: 12px 16px 14px;
-      background: var(--paper);
-      border-bottom: 1px solid var(--hairline);
-    }
-    .wave-canvas-box {
-      background: var(--paper-elev);
-      border: 1px solid var(--hairline);
-      border-radius: 12px;
-      padding: 8px 10px 6px;
-      box-shadow: var(--shadow-sm);
-    }
-    #rhythmWaveCanvas {
       width: 100%;
-      height: 86px;
-      display: block;
+      background: #30343c;
       cursor: pointer;
     }
-
-    /* Tactile Loop, Micro-Step & Sheet Annotation Band */
-    .practice-band {
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    .progress-loop {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(232, 93, 38, 0.35);
+      pointer-events: none;
     }
-    .control-grid {
+    .progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      background: var(--orange);
+      pointer-events: none;
+    }
+
+    .transport-row {
+      height: 52px;
+      padding: 0 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
     }
-    .step-btn {
-      border: 1px solid var(--hairline);
-      background: var(--paper-elev);
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
+    .play-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      color: #14161a;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      box-shadow: var(--shadow-sm);
-      transition: all 0.12s;
+      justify-content: center;
+      flex-shrink: 0;
     }
-    .step-btn:hover { border-color: var(--hairline-strong); }
-    .step-btn:active { transform: scale(0.96); }
+    .play-circle:active { transform: scale(0.94); }
 
-    /* Pencil-style inline bar note */
-    .pencil-note {
+    .dock-controls {
       display: flex;
       align-items: center;
-      gap: 10px;
-      background: var(--paper-elev);
-      border: 1px solid var(--hairline);
-      border-radius: 10px;
-      padding: 9px 12px;
-      box-shadow: var(--shadow-sm);
+      gap: 8px;
     }
-    .pencil-note svg { color: var(--ink-faint); flex-shrink: 0; }
-    .pencil-note label {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--ink-muted);
+    .dock-pill {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--bar-bdr);
+      background: #121417;
+      color: var(--bar-fg);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       white-space: nowrap;
     }
-    .pencil-note input {
-      flex: 1;
-      min-width: 0;
+    .dock-pill:hover { border-color: #4b515e; }
+    .dock-pill.active {
+      border-color: var(--orange);
+      color: #ff9a72;
+    }
+    .dock-icon {
+      width: 34px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--bar-fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dock-icon:hover { background: rgba(255, 255, 255, 0.08); }
+    .dock-icon.active { color: var(--orange); }
+
+    /* Clean Floating Dark Popovers (anchored above bottom dock) */
+    .popover {
+      position: fixed;
+      bottom: calc(64px + env(safe-area-inset-bottom));
+      right: 12px;
+      z-index: 50;
+      min-width: 196px;
+      background: #1f2228;
+      border: 1px solid #353944;
+      border-radius: 10px;
+      padding: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      color: var(--bar-fg);
+    }
+    .pop-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--bar-muted);
+      padding: 4px 6px 6px;
+    }
+    .pop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .pop-row {
+      display: flex;
+      gap: 4px;
+      padding: 2px 0;
+    }
+    .pop-item {
+      width: 100%;
       border: none;
       background: transparent;
+      color: var(--bar-fg);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      color: var(--ink);
-      outline: none;
-    }
-    .pencil-note input::placeholder { color: var(--ink-faint); }
-
-    /* 5. Floating Studio Bottom Transport Dock */
-    .dock {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-top: 1px solid var(--hairline);
-      box-shadow: 0 -4px 20px rgba(25, 23, 20, 0.06);
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    .dock-inner {
-      max-width: 960px;
-      margin: 0 auto;
-    }
-    #scrubCanvas {
-      width: 100%;
-      height: 20px;
-      display: block;
+      padding: 7px 9px;
+      border-radius: 6px;
+      text-align: left;
       cursor: pointer;
-      background: var(--paper);
-      border-bottom: 1px solid var(--hairline);
-    }
-    .transport {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      flex-wrap: wrap;
     }
-    .play-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      border: none;
-      background: var(--ink);
-      color: var(--paper-elev);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: var(--shadow-md);
-      transition: transform 0.12s, background 0.12s;
-      flex-shrink: 0;
+    .pop-item:hover { background: rgba(255, 255, 255, 0.08); }
+    .pop-item.on {
+      background: rgba(232, 93, 38, 0.20);
+      color: #ff9a72;
+      font-weight: 600;
     }
-    .play-btn:active { transform: scale(0.94); }
-    .play-btn.playing { background: var(--accent); }
-
-    .ghost-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-muted);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.12s;
-    }
-    .ghost-icon:hover { background: var(--paper-soft); color: var(--ink); }
-    .timecode {
+    .pop-chip {
+      flex: 1;
+      border: 1px solid #353944;
+      background: #15171c;
+      color: var(--bar-fg);
+      font-family: inherit;
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--ink-muted);
-      margin-left: 2px;
+      padding: 6px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .pop-chip.on {
+      border-color: var(--orange);
+      background: rgba(232, 93, 38, 0.22);
+      color: #ff9a72;
+    }
+    .pop-sep {
+      height: 1px;
+      background: #2f333d;
+      margin: 6px 0;
     }
 
     .toast {
       position: fixed;
-      bottom: 122px;
+      bottom: calc(68px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       z-index: 60;
-      background: var(--ink);
-      color: var(--paper-elev);
-      padding: 6px 14px;
+      background: rgba(24, 26, 31, 0.92);
+      color: #fff;
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      box-shadow: var(--shadow-md);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.18s;
+      transition: opacity 0.16s;
     }
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- 1. Editorial Studio Header -->
+  <div class="shell">
+    <!-- 1. Soundslice Dark Top Bar -->
     <header class="topbar">
-      <div class="brand-wrap">
-        <span class="brand-title">Practice Studio</span>
-        <span id="tempoSub" class="brand-sub mono">105 BPM</span>
+      <div class="top-left">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M3 12h3l2.2-6 3.2 12 2.6-8 1.8 2H21" stroke="#e85d26" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span id="trackTitle" class="track-title">Margaret Set 1</span>
       </div>
-      <select id="recSelect" class="rec-select" aria-label="Select recording"></select>
+      <div class="top-right">
+        <div class="nav-cluster">
+          <span id="barCounter" class="bar-counter mono">1 of 13</span>
+          <button id="btnPrevBar" type="button" class="top-btn" aria-label="Previous bar" title="Previous bar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+          </button>
+          <button id="btnNextBar" type="button" class="top-btn" aria-label="Next bar" title="Next bar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+          </button>
+        </div>
+        <button id="btnRecMenu" type="button" class="top-icon-box" aria-label="Recordings" title="Switch recording">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        </button>
+      </div>
     </header>
 
-    <!-- 2. Unobstructed Cinema Video Stage -->
-    <section class="cinema-band">
+    <!-- 2. Unobstructed Black Video Pane -->
+    <section class="video-section">
       <div id="videoStage" class="stage-wrap">
         <video id="videoPlayer" playsinline webkit-playsinline muted preload="auto"></video>
         <canvas id="stageCanvas"></canvas>
         <canvas id="pipCanvas" class="hidden"></canvas>
       </div>
+      <button id="btnSeamView" type="button" class="seam-handle" title="Camera view (Follow / Macro / Full)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>
+      </button>
     </section>
 
-    <!-- 3. Tactile Camera & Fret Overlay Bar -->
-    <div class="view-bar">
-      <div class="grp">
-        <div class="seg">
-          <button id="btnViewFollow" type="button" class="on">Follow</button>
-          <button id="btnViewMacro" type="button">Macro</button>
-          <button id="btnViewFull" type="button">Full</button>
-        </div>
-        <button id="btnFrets" type="button" class="pill-btn on">Frets</button>
-        <button id="btnPip" type="button" class="pill-btn hidden">PiP</button>
-      </div>
-      <div class="live-readout mono">
-        <span id="hudBeatDot" class="pulse-dot"></span>
-        <span id="hudBarLabel">m.1 · 1</span>
-      </div>
-    </div>
-
-    <!-- 4. Warm Paper Measure & Groove Workspace -->
-    <main class="workspace">
-      <section class="measure-section">
-        <div class="measure-header">
-          <div class="active-bar-heading">
-            <span id="bigBarNum" class="active-bar-num">Bar 1</span>
-            <span id="bigBarMeta" class="active-bar-meta mono">00:00.6 – 00:02.9</span>
-          </div>
-          <div class="wave-legend">
-            <span class="leg-swatch"><i style="background:var(--chik);"></i>Chik</span>
-            <span class="leg-swatch"><i style="background:var(--boom);"></i>Boom</span>
-          </div>
-        </div>
-        <div id="barScroller" class="bar-scroller">
-          <div id="barTrack" class="bar-track"></div>
-        </div>
-      </section>
-
-      <!-- Tall Sculpted 2-Band Acoustic Waveform -->
-      <section class="wave-stage">
-        <div class="wave-canvas-box">
-          <canvas id="rhythmWaveCanvas"></canvas>
-        </div>
-      </section>
-
-      <!-- Looper, Micro-Step & Sheet Note -->
-      <section class="practice-band">
-        <div class="control-grid">
-          <div class="grp">
-            <button id="btnLoop" type="button" class="pill-btn">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
-              <span id="loopBtnTxt">Loop</span>
-            </button>
-            <div class="seg">
-              <button id="btnLoop1" type="button" class="on" data-bars="1">1b</button>
-              <button id="btnLoop2" type="button" data-bars="2">2b</button>
-              <button id="btnLoop4" type="button" data-bars="4">4b</button>
-            </div>
-            <button id="btnSetA" type="button" class="pill-btn">A</button>
-            <button id="btnSetB" type="button" class="pill-btn">B</button>
-          </div>
-          <div class="grp">
-            <button id="btnPrevBar" type="button" class="step-btn" title="Previous bar">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-              Bar
-            </button>
-            <button id="btnNextBar" type="button" class="step-btn" title="Next bar">
-              Bar
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <button id="btnStepBack" type="button" class="step-btn mono" title="Back 1 frame (-40ms)">-1f</button>
-            <button id="btnStepFwd" type="button" class="step-btn mono" title="Forward 1 frame (+40ms)">+1f</button>
-          </div>
-        </div>
-
-        <div class="pencil-note">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>
-          <label for="barNoteInput" id="barNoteLbl" class="mono">Bar 1</label>
-          <input id="barNoteInput" type="text" placeholder="Jot your own chord or fingering note…" />
-        </div>
-      </section>
+    <!-- 3. Pure Crisp White Soundwave Bars Sheet -->
+    <main id="sheetScroll" class="sheet-scroll">
+      <div id="sheetGrid" class="sheet-grid"></div>
     </main>
+
+    <!-- 4. Iconic Soundslice Dark Bottom Transport Bar -->
+    <footer class="bottom-dock">
+      <div id="progressRail" class="progress-rail">
+        <div id="progressLoop" class="progress-loop hidden"></div>
+        <div id="progressFill" class="progress-fill" style="width:0%;"></div>
+      </div>
+      <div class="transport-row">
+        <button id="btnPlay" type="button" class="play-circle" aria-label="Play or Pause">
+          <svg id="playIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        </button>
+
+        <div class="dock-controls">
+          <button id="btnSpeed" type="button" class="dock-pill mono">
+            <span id="speedLbl">50%</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <button id="btnViewPop" type="button" class="dock-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <button id="btnLoop" type="button" class="dock-icon" aria-label="Loop bar" title="Loop current bar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+
+          <button id="btnLoopPop" type="button" class="dock-icon" aria-label="Loop range" title="Loop span & A–B">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
+          </button>
+
+          <button id="btnMixerPop" type="button" class="dock-icon" aria-label="Audio stems" title="Audio stems (Mix / Guitar / Violin)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </button>
+        </div>
+      </div>
+    </footer>
   </div>
 
-  <!-- 5. Floating Studio Transport Dock -->
-  <div class="dock">
-    <div class="dock-inner">
-      <canvas id="scrubCanvas"></canvas>
-      <div class="transport">
-        <div class="grp">
-          <button id="btnPlay" type="button" class="play-btn" aria-label="Play or Pause">
-            <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-          </button>
-          <button id="btnPrevBeat" type="button" class="ghost-icon" title="Previous beat">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-          </button>
-          <button id="btnNextBeat" type="button" class="ghost-icon" title="Next beat">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-          <span id="timecode" class="timecode mono">00:00.0 / 00:30.0</span>
-        </div>
-        <div class="grp">
-          <div id="stemSeg" class="seg">
-            <button type="button" data-stem="mix">Mix</button>
-            <button type="button" data-stem="guitar" class="on">Guitar</button>
-            <button type="button" data-stem="violin">Violin</button>
-          </div>
-          <div id="speedSeg" class="seg">
-            <button type="button" data-spd="0.25">.25×</button>
-            <button type="button" data-spd="0.5" class="on">.5×</button>
-            <button type="button" data-spd="0.75">.75×</button>
-            <button type="button" data-spd="1">1×</button>
-          </div>
-        </div>
-      </div>
+  <!-- Popovers (hidden until tapped) -->
+  <div id="popSpeed" class="popover hidden">
+    <div class="pop-title">Playback Speed</div>
+    <div class="pop-list">
+      <button type="button" class="pop-item" data-spd="0.25"><span>25%</span><span class="mono">0.25×</span></button>
+      <button type="button" class="pop-item on" data-spd="0.5"><span>50%</span><span class="mono">0.5×</span></button>
+      <button type="button" class="pop-item" data-spd="0.75"><span>75%</span><span class="mono">0.75×</span></button>
+      <button type="button" class="pop-item" data-spd="1"><span>100%</span><span class="mono">1.0×</span></button>
     </div>
+  </div>
+
+  <div id="popView" class="popover hidden">
+    <div class="pop-title">Camera &amp; Frets</div>
+    <div class="pop-list">
+      <button type="button" class="pop-item on" data-view="follow"><span>Follow Hand</span><span>✓</span></button>
+      <button type="button" class="pop-item" data-view="macro"><span>Macro Close-Up</span><span></span></button>
+      <button type="button" class="pop-item" data-view="full"><span>Full Frame + PiP</span><span></span></button>
+    </div>
+    <div class="pop-sep"></div>
+    <div class="pop-list">
+      <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markings</span><span>ON</span></button>
+      <button type="button" id="popPipToggle" class="pop-item on"><span>Hand PiP (in Full)</span><span>ON</span></button>
+    </div>
+    <div class="pop-sep"></div>
+    <div class="pop-title">Frame Step</div>
+    <div class="pop-row">
+      <button type="button" id="btnStepBack" class="pop-chip mono">-1 frame</button>
+      <button type="button" id="btnStepFwd" class="pop-chip mono">+1 frame</button>
+    </div>
+  </div>
+
+  <div id="popLoop" class="popover hidden">
+    <div class="pop-title">Loop Span</div>
+    <div class="pop-row">
+      <button type="button" class="pop-chip on" data-bars="1">1 bar</button>
+      <button type="button" class="pop-chip" data-bars="2">2 bars</button>
+      <button type="button" class="pop-chip" data-bars="4">4 bars</button>
+    </div>
+    <div class="pop-sep"></div>
+    <div class="pop-title">Custom Range</div>
+    <div class="pop-row">
+      <button type="button" id="btnSetA" class="pop-chip">Set A (Start)</button>
+      <button type="button" id="btnSetB" class="pop-chip">Set B (End)</button>
+    </div>
+  </div>
+
+  <div id="popMixer" class="popover hidden">
+    <div class="pop-title">Audio Stem</div>
+    <div class="pop-list">
+      <button type="button" class="pop-item on" data-stem="guitar"><span>Guitar Only</span><span>✓</span></button>
+      <button type="button" class="pop-item" data-stem="mix"><span>Full Mix</span><span></span></button>
+      <button type="button" class="pop-item" data-stem="violin"><span>Violin Only</span><span></span></button>
+    </div>
+  </div>
+
+  <div id="popRecs" class="popover hidden" style="top:52px;bottom:auto;right:12px;">
+    <div class="pop-title">Recordings</div>
+    <div id="recList" class="pop-list"></div>
   </div>
 
   <audio id="audioPlayer" preload="auto"></audio>
@@ -743,7 +658,7 @@
       let measures = [];
       let flatBeats = [];
       let activeMeasureIdx = 0;
-      let activeBeatIdx = 0;
+      let barCanvases = [];
 
       let loopOn = false;
       let loopStartM = 0;
@@ -757,15 +672,19 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 1400);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1300);
       }
 
       function currentRec() { return RECORDINGS[recIdx] || null; }
-      function fmtTime(sec) {
-        const s = Math.max(0, Number(sec) || 0);
-        const m = Math.floor(s / 60);
-        const r = s - m * 60;
-        return `${String(m).padStart(2, "0")}:${r < 10 ? "0" : ""}${r.toFixed(1)}`;
+
+      function closePopovers() {
+        document.querySelectorAll(".popover").forEach(p => p.classList.add("hidden"));
+      }
+      function togglePopover(id) {
+        const el = $(id);
+        const wasHidden = el.classList.contains("hidden");
+        closePopovers();
+        if (wasHidden) el.classList.remove("hidden");
       }
 
       function noteKey(recId) { return `practice_notes_v1_${recId}`; }
@@ -779,6 +698,7 @@
         try { localStorage.setItem(noteKey(recId), JSON.stringify(notes)); } catch {}
       }
 
+      // --- Homography & Tapered Fretboard Overlay ---
       function solveLinear8(A, b) {
         const n = b.length;
         for (let i = 0; i < n; i++) {
@@ -848,7 +768,7 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.36)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
         ctx.lineWidth = 1;
         for (const vRail of [0, 1]) {
           const ra = mapPt(applyH(h, pl(uOf(0), vRail)));
@@ -862,15 +782,15 @@
           const fb = mapPt(applyH(h, pl(u, 1.02)));
           const isNut = f === 0;
           const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 14;
-          ctx.strokeStyle = isNut ? "rgba(239, 108, 77, 0.95)" : (isDot ? "rgba(253, 224, 71, 0.90)" : "rgba(255, 255, 255, 0.45)");
+          ctx.strokeStyle = isNut ? "rgba(232, 93, 38, 0.95)" : (isDot ? "rgba(253, 224, 71, 0.90)" : "rgba(255, 255, 255, 0.45)");
           ctx.lineWidth = (isNut || f === 12) ? 1.8 : (isDot ? 1.2 : 0.9);
           ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
 
           if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12) {
             const pt = mapPt(applyH(h, pl(u - 0.004, -0.45)));
-            ctx.fillStyle = "rgba(18, 17, 15, 0.78)";
+            ctx.fillStyle = "rgba(0, 0, 0, 0.80)";
             ctx.fillText(String(f), pt[0] + 0.9, pt[1] + 0.9);
-            ctx.fillStyle = isNut ? "#fca5a5" : "#fef08a";
+            ctx.fillStyle = isNut ? "#ff9a72" : "#fef08a";
             ctx.fillText(String(f), pt[0], pt[1]);
           }
         }
@@ -880,15 +800,12 @@
       function interpBoxList(t, list, fps = 25) {
         if (!list || !list.length) return [0, 0, 1, 1];
         const idx = Math.max(0, Math.min(list.length - 1, t * fps));
-        const i0 = Math.floor(idx);
-        const i1 = Math.min(list.length - 1, i0 + 1);
+        const i0 = Math.floor(idx), i1 = Math.min(list.length - 1, i0 + 1);
         const a = idx - i0;
         const c0 = list[i0], c1 = list[i1];
         return [
-          c0[0] + (c1[0] - c0[0]) * a,
-          c0[1] + (c1[1] - c0[1]) * a,
-          c0[2] + (c1[2] - c0[2]) * a,
-          c0[3] + (c1[3] - c0[3]) * a,
+          c0[0] + (c1[0] - c0[0]) * a, c0[1] + (c1[1] - c0[1]) * a,
+          c0[2] + (c1[2] - c0[2]) * a, c0[3] + (c1[3] - c0[3]) * a,
         ];
       }
 
@@ -900,10 +817,8 @@
           if (t0 <= t && t <= t1) {
             const a = (t - t0) / Math.max(1e-6, t1 - t0);
             return [
-              b0[0] + (b1[0] - b0[0]) * a,
-              b0[1] + (b1[1] - b0[1]) * a,
-              b0[2] + (b1[2] - b0[2]) * a,
-              b0[3] + (b1[3] - b0[3]) * a,
+              b0[0] + (b1[0] - b0[0]) * a, b0[1] + (b1[1] - b0[1]) * a,
+              b0[2] + (b1[2] - b0[2]) * a, b0[3] + (b1[3] - b0[3]) * a,
             ];
           }
         }
@@ -912,9 +827,7 @@
 
       function drawStage(tHint = curTime) {
         const rec = currentRec();
-        const canvas = $("stageCanvas");
-        const video = $("videoPlayer");
-        const stage = $("videoStage");
+        const canvas = $("stageCanvas"), video = $("videoPlayer"), stage = $("videoStage");
         if (!rec || rec.audioOnly || !canvas || !stage) return;
 
         const bt = rec.boardTracks;
@@ -974,8 +887,7 @@
 
       function drawPip(tHint = curTime) {
         const rec = currentRec();
-        const canvas = $("pipCanvas");
-        const video = $("videoPlayer");
+        const canvas = $("pipCanvas"), video = $("videoPlayer");
         const showPip = Boolean(rec && !rec.audioOnly && viewMode === "full" && pipOn && rec.pipKeyframes?.length);
         canvas.classList.toggle("hidden", !showPip);
         if (!showPip || !video || video.readyState < 2 || !video.videoWidth) return;
@@ -1004,220 +916,166 @@
         }
       }
 
-      let waveViewStart = 0, waveViewEnd = 2.5;
-      function drawRhythmWave() {
+      // --- Render Real 120 Hz Soundwave inside each Engraved Bar ---
+      function drawBarWaveform(mi) {
         const rec = currentRec();
-        const canvas = $("rhythmWaveCanvas");
-        if (!rec || !canvas) return;
-        const w2 = rec.timeline?.wave2;
-        const dur = rec.timeline?.duration || 30;
-        const m = measures[activeMeasureIdx];
-        if (loopOn && measures[loopStartM] && measures[loopEndM]) {
-          waveViewStart = Math.max(0, measures[loopStartM].start - 0.10);
-          waveViewEnd = Math.min(dur, measures[loopEndM].end + 0.10);
-        } else if (m) {
-          waveViewStart = Math.max(0, m.start - 0.12);
-          waveViewEnd = Math.min(dur, m.end + 0.12);
-        }
-
+        const m = measures[mi];
+        const canvas = barCanvases[mi];
+        if (!rec || !m || !canvas) return;
         const w = canvas.clientWidth, h = canvas.clientHeight;
         if (!w || !h) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-        }
+        const tw = Math.round(w * dpr), th = Math.round(h * dpr);
+        if (canvas.width !== tw || canvas.height !== th) { canvas.width = tw; canvas.height = th; }
         const ctx = canvas.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
-        const span = Math.max(0.2, waveViewEnd - waveViewStart);
-        const topPad = 14;
-        const midY = topPad + (h - topPad) * 0.5;
+        const span = Math.max(0.1, m.end - m.start);
+        const midY = h * 0.5;
 
-        // Subtle acoustic staff hairlines
-        ctx.strokeStyle = "rgba(25, 23, 20, 0.08)";
+        // Subtle horizontal staff centerline
+        ctx.strokeStyle = "#eef0f4";
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
 
-        // Sculpted 2-band Boom (terracotta) & Chik (deep slate-teal) bars
-        if (w2 && w2.bass && w2.chik) {
-          const fps = w2.fps || 50;
-          const i0 = Math.max(0, Math.floor(waveViewStart * fps));
-          const i1 = Math.min(w2.bass.length - 1, Math.ceil(waveViewEnd * fps));
-          const barW = Math.max(2, (w / Math.max(1, i1 - i0)) * 0.72);
-          for (let i = i0; i <= i1; i++) {
-            const x = ((i / fps - waveViewStart) / span) * w;
-            const cAmp = (w2.chik[i] / 99) * (midY - topPad - 2);
-            const bAmp = (w2.bass[i] / 99) * (h - midY - 4);
-            ctx.fillStyle = "rgba(36, 106, 100, 0.82)";
-            ctx.fillRect(x, midY - cAmp, barW, cAmp);
-            ctx.fillStyle = "rgba(194, 87, 42, 0.85)";
-            ctx.fillRect(x, midY + 1, barW, bAmp);
+        // Subtle beat gridlines (1, 2, 3, 4) and faint &-subdivisions
+        ctx.font = "500 9px -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        for (const b of m.beats) {
+          const x = ((b.t - m.start) / span) * w;
+          const isMain = b.role === "boom";
+          if (x > 2) {
+            ctx.strokeStyle = isMain ? "#e2e5ec" : "#f1f3f7";
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          if (isMain) {
+            ctx.fillStyle = "#b0b6c2";
+            ctx.fillText(b.sub, Math.min(w - 10, x + 3), 10);
           }
         }
 
-        // Crisp beat markers
-        ctx.font = "600 10px ui-monospace, monospace";
-        ctx.textAlign = "center";
-        for (const b of flatBeats) {
-          if (b.t < waveViewStart || b.t > waveViewEnd) continue;
-          const x = ((b.t - waveViewStart) / span) * w;
-          const isDown = b.sub === "1";
-          ctx.strokeStyle = isDown ? "rgba(25, 23, 20, 0.28)" : "rgba(25, 23, 20, 0.08)";
-          ctx.lineWidth = isDown ? 1.2 : 1;
-          ctx.beginPath(); ctx.moveTo(x, topPad - 2); ctx.lineTo(x, h); ctx.stroke();
-          ctx.fillStyle = isDown ? "#191714" : "#8b8377";
-          ctx.fillText(b.sub, x, 10);
+        // Actual symmetric 120 Hz acoustic guitar soundwave
+        const wh = rec.timeline?.waveHi;
+        if (wh && wh.p && wh.p.length) {
+          const fps = wh.fps || 120;
+          const i0 = Math.max(0, Math.floor(m.start * fps));
+          const i1 = Math.min(wh.p.length - 1, Math.ceil(m.end * fps));
+          const stepW = Math.max(1.1, w / Math.max(1, i1 - i0));
+          ctx.fillStyle = "#1d2028";
+          for (let i = i0; i <= i1; i++) {
+            const x = ((i / fps - m.start) / span) * w;
+            const amp = Math.max(0.8, (wh.p[i] / 99) * (midY - 7));
+            ctx.fillRect(x, midY - amp, Math.max(1.1, stepW * 0.75), amp * 2);
+          }
         }
 
-        // Crisp dark playhead needle
-        if (curTime >= waveViewStart && curTime <= waveViewEnd) {
-          const px = ((curTime - waveViewStart) / span) * w;
-          ctx.strokeStyle = "#191714";
+        // Crisp vertical Soundslice orange playhead needle
+        if (curTime >= m.start - 0.01 && curTime <= m.end + 0.01) {
+          const px = Math.max(1, Math.min(w - 1, ((curTime - m.start) / span) * w));
+          ctx.strokeStyle = "#e85d26";
           ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(px, topPad - 4); ctx.lineTo(px, h); ctx.stroke();
-          ctx.fillStyle = "#c2572a";
-          ctx.beginPath(); ctx.arc(px, topPad - 4, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
         }
       }
 
-      function drawScrubBar() {
-        const rec = currentRec();
-        const canvas = $("scrubCanvas");
-        if (!rec || !canvas) return;
-        const w = canvas.clientWidth, h = canvas.clientHeight;
-        if (!w || !h) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-        }
-        const ctx = canvas.getContext("2d");
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
+      function drawAllVisibleBars() {
+        for (let i = 0; i < measures.length; i++) drawBarWaveform(i);
+      }
 
-        const tl = rec.timeline || {};
-        const dur = tl.duration || 30;
-        const wave = tl.wave || [];
-        const n = wave.length || 1;
-        const bw = w / n;
-        const curFrac = curTime / dur;
-        for (let i = 0; i < n; i++) {
-          const amp = Math.max(0.14, wave[i]) * (h - 5);
-          ctx.fillStyle = (i / n) <= curFrac ? "rgba(25, 23, 20, 0.55)" : "rgba(25, 23, 20, 0.16)";
-          ctx.fillRect(i * bw, (h - amp) * 0.5, Math.max(1, bw - 0.8), amp);
-        }
-
+      function updateProgressRail() {
+        const dur = currentRec()?.timeline?.duration || 30;
+        const pct = Math.max(0, Math.min(100, (curTime / dur) * 100));
+        $("progressFill").style.width = `${pct}%`;
+        const lp = $("progressLoop");
         if (loopOn && measures[loopStartM] && measures[loopEndM]) {
-          const lx0 = (measures[loopStartM].start / dur) * w;
-          const lx1 = (measures[loopEndM].end / dur) * w;
-          ctx.fillStyle = "rgba(194, 87, 42, 0.22)";
-          ctx.fillRect(lx0, 0, Math.max(2, lx1 - lx0), h);
-          ctx.fillStyle = "#c2572a";
-          ctx.fillRect(lx0, 0, 2, h);
-          ctx.fillRect(lx1 - 2, 0, 2, h);
+          const l0 = (measures[loopStartM].start / dur) * 100;
+          const l1 = (measures[loopEndM].end / dur) * 100;
+          lp.style.left = `${l0}%`;
+          lp.style.width = `${Math.max(1, l1 - l0)}%`;
+          lp.classList.remove("hidden");
+        } else {
+          lp.classList.add("hidden");
         }
-
-        const px = Math.max(0, Math.min(w, curFrac * w));
-        ctx.fillStyle = "#c2572a";
-        ctx.fillRect(px - 1, 0, 2.5, h);
       }
 
-      function renderBarStrip() {
+      function renderSheet() {
         const rec = currentRec();
-        const track = $("barTrack");
-        if (!track || !rec) return;
+        const grid = $("sheetGrid");
+        if (!rec || !grid) return;
         const notes = loadNotes(rec.id);
-        track.innerHTML = "";
-        $("tempoSub").textContent = rec.bpm ? `${rec.bpm} BPM` : "";
+        grid.innerHTML = "";
+        barCanvases = [];
 
         measures.forEach((m, mi) => {
-          const col = document.createElement("div");
-          col.className = "m-col";
-          col.dataset.mi = mi;
-          const noteTxt = notes[m.num] || "";
-          col.innerHTML = `
-            <div class="m-head">
-              <span class="m-num mono">${m.num}</span>
-              <span class="m-note" data-note-m="${m.num}">${noteTxt}</span>
+          const block = document.createElement("div");
+          block.className = "bar-block";
+          block.dataset.mi = mi;
+          block.innerHTML = `
+            <div class="bar-head">
+              <span class="bar-num-italic">${m.num}</span>
+              <span class="bar-beats-lbl mono">${m.start.toFixed(1)}s</span>
             </div>
-            <div class="m-beats"></div>
+            <div class="wave-frame"><canvas></canvas></div>
+            <div class="bar-note-wrap">
+              <input type="text" class="bar-note-inp" placeholder="Add note…" value="${(notes[m.num] || "").replace(/"/g, "&quot;")}" />
+            </div>
           `;
-          const beatsEl = col.querySelector(".m-beats");
-          m.beats.forEach(b => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = `b-cell ${b.role === "chik" ? "chik" : "boom"}`;
-            btn.dataset.bi = b.idx;
-            btn.innerHTML = `<span class="b-dot"></span><span class="mono">${b.sub}</span>`;
-            btn.addEventListener("click", e => { e.stopPropagation(); jumpToBeat(b.idx); });
-            beatsEl.appendChild(btn);
+          const cvs = block.querySelector("canvas");
+          barCanvases.push(cvs);
+
+          // Tap anywhere inside the soundwave bar to jump to that exact time!
+          block.querySelector(".wave-frame").addEventListener("click", e => {
+            closePopovers();
+            const r = e.currentTarget.getBoundingClientRect();
+            const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            const targetT = m.start + frac * (m.end - m.start);
+            if (loopOn && (mi < loopStartM || mi > loopEndM)) {
+              loopStartM = mi;
+              loopEndM = Math.min(measures.length - 1, mi + loopSpanBars - 1);
+            }
+            seekTo(targetT);
           });
-          col.addEventListener("click", () => jumpToMeasure(mi));
-          track.appendChild(col);
+
+          // Tap note input to annotate without jumping
+          const inp = block.querySelector(".bar-note-inp");
+          inp.addEventListener("click", e => e.stopPropagation());
+          inp.addEventListener("input", e => saveNote(rec.id, m.num, e.target.value));
+
+          grid.appendChild(block);
         });
-        updateActiveHighlight(true);
+
+        updateBarStates(true);
+        requestAnimationFrame(drawAllVisibleBars);
       }
 
-      function updateActiveHighlight(scrollIntoView = false) {
-        const rec = currentRec();
+      function updateBarStates(scrollActive = false) {
         const m = measures[activeMeasureIdx];
-        const b = flatBeats[activeBeatIdx];
+        if (m) $("barCounter").textContent = `${m.num} of ${measures.length}`;
+        $("btnLoop").classList.toggle("active", loopOn);
+        $("btnLoopPop").classList.toggle("active", loopOn);
 
-        if (m && b) {
-          $("hudBarLabel").textContent = `m.${m.num} · ${b.sub}`;
-          $("hudBeatDot").classList.toggle("chik", b.role === "chik");
-          if (loopOn && measures[loopStartM] && measures[loopEndM]) {
-            $("bigBarNum").textContent = loopStartM === loopEndM
-              ? `Bar ${measures[loopStartM].num}`
-              : `Bars ${measures[loopStartM].num}–${measures[loopEndM].num}`;
-            $("bigBarMeta").textContent = `Loop · ${fmtTime(measures[loopStartM].start)}–${fmtTime(measures[loopEndM].end)}`;
-          } else {
-            $("bigBarNum").textContent = `Bar ${m.num}`;
-            $("bigBarMeta").textContent = `${fmtTime(m.start)} – ${fmtTime(m.end)}`;
-          }
-        }
-
-        document.querySelectorAll(".m-col").forEach(col => {
-          const mi = Number(col.dataset.mi);
+        document.querySelectorAll(".bar-block").forEach(el => {
+          const mi = Number(el.dataset.mi);
           const isAct = mi === activeMeasureIdx;
           const inLoop = loopOn && mi >= loopStartM && mi <= loopEndM;
-          col.classList.toggle("active", isAct);
-          col.classList.toggle("in-loop", inLoop);
-          if (isAct && scrollIntoView) {
-            const sc = $("barScroller");
-            if (sc) {
-              const target = Math.max(0, col.offsetLeft - sc.clientWidth * 0.5 + col.offsetWidth * 0.5);
-              sc.scrollTo({ left: target, behavior: Math.abs(sc.scrollLeft - target) > 420 ? "auto" : "smooth" });
+          el.classList.toggle("active", isAct);
+          el.classList.toggle("in-loop", inLoop);
+          if (isAct && scrollActive) {
+            const sc = $("sheetScroll");
+            const top = el.offsetTop - 24;
+            if (Math.abs(sc.scrollTop - top) > 70) {
+              sc.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
             }
           }
         });
-        document.querySelectorAll(".b-cell").forEach(btn => {
-          btn.classList.toggle("active", Number(btn.dataset.bi) === activeBeatIdx);
-        });
-
-        if (rec && m) {
-          const notes = loadNotes(rec.id);
-          $("barNoteLbl").textContent = `Bar ${m.num}`;
-          if (document.activeElement !== $("barNoteInput")) {
-            $("barNoteInput").value = notes[m.num] || "";
-          }
-        }
-
-        $("btnLoop").classList.toggle("accent-on", loopOn);
-        $("loopBtnTxt").textContent = loopOn
-          ? (loopStartM === loopEndM ? `m.${measures[loopStartM]?.num}` : `m.${measures[loopStartM]?.num}–${measures[loopEndM]?.num}`)
-          : "Loop";
-        document.querySelectorAll("[data-bars]").forEach(btn => {
-          btn.classList.toggle("on", Number(btn.dataset.bars) === loopSpanBars);
-        });
-
-        drawRhythmWave();
-        drawScrubBar();
+        updateProgressRail();
       }
 
+      // --- Audio & Zero-Drift PLL Video Sync ---
       function setStemSrc(keepTime = true) {
-        const rec = currentRec();
-        const audio = $("audioPlayer");
+        const rec = currentRec(), audio = $("audioPlayer");
         if (!rec || !audio) return;
         const wasPlaying = isPlaying;
         const t = keepTime ? curTime : 0;
@@ -1236,10 +1094,10 @@
         const audio = $("audioPlayer"), video = $("videoPlayer");
         if (audio && audio.readyState >= 1) audio.currentTime = curTime;
         if (video && !rec?.audioOnly && video.readyState >= 1) video.currentTime = curTime;
-        syncIndexFromTime(curTime, true);
+        syncBarFromTime(curTime, true);
         drawStage(curTime); drawPip(curTime);
-        drawRhythmWave(); drawScrubBar();
-        updateTimecode();
+        drawAllVisibleBars();
+        updateProgressRail();
       }
 
       function jumpToMeasure(mi) {
@@ -1252,39 +1110,26 @@
         seekTo(measures[mi].start);
       }
 
-      function jumpToBeat(bi) {
-        if (!flatBeats[bi]) return;
-        activeBeatIdx = bi;
-        seekTo(flatBeats[bi].t);
-      }
-
-      function syncIndexFromTime(t, forceScroll = false) {
-        if (!flatBeats.length) return;
-        let bi = 0;
-        for (let i = 0; i < flatBeats.length; i++) {
-          if (t + 0.025 >= flatBeats[i].t) bi = i; else break;
+      function syncBarFromTime(t, forceScroll = false) {
+        if (!measures.length) return;
+        let mi = 0;
+        for (let i = 0; i < measures.length; i++) {
+          if (t + 0.02 >= measures[i].start) mi = i; else break;
         }
-        const prevM = activeMeasureIdx, prevB = activeBeatIdx;
-        activeBeatIdx = bi;
-        activeMeasureIdx = flatBeats[bi].mi;
-        if (prevM !== activeMeasureIdx || prevB !== activeBeatIdx || forceScroll) {
-          updateActiveHighlight(prevM !== activeMeasureIdx || forceScroll);
+        if (mi !== activeMeasureIdx || forceScroll) {
+          const prev = activeMeasureIdx;
+          activeMeasureIdx = mi;
+          updateBarStates(prev !== mi || forceScroll);
+          if (prev !== mi) drawBarWaveform(prev);
         }
-      }
-
-      function updateTimecode() {
-        const dur = currentRec()?.timeline?.duration || 30;
-        $("timecode").textContent = `${fmtTime(curTime)} / ${fmtTime(dur)}`;
       }
 
       function setPlayUI(playing) {
-        $("btnPlay").classList.toggle("playing", playing);
         $("playIcon").innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
       }
 
       function togglePlay() {
-        const rec = currentRec();
-        const audio = $("audioPlayer"), video = $("videoPlayer");
+        const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer");
         if (!rec || !audio) return;
         if (isPlaying) {
           isPlaying = false;
@@ -1306,8 +1151,7 @@
       }
 
       function tick() {
-        const rec = currentRec();
-        const audio = $("audioPlayer"), video = $("videoPlayer");
+        const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer");
         if (rec && isPlaying && audio && !audio.paused) {
           curTime = audio.currentTime;
           if (loopOn && measures[loopStartM] && measures[loopEndM]) {
@@ -1324,11 +1168,12 @@
             else if (Math.abs(drift) > 0.035) { video.playbackRate = Math.max(0.15, playbackRate * (1 - drift * 0.8)); }
             else { video.playbackRate = playbackRate; }
           }
-          syncIndexFromTime(curTime, false);
-          updateTimecode();
+          syncBarFromTime(curTime, false);
+          drawBarWaveform(activeMeasureIdx);
+          updateProgressRail();
         }
-        drawStage(curTime); drawPip(curTime);
-        drawRhythmWave(); drawScrubBar();
+        drawStage(curTime);
+        drawPip(curTime);
         requestAnimationFrame(tick);
       }
 
@@ -1337,11 +1182,11 @@
         const rec = currentRec();
         const hasCrop = Boolean(rec && !rec.audioOnly && rec.boardTracks?.crop?.length);
         if (!hasCrop && (viewMode === "follow" || viewMode === "macro")) viewMode = "full";
-        $("btnViewFollow").classList.toggle("on", viewMode === "follow");
-        $("btnViewMacro").classList.toggle("on", viewMode === "macro");
-        $("btnViewFull").classList.toggle("on", viewMode === "full");
-        $("btnPip").classList.toggle("hidden", viewMode !== "full" || !rec?.pipKeyframes?.length);
-        $("btnPip").classList.toggle("on", pipOn);
+        document.querySelectorAll("[data-view]").forEach(b => {
+          const on = b.dataset.view === viewMode;
+          b.classList.toggle("on", on);
+          b.lastElementChild.textContent = on ? "✓" : "";
+        });
         drawStage(curTime); drawPip(curTime);
       }
 
@@ -1352,15 +1197,17 @@
         isPlaying = false;
         setPlayUI(false);
         curTime = 0;
+        $("trackTitle").textContent = rec.shortTag || rec.label || rec.id;
 
-        const sel = $("recSelect");
-        sel.innerHTML = "";
+        const rlist = $("recList");
+        rlist.innerHTML = "";
         RECORDINGS.forEach((r, i) => {
-          const opt = document.createElement("option");
-          opt.value = i;
-          opt.textContent = r.shortTag || r.label || r.id;
-          if (i === recIdx) opt.selected = true;
-          sel.appendChild(opt);
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "pop-item" + (i === recIdx ? " on" : "");
+          b.innerHTML = `<span>${r.shortTag || r.label || r.id}</span><span>${i === recIdx ? "✓" : ""}</span>`;
+          b.addEventListener("click", () => { closePopovers(); loadRecording(i); });
+          rlist.appendChild(b);
         });
 
         measures = (rec.measures || []).map((m, mi) => ({
@@ -1368,10 +1215,8 @@
           beats: (m.beats || []).map(b => ({ ...b, mi })),
         }));
         flatBeats = [];
-        measures.forEach((m, mi) => {
-          m.beats.forEach(b => { b.idx = flatBeats.length; b.mi = mi; flatBeats.push(b); });
-        });
-        activeMeasureIdx = 0; activeBeatIdx = 0;
+        measures.forEach((m, mi) => m.beats.forEach(b => { b.idx = flatBeats.length; flatBeats.push(b); }));
+        activeMeasureIdx = 0;
         loopOn = false; loopStartM = 0; loopEndM = 0;
 
         const video = $("videoPlayer"), stage = $("videoStage");
@@ -1383,121 +1228,146 @@
         }
 
         const hasCrop = Boolean(!rec.audioOnly && rec.boardTracks?.crop?.length);
-        const hasFrets = Boolean(!rec.audioOnly && rec.boardTracks?.p?.length);
-        $("btnViewFollow").classList.toggle("hidden", !hasCrop);
-        $("btnViewMacro").classList.toggle("hidden", !hasCrop);
-        $("btnFrets").classList.toggle("hidden", !hasFrets);
-        $("btnFrets").classList.toggle("on", fretsOn);
         setViewMode(hasCrop ? "follow" : "full");
 
-        document.querySelectorAll("#stemSeg button").forEach(btn => {
-          const st = btn.dataset.stem;
-          btn.classList.toggle("hidden", !rec.audio?.[st]);
-          btn.classList.toggle("on", st === activeStem);
-        });
         if (!rec.audio?.[activeStem]) activeStem = rec.audio?.guitar ? "guitar" : "mix";
+        document.querySelectorAll("[data-stem]").forEach(b => {
+          const st = b.dataset.stem;
+          b.classList.toggle("hidden", !rec.audio?.[st]);
+          const on = st === activeStem;
+          b.classList.toggle("on", on);
+          b.lastElementChild.textContent = on ? "✓" : "";
+        });
         setStemSrc(false);
-
-        renderBarStrip();
-        updateTimecode();
+        renderSheet();
       }
 
-      $("recSelect").addEventListener("change", e => loadRecording(Number(e.target.value) || 0));
+      // --- Event Bindings ---
+      document.addEventListener("click", e => {
+        if (!e.target.closest(".popover") && !e.target.closest(".dock-controls") && !e.target.closest("#btnRecMenu") && !e.target.closest("#btnSeamView")) {
+          closePopovers();
+        }
+      });
+
       $("btnPlay").addEventListener("click", togglePlay);
-      $("videoStage").addEventListener("click", togglePlay);
-      $("btnViewFollow").addEventListener("click", () => setViewMode("follow"));
-      $("btnViewMacro").addEventListener("click", () => setViewMode("macro"));
-      $("btnViewFull").addEventListener("click", () => setViewMode("full"));
-      $("btnFrets").addEventListener("click", () => {
-        fretsOn = !fretsOn;
-        $("btnFrets").classList.toggle("on", fretsOn);
-        drawStage(curTime); drawPip(curTime);
+      $("videoStage").addEventListener("click", () => { closePopovers(); togglePlay(); });
+      $("btnPrevBar").addEventListener("click", () => jumpToMeasure(Math.max(0, activeMeasureIdx - 1)));
+      $("btnNextBar").addEventListener("click", () => jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)));
+      $("btnRecMenu").addEventListener("click", () => togglePopover("popRecs"));
+
+      // Seam handle cycles Follow -> Macro -> Full
+      $("btnSeamView").addEventListener("click", () => {
+        const order = ["follow", "macro", "full"];
+        const next = order[(order.indexOf(viewMode) + 1) % order.length];
+        setViewMode(next);
+        showToast(next === "follow" ? "Follow Hand" : (next === "macro" ? "Macro Close-Up" : "Full Frame + PiP"));
       });
-      $("btnPip").addEventListener("click", () => {
-        pipOn = !pipOn;
-        $("btnPip").classList.toggle("on", pipOn);
-        drawPip(curTime);
-      });
+
+      $("btnSpeed").addEventListener("click", () => togglePopover("popSpeed"));
+      $("btnViewPop").addEventListener("click", () => togglePopover("popView"));
+      $("btnLoopPop").addEventListener("click", () => togglePopover("popLoop"));
+      $("btnMixerPop").addEventListener("click", () => togglePopover("popMixer"));
 
       $("btnLoop").addEventListener("click", () => {
         loopOn = !loopOn;
         if (loopOn) {
           loopStartM = activeMeasureIdx;
           loopEndM = Math.min(measures.length - 1, activeMeasureIdx + loopSpanBars - 1);
+          showToast(loopStartM === loopEndM ? `Looping bar ${measures[loopStartM].num}` : `Looping bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
+        } else {
+          showToast("Loop off");
         }
-        updateActiveHighlight(false);
+        updateBarStates(false);
       });
+
+      document.querySelectorAll("[data-spd]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          playbackRate = Number(btn.dataset.spd) || 0.5;
+          $("speedLbl").textContent = `${Math.round(playbackRate * 100)}%`;
+          document.querySelectorAll("[data-spd]").forEach(b => b.classList.toggle("on", b === btn));
+          const audio = $("audioPlayer"), video = $("videoPlayer");
+          if (audio) audio.playbackRate = playbackRate;
+          if (video) video.playbackRate = playbackRate;
+          closePopovers();
+        });
+      });
+
+      document.querySelectorAll("[data-view]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setViewMode(btn.dataset.view);
+          closePopovers();
+        });
+      });
+
+      $("popFretsToggle").addEventListener("click", () => {
+        fretsOn = !fretsOn;
+        $("popFretsToggle").classList.toggle("on", fretsOn);
+        $("popFretsToggle").lastElementChild.textContent = fretsOn ? "ON" : "OFF";
+        drawStage(curTime); drawPip(curTime);
+      });
+      $("popPipToggle").addEventListener("click", () => {
+        pipOn = !pipOn;
+        $("popPipToggle").classList.toggle("on", pipOn);
+        $("popPipToggle").lastElementChild.textContent = pipOn ? "ON" : "OFF";
+        drawPip(curTime);
+      });
+
+      $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
+      $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
+
       document.querySelectorAll("[data-bars]").forEach(btn => {
         btn.addEventListener("click", () => {
           loopSpanBars = Number(btn.dataset.bars) || 1;
           loopOn = true;
           loopStartM = activeMeasureIdx;
           loopEndM = Math.min(measures.length - 1, activeMeasureIdx + loopSpanBars - 1);
-          updateActiveHighlight(false);
+          document.querySelectorAll("[data-bars]").forEach(b => b.classList.toggle("on", b === btn));
+          updateBarStates(false);
+          closePopovers();
         });
       });
       $("btnSetA").addEventListener("click", () => {
         loopStartM = activeMeasureIdx;
         if (loopEndM < loopStartM) loopEndM = loopStartM;
         loopOn = true;
-        updateActiveHighlight(false);
-        showToast(`Loop start: Bar ${measures[loopStartM].num}`);
+        updateBarStates(false);
+        showToast(`Loop start: bar ${measures[loopStartM].num}`);
+        closePopovers();
       });
       $("btnSetB").addEventListener("click", () => {
         loopEndM = Math.max(loopStartM, activeMeasureIdx);
         loopOn = true;
-        updateActiveHighlight(false);
-        showToast(`Loop: Bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
+        updateBarStates(false);
+        showToast(`Loop: bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
+        closePopovers();
       });
 
-      $("btnPrevBar").addEventListener("click", () => jumpToMeasure(Math.max(0, activeMeasureIdx - 1)));
-      $("btnNextBar").addEventListener("click", () => jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)));
-      $("btnPrevBeat").addEventListener("click", () => jumpToBeat(Math.max(0, activeBeatIdx - 1)));
-      $("btnNextBeat").addEventListener("click", () => jumpToBeat(Math.min(flatBeats.length - 1, activeBeatIdx + 1)));
-      $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
-      $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
-
-      $("barNoteInput").addEventListener("input", e => {
-        const rec = currentRec(), m = measures[activeMeasureIdx];
-        if (!rec || !m) return;
-        saveNote(rec.id, m.num, e.target.value);
-        const tag = document.querySelector(`[data-note-m="${m.num}"]`);
-        if (tag) tag.textContent = e.target.value.trim();
-      });
-
-      document.querySelectorAll("#stemSeg button").forEach(btn => {
+      document.querySelectorAll("[data-stem]").forEach(btn => {
         btn.addEventListener("click", () => {
           activeStem = btn.dataset.stem;
-          document.querySelectorAll("#stemSeg button").forEach(b => b.classList.toggle("on", b === btn));
+          document.querySelectorAll("[data-stem]").forEach(b => {
+            const on = b === btn;
+            b.classList.toggle("on", on);
+            b.lastElementChild.textContent = on ? "✓" : "";
+          });
           setStemSrc(true);
-        });
-      });
-      document.querySelectorAll("#speedSeg button").forEach(btn => {
-        btn.addEventListener("click", () => {
-          playbackRate = Number(btn.dataset.spd) || 0.5;
-          document.querySelectorAll("#speedSeg button").forEach(b => b.classList.toggle("on", b === btn));
-          const audio = $("audioPlayer"), video = $("videoPlayer");
-          if (audio) audio.playbackRate = playbackRate;
-          if (video) video.playbackRate = playbackRate;
+          showToast(btn.firstElementChild.textContent);
+          closePopovers();
         });
       });
 
-      $("rhythmWaveCanvas").addEventListener("click", e => {
-        const r = e.currentTarget.getBoundingClientRect();
-        const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        seekTo(waveViewStart + frac * (waveViewEnd - waveViewStart));
-      });
-      $("scrubCanvas").addEventListener("click", e => {
+      $("progressRail").addEventListener("click", e => {
         const r = e.currentTarget.getBoundingClientRect();
         const dur = currentRec()?.timeline?.duration || 30;
         seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur);
       });
 
+      window.addEventListener("resize", drawAllVisibleBars);
       window.addEventListener("keydown", e => {
         if (document.activeElement?.tagName === "INPUT") return;
         if (e.code === "Space") { e.preventDefault(); togglePlay(); }
-        else if (e.code === "ArrowLeft") { e.preventDefault(); jumpToBeat(Math.max(0, activeBeatIdx - 1)); }
-        else if (e.code === "ArrowRight") { e.preventDefault(); jumpToBeat(Math.min(flatBeats.length - 1, activeBeatIdx + 1)); }
+        else if (e.code === "ArrowUp" || e.code === "ArrowLeft") { e.preventDefault(); jumpToMeasure(Math.max(0, activeMeasureIdx - 1)); }
+        else if (e.code === "ArrowDown" || e.code === "ArrowRight") { e.preventDefault(); jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)); }
         else if (e.key === "l" || e.key === "L") $("btnLoop").click();
       });
 

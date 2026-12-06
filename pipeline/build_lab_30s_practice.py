@@ -59,6 +59,20 @@ def main():
     rmax = max(rms) or 1.0
     wave = [round(r / rmax, 3) for r in rms]
 
+    # High-resolution 120 Hz real acoustic guitar waveform peaks (~9 KB) for Soundslice bar rendering
+    hi_fps = 120
+    hi_hop = max(1, int(round(sr / hi_fps)))
+    n_hi = len(y) // hi_hop
+    hi_peaks = []
+    for i in range(n_hi):
+        seg = y[i * hi_hop : (i + 1) * hi_hop]
+        hi_peaks.append(float(np.max(np.abs(seg))) if len(seg) else 0.0)
+    hi_p99 = float(np.percentile(hi_peaks, 99.2)) + 1e-6 if hi_peaks else 1.0
+    wave_hi = {
+        "fps": hi_fps,
+        "p": [int(round(min(1.0, v / hi_p99) * 99)) for v in hi_peaks],
+    }
+
     hop2 = 320  # 50 Hz
     S2 = np.abs(librosa.stft(y, n_fft=1024, hop_length=hop2))
     f2 = librosa.fft_frequencies(sr=sr, n_fft=1024)
@@ -199,6 +213,7 @@ def main():
             "duration": round(dur, 2),
             "bins": n_bins,
             "wave": wave,
+            "waveHi": wave_hi,
             "wave2": wave2,
             "vis": vis_bins,
         },
