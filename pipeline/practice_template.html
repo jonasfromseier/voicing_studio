@@ -6,111 +6,104 @@
   <title>Practice Studio — Peerie Willie Johnson</title>
   <style>
     :root {
-      --bg: #0b0e14;
-      --surf: #121722;
-      --surf2: #182030;
-      --bdr: #243045;
-      --fg: #eef2f8;
-      --muted: #8b9bb4;
-      --pri: #3b82f6;
-      --pri-fg: #ffffff;
+      --bg: #0f1116;
+      --bg2: #151821;
+      --bg3: #1b1f2b;
+      --line: #232836;
+      --fg: #edf1f7;
+      --muted: #7d879b;
+      --accent: #3b82f6;
       --boom: #f59e0b;
       --chik: #2dd4bf;
       --loop: #a855f7;
-      --ok: #22c55e;
-      --radius: 14px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
       padding: 0;
+      height: 100%;
       background: var(--bg);
       color: var(--fg);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-      font-size: 14px;
-      line-height: 1.35;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.3;
       overflow-x: hidden;
     }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden { display: none !important; }
 
-    .app {
-      max-width: 980px;
+    .shell {
+      max-width: 960px;
       margin: 0 auto;
-      padding: 10px 10px 136px;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      padding-bottom: 108px;
     }
 
-    /* Header */
+    /* Ultra-clean Soundslice Top Bar */
     .topbar {
+      height: 40px;
+      padding: 0 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--line);
     }
     .brand {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+      color: var(--fg);
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-weight: 800;
-      font-size: 15px;
-      letter-spacing: -0.01em;
-    }
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--chik);
-      box-shadow: 0 0 10px rgba(45, 212, 191, 0.7);
-    }
-    .rec-pills {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .rec-pills::-webkit-scrollbar { display: none; }
-    .rec-pill {
-      border: 1px solid var(--bdr);
-      background: var(--surf);
-      color: var(--muted);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
+      gap: 7px;
       white-space: nowrap;
     }
-    .rec-pill.active {
-      background: var(--pri);
-      border-color: var(--pri);
-      color: var(--pri-fg);
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--chik);
     }
-
-    /* Surface card */
-    .surface {
-      background: var(--surf);
-      border: 1px solid var(--bdr);
-      border-radius: var(--radius);
-      overflow: hidden;
+    .rec-select {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 6px;
+      max-width: 240px;
+      outline: none;
+      cursor: pointer;
     }
+    .rec-select:hover, .rec-select:focus {
+      color: var(--fg);
+      border-color: var(--line);
+      background: var(--bg3);
+    }
+    .rec-select option { background: var(--bg2); color: var(--fg); }
 
-    /* Video Stage */
+    /* Unobstructed Video Stage (zero buttons piled on the video!) */
     .stage-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: #05070b;
+      background: #050608;
       overflow: hidden;
+      cursor: pointer;
       user-select: none;
     }
     .stage-wrap.audio-only {
-      aspect-ratio: 16 / 5;
+      aspect-ratio: 16 / 4;
       display: flex;
       align-items: center;
       justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
     }
     #videoPlayer {
       position: absolute;
@@ -118,7 +111,7 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
-      background: #05070b;
+      background: #050608;
     }
     #stageCanvas {
       position: absolute;
@@ -132,502 +125,437 @@
       position: absolute;
       right: 10px;
       bottom: 10px;
-      width: 40%;
-      max-width: 260px;
+      width: 38%;
+      max-width: 250px;
       aspect-ratio: 16 / 9;
-      border-radius: 10px;
-      border: 1.5px solid rgba(45, 212, 191, 0.7);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
       background: #000;
       z-index: 6;
       pointer-events: none;
     }
-    .hidden { display: none !important; }
 
-    .stage-hud-top {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      right: 8px;
-      z-index: 8;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 6px;
-      pointer-events: none;
-    }
-    .hud-badge {
-      background: rgba(8, 12, 18, 0.78);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      padding: 4px 9px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      pointer-events: auto;
-    }
-    .hud-badge .beat-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--boom);
-    }
-    .hud-badge .beat-dot.chik { background: var(--chik); }
-
-    .hud-controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 5px;
-      pointer-events: auto;
-    }
-    .hud-btn {
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(8, 12, 18, 0.76);
-      backdrop-filter: blur(8px);
-      color: #cbd5e1;
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .hud-btn.on {
-      background: rgba(59, 130, 246, 0.92);
-      border-color: rgba(147, 197, 253, 0.75);
-      color: #fff;
-    }
-
-    /* Bar Strip Card */
-    .bar-strip-head {
+    /* Slim View Toolbar directly beneath video */
+    .subbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--bdr);
-      background: var(--surf2);
+      padding: 6px 12px;
+      background: var(--bg2);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
     }
-    .sec-title {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .legend-inline {
+    .seg-flat {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 2px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 2px;
+    }
+    .seg-flat button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
       font-size: 11px;
       font-weight: 600;
-      text-transform: none;
-      letter-spacing: 0;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
     }
-    .leg-item { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
-    .leg-dot { width: 7px; height: 7px; border-radius: 999px; }
+    .seg-flat button.on {
+      background: var(--bg3);
+      color: var(--fg);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+    .tbtn {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tbtn:hover { color: var(--fg); border-color: #323a4d; }
+    .tbtn.on {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(59, 130, 246, 0.55);
+      color: #93c5fd;
+    }
+    .tbtn.loop-on {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: rgba(192, 132, 252, 0.65);
+      color: #e9d5ff;
+    }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .sdot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--boom);
+    }
+    .sdot.chik { background: var(--chik); }
 
+    /* Soundslice-Style Continuous Bar Ruler */
+    .ruler-wrap {
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
     .bar-scroller {
       position: relative;
       overflow-x: auto;
       overflow-y: hidden;
-      padding: 8px 10px;
-      background: color-mix(in srgb, var(--bg) 55%, var(--surf));
-      scrollbar-width: thin;
-      scrollbar-color: var(--bdr) transparent;
+      scrollbar-width: none;
     }
+    .bar-scroller::-webkit-scrollbar { display: none; }
     .bar-track {
       display: flex;
-      gap: 6px;
       width: max-content;
     }
-    .bar-card {
-      width: 146px;
+    .m-col {
+      width: 152px;
       flex: 0 0 auto;
-      border-radius: 10px;
-      border: 1.5px solid var(--bdr);
-      background: var(--surf);
-      padding: 6px 7px 7px;
+      border-right: 1px solid var(--line);
+      padding: 7px 6px 8px;
       cursor: pointer;
-      transition: border-color 0.12s, background 0.12s;
+      position: relative;
+      transition: background 0.1s;
     }
-    .bar-card.active {
-      border-color: var(--pri);
-      background: color-mix(in srgb, var(--pri) 14%, var(--surf));
+    .m-col.active {
+      background: rgba(59, 130, 246, 0.08);
     }
-    .bar-card.in-loop {
-      box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.85);
-      border-color: var(--loop);
+    .m-col.in-loop {
+      background: rgba(168, 85, 247, 0.10);
+      box-shadow: inset 0 2px 0 var(--loop);
     }
-    .bar-card.active.in-loop {
-      border-color: #c084fc;
-      background: color-mix(in srgb, var(--loop) 16%, var(--surf));
+    .m-col.active.in-loop {
+      background: rgba(168, 85, 247, 0.16);
     }
-    .bar-top {
+    .m-head {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
       gap: 4px;
       margin-bottom: 6px;
+      padding: 0 2px;
     }
-    .bar-num {
+    .m-num {
       font-size: 11px;
-      font-weight: 800;
-      color: var(--fg);
-    }
-    .bar-note-tag {
-      font-size: 10px;
       font-weight: 700;
+      color: var(--muted);
+    }
+    .m-col.active .m-num { color: var(--fg); }
+    .m-note {
+      font-size: 10px;
+      font-weight: 600;
       color: var(--chik);
-      max-width: 84px;
+      max-width: 96px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .bar-beats {
+    .m-beats {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
-      gap: 2px;
+      gap: 1px;
     }
-    .beat-cell {
+    .b-cell {
       border: none;
-      border-radius: 5px;
-      padding: 5px 0 4px;
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--muted);
-      font-size: 9px;
-      font-weight: 700;
+      background: transparent;
+      padding: 4px 0 3px;
+      border-radius: 4px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
     }
-    .beat-cell .b-pip {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
+    .b-cell:hover { background: rgba(255, 255, 255, 0.05); }
+    .b-tick {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
       background: var(--boom);
-      opacity: 0.55;
+      opacity: 0.45;
     }
-    .beat-cell.chik .b-pip { background: var(--chik); }
-    .beat-cell.active {
-      background: rgba(59, 130, 246, 0.34);
+    .b-cell.chik .b-tick { background: var(--chik); }
+    .b-cell.active {
+      background: rgba(59, 130, 246, 0.28);
       color: #fff;
     }
-    .beat-cell.active .b-pip {
+    .b-cell.active .b-tick {
       opacity: 1;
-      transform: scale(1.25);
-      box-shadow: 0 0 8px currentColor;
+      transform: scale(1.4);
     }
 
-    /* Zoomed Rhythm Wave inside Bar Card */
-    .wave-wrap {
-      padding: 6px 10px 8px;
-      border-top: 1px solid var(--bdr);
-      background: rgba(6, 9, 14, 0.72);
+    /* Unified 2-Band Groove Waveform */
+    .wave-strip {
+      position: relative;
+      padding: 6px 12px 8px;
+      background: #0b0d12;
+      border-bottom: 1px solid var(--line);
     }
-    .wave-meta {
+    .wave-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11px;
+      font-size: 10px;
       color: var(--muted);
       margin-bottom: 4px;
     }
     #rhythmWaveCanvas {
       width: 100%;
-      height: 54px;
+      height: 52px;
       display: block;
-      border-radius: 8px;
-      background: rgba(15, 23, 38, 0.75);
       cursor: pointer;
     }
 
-    /* Practice Controls Panel */
-    .practice-panel {
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .ctrl-row {
+    /* Compact Loop + Micro-Step + Inline Note Row */
+    .tools-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--line);
       flex-wrap: wrap;
     }
-    .btn-grp {
+    .row-grp {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      flex-wrap: wrap;
     }
-    .pbtn {
-      border: 1px solid var(--bdr);
-      background: var(--surf2);
-      color: var(--fg);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .pbtn:active { transform: scale(0.97); }
-    .pbtn.on {
-      background: var(--loop);
-      border-color: #c084fc;
-      color: #fff;
-    }
-    .pbtn.pri.on {
-      background: var(--pri);
-      border-color: #93c5fd;
-      color: #fff;
-    }
-    .pbtn.sm {
-      padding: 5px 8px;
-      font-size: 11px;
-    }
-
-    .note-row {
+    .note-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
     }
-    .note-lbl {
+    .note-bar label {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--muted);
       white-space: nowrap;
     }
-    .note-inp {
+    .note-bar input {
       flex: 1;
       min-width: 0;
-      background: var(--bg);
-      border: 1px solid var(--bdr);
-      border-radius: 8px;
-      padding: 6px 9px;
+      background: transparent;
+      border: none;
       color: var(--fg);
       font-size: 12px;
-      font-weight: 600;
       outline: none;
     }
-    .note-inp:focus { border-color: var(--pri); }
+    .note-bar input::placeholder { color: #4e5668; }
 
-    /* Fixed Bottom Transport Dock */
+    /* Iconic Soundslice Bottom Transport Bar */
     .dock {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
       z-index: 40;
-      background: rgba(11, 14, 20, 0.94);
-      backdrop-filter: blur(14px);
-      border-top: 1px solid var(--bdr);
-      padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(15, 17, 22, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom);
     }
     .dock-inner {
-      max-width: 980px;
+      max-width: 960px;
       margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
     }
     #scrubCanvas {
       width: 100%;
-      height: 24px;
+      height: 18px;
       display: block;
-      border-radius: 6px;
-      background: #0d131f;
       cursor: pointer;
+      background: #0b0d12;
+      border-bottom: 1px solid var(--line);
     }
-    .dock-row {
+    .transport {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      padding: 8px 12px;
       flex-wrap: wrap;
     }
     .play-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 999px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
       border: none;
-      background: var(--pri);
-      color: #fff;
-      font-size: 15px;
+      background: var(--fg);
+      color: var(--bg);
+      font-size: 13px;
       font-weight: 900;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
     }
-    .timecode {
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .seg {
-      display: inline-flex;
-      background: var(--surf);
-      border: 1px solid var(--bdr);
-      border-radius: 999px;
-      padding: 2px;
-      gap: 2px;
-    }
-    .seg button {
-      border: none;
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid transparent;
       background: transparent;
       color: var(--muted);
-      border-radius: 999px;
-      padding: 4px 9px;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    .seg button.active {
-      background: #f8fafc;
-      color: #0b0e14;
+    .icon-btn:hover { color: var(--fg); background: var(--bg3); }
+    .timecode {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 2px;
     }
 
     .toast {
       position: fixed;
-      top: 14px;
+      bottom: 108px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 60;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid var(--bdr);
-      color: #f8fafc;
-      padding: 6px 12px;
+      background: rgba(21, 24, 33, 0.94);
+      border: 1px solid var(--line);
+      color: var(--fg);
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 600;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.18s;
+      transition: opacity 0.16s;
     }
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="shell">
+    <!-- 1. Slim Soundslice Header -->
     <header class="topbar">
       <div class="brand">
         <span class="brand-dot"></span>
         <span>Practice Studio</span>
       </div>
-      <div id="recPills" class="rec-pills"></div>
+      <select id="recSelect" class="rec-select" aria-label="Select recording"></select>
     </header>
 
-    <!-- 1. Hero Video Stage with Tracked Follow Hand, Macro Zoom, Live Sub-Fret Overlay & Hand PiP -->
-    <section class="surface">
-      <div id="videoStage" class="stage-wrap">
-        <video id="videoPlayer" playsinline webkit-playsinline muted preload="auto"></video>
-        <canvas id="stageCanvas"></canvas>
-        <canvas id="pipCanvas" class="hidden"></canvas>
+    <!-- 2. Unobstructed Video Stage (Follow Hand / Macro / Full + Live Sub-Frets) -->
+    <div id="videoStage" class="stage-wrap">
+      <video id="videoPlayer" playsinline webkit-playsinline muted preload="auto"></video>
+      <canvas id="stageCanvas"></canvas>
+      <canvas id="pipCanvas" class="hidden"></canvas>
+    </div>
 
-        <div class="stage-hud-top">
-          <div class="hud-badge">
-            <span id="hudBeatDot" class="beat-dot"></span>
-            <span id="hudBarLabel" class="mono">Bar 1 · 1</span>
-            <span id="hudLoopTag" class="hidden" style="color:#d8b4fe;margin-left:2px;"></span>
-          </div>
-          <div class="hud-controls">
-            <button id="btnViewFollow" type="button" class="hud-btn on">Follow Hand</button>
-            <button id="btnViewMacro" type="button" class="hud-btn">Macro</button>
-            <button id="btnViewFull" type="button" class="hud-btn">Full</button>
-            <button id="btnFrets" type="button" class="hud-btn on">Frets</button>
-            <button id="btnPip" type="button" class="hud-btn hidden">Hand PiP</button>
-          </div>
+    <!-- 3. Clean View Toolbar underneath video -->
+    <div class="subbar">
+      <div class="row-grp">
+        <div class="seg-flat">
+          <button id="btnViewFollow" type="button" class="on">Follow</button>
+          <button id="btnViewMacro" type="button">Macro</button>
+          <button id="btnViewFull" type="button">Full</button>
         </div>
+        <button id="btnFrets" type="button" class="tbtn on">Frets</button>
+        <button id="btnPip" type="button" class="tbtn hidden">PiP</button>
       </div>
-    </section>
+      <div class="status-pill mono">
+        <span id="hudBeatDot" class="sdot"></span>
+        <span id="hudBarLabel">m.1 · 1</span>
+      </div>
+    </div>
 
-    <!-- 2. Single-Line Scrolling Bar & Beat Strip + 2-Band Boom/Chik Soundwave -->
-    <section class="surface">
-      <div class="bar-strip-head">
-        <div class="sec-title">
-          <span>Bars &amp; Groove</span>
-          <span class="legend-inline">
-            <span class="leg-item"><span class="leg-dot" style="background:var(--boom);"></span>Boom</span>
-            <span class="leg-item"><span class="leg-dot" style="background:var(--chik);"></span>Chik</span>
-          </span>
-        </div>
-        <span id="tempoBadge" class="mono" style="font-size:11px;color:var(--muted);">13 bars</span>
-      </div>
+    <!-- 4. Continuous Soundslice Bar & Beat Ruler -->
+    <div class="ruler-wrap">
       <div id="barScroller" class="bar-scroller">
         <div id="barTrack" class="bar-track"></div>
       </div>
-      <div class="wave-wrap">
-        <div class="wave-meta">
-          <span id="waveTitle" class="mono">Bar 1 · Boom / Chik Wave</span>
-          <span style="font-size:10px;">Tap wave to jump</span>
-        </div>
-        <canvas id="rhythmWaveCanvas"></canvas>
-      </div>
-    </section>
+    </div>
 
-    <!-- 3. Practice Looper, Step Controls & Personal Bar Notes -->
-    <section class="surface">
-      <div class="practice-panel">
-        <div class="ctrl-row">
-          <div class="btn-grp">
-            <button id="btnLoop" type="button" class="pbtn">↻ Loop Bar</button>
-            <button id="btnLoop1" type="button" class="pbtn sm pri on" data-bars="1">1 Bar</button>
-            <button id="btnLoop2" type="button" class="pbtn sm pri" data-bars="2">2 Bars</button>
-            <button id="btnLoop4" type="button" class="pbtn sm pri" data-bars="4">4 Bars</button>
-            <button id="btnSetA" type="button" class="pbtn sm">Set A</button>
-            <button id="btnSetB" type="button" class="pbtn sm">Set B</button>
-          </div>
-          <div class="btn-grp">
-            <button id="btnPrevBar" type="button" class="pbtn sm">← Bar</button>
-            <button id="btnNextBar" type="button" class="pbtn sm">Bar →</button>
-            <button id="btnStepBack" type="button" class="pbtn sm mono" title="Step back 1 frame (-40ms)">-1f</button>
-            <button id="btnStepFwd" type="button" class="pbtn sm mono" title="Step forward 1 frame (+40ms)">+1f</button>
-          </div>
-        </div>
-        <div class="note-row">
-          <label for="barNoteInput" id="barNoteLbl" class="note-lbl mono">Bar 1 note:</label>
-          <input id="barNoteInput" class="note-inp" type="text" placeholder="Optional personal note (e.g. A thumb-over f5)..." />
-        </div>
+    <!-- 5. Unified 2-Band Boom/Chik Waveform -->
+    <div class="wave-strip">
+      <div class="wave-top mono">
+        <span id="waveTitle">Bar 1 · Boom / Chik</span>
+        <span><span style="color:var(--chik);">▲ Chik</span> · <span style="color:var(--boom);">▼ Bass</span></span>
       </div>
-    </section>
+      <canvas id="rhythmWaveCanvas"></canvas>
+    </div>
+
+    <!-- 6. Clean Looper & Frame-Step Toolbar -->
+    <div class="tools-row">
+      <div class="row-grp">
+        <button id="btnLoop" type="button" class="tbtn">↻ Loop</button>
+        <div class="seg-flat">
+          <button id="btnLoop1" type="button" class="on" data-bars="1">1b</button>
+          <button id="btnLoop2" type="button" data-bars="2">2b</button>
+          <button id="btnLoop4" type="button" data-bars="4">4b</button>
+        </div>
+        <button id="btnSetA" type="button" class="tbtn">A</button>
+        <button id="btnSetB" type="button" class="tbtn">B</button>
+      </div>
+      <div class="row-grp">
+        <button id="btnPrevBar" type="button" class="tbtn">‹ Bar</button>
+        <button id="btnNextBar" type="button" class="tbtn">Bar ›</button>
+        <button id="btnStepBack" type="button" class="tbtn mono" title="Step back 1 frame">-1f</button>
+        <button id="btnStepFwd" type="button" class="tbtn mono" title="Step forward 1 frame">+1f</button>
+      </div>
+    </div>
+
+    <!-- 7. Quiet Inline Bar Note -->
+    <div class="note-bar">
+      <label for="barNoteInput" id="barNoteLbl" class="mono">m.1 note</label>
+      <input id="barNoteInput" type="text" placeholder="Add your own note for this bar…" />
+    </div>
   </div>
 
-  <!-- Fixed Bottom Transport Dock -->
+  <!-- 8. Soundslice Bottom Transport Dock -->
   <div class="dock">
     <div class="dock-inner">
       <canvas id="scrubCanvas"></canvas>
-      <div class="dock-row">
-        <div class="btn-grp">
+      <div class="transport">
+        <div class="row-grp">
           <button id="btnPlay" type="button" class="play-btn" aria-label="Play or Pause">▶</button>
-          <button id="btnPrevBeat" type="button" class="pbtn sm" title="Previous beat">←</button>
-          <button id="btnNextBeat" type="button" class="pbtn sm" title="Next beat">→</button>
+          <button id="btnPrevBeat" type="button" class="icon-btn" title="Previous beat">‹</button>
+          <button id="btnNextBeat" type="button" class="icon-btn" title="Next beat">›</button>
           <span id="timecode" class="timecode mono">00:00.0 / 00:30.0</span>
         </div>
-        <div class="btn-grp">
-          <div id="stemSeg" class="seg">
+        <div class="row-grp">
+          <div id="stemSeg" class="seg-flat">
             <button type="button" data-stem="mix">Mix</button>
-            <button type="button" data-stem="guitar" class="active">Guitar</button>
+            <button type="button" data-stem="guitar" class="on">Guitar</button>
             <button type="button" data-stem="violin">Violin</button>
           </div>
-          <div id="speedSeg" class="seg">
-            <button type="button" data-spd="0.25">0.25×</button>
-            <button type="button" data-spd="0.5" class="active">0.5×</button>
-            <button type="button" data-spd="0.75">0.75×</button>
+          <div id="speedSeg" class="seg-flat">
+            <button type="button" data-spd="0.25">.25×</button>
+            <button type="button" data-spd="0.5" class="on">.5×</button>
+            <button type="button" data-spd="0.75">.75×</button>
             <button type="button" data-spd="1">1×</button>
           </div>
         </div>
@@ -647,7 +575,7 @@
       const RECORDINGS = window.__PRACTICE_RECORDINGS__ || [];
 
       let recIdx = 0;
-      let viewMode = "follow"; // "follow" | "macro" | "full"
+      let viewMode = "follow";
       let fretsOn = true;
       let pipOn = true;
       let activeStem = "guitar";
@@ -655,13 +583,11 @@
       let isPlaying = false;
       let curTime = 0;
 
-      // Measures & beats
-      let measures = []; // [{ num, start, end, beats: [{ idx, sub, role, t, end }] }]
+      let measures = [];
       let flatBeats = [];
       let activeMeasureIdx = 0;
       let activeBeatIdx = 0;
 
-      // Loop state
       let loopOn = false;
       let loopStartM = 0;
       let loopEndM = 0;
@@ -674,11 +600,10 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 1600);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1400);
       }
 
       function currentRec() { return RECORDINGS[recIdx] || null; }
-
       function fmtTime(sec) {
         const s = Math.max(0, Number(sec) || 0);
         const m = Math.floor(s / 60);
@@ -686,7 +611,6 @@
         return `${String(m).padStart(2, "0")}:${r < 10 ? "0" : ""}${r.toFixed(1)}`;
       }
 
-      // Personal bar notes persisted in localStorage
       function noteKey(recId) { return `practice_notes_v1_${recId}`; }
       function loadNotes(recId) {
         try { return JSON.parse(localStorage.getItem(noteKey(recId)) || "{}"); } catch { return {}; }
@@ -698,7 +622,6 @@
         try { localStorage.setItem(noteKey(recId), JSON.stringify(notes)); } catch {}
       }
 
-      // --- Homography & Fret Overlay Math (tapered neck model) ---
       function solveLinear8(A, b) {
         const n = b.length;
         for (let i = 0; i < n; i++) {
@@ -768,19 +691,14 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        // Clean outer fretboard rails (no horizontal green string grid)
-        ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+        ctx.strokeStyle = "rgba(94, 234, 212, 0.42)";
         ctx.lineWidth = 1;
         for (const vRail of [0, 1]) {
           const ra = mapPt(applyH(h, pl(uOf(0), vRail)));
           const rb = mapPt(applyH(h, pl(uOf(15), vRail)));
-          ctx.beginPath();
-          ctx.moveTo(ra[0], ra[1]);
-          ctx.lineTo(rb[0], rb[1]);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ra[0], ra[1]); ctx.lineTo(rb[0], rb[1]); ctx.stroke();
         }
 
-        // Thin fret lines 0..15 + subtle top numbers 0, 3, 5, 7, 9, 12
         for (let f = 0; f <= 15; f++) {
           const u = uOf(f);
           const fa = mapPt(applyH(h, pl(u, -0.02)));
@@ -789,10 +707,7 @@
           const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 14;
           ctx.strokeStyle = isNut ? "rgba(248, 113, 113, 0.92)" : (isDot ? "rgba(250, 204, 21, 0.88)" : "rgba(255, 255, 255, 0.48)");
           ctx.lineWidth = (isNut || f === 12) ? 1.8 : (isDot ? 1.2 : 0.9);
-          ctx.beginPath();
-          ctx.moveTo(fa[0], fa[1]);
-          ctx.lineTo(fb[0], fb[1]);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
 
           if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12) {
             const pt = mapPt(applyH(h, pl(u - 0.004, -0.45)));
@@ -857,10 +772,7 @@
         if (!w || !h) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const tw = Math.round(w * dpr), th = Math.round(h * dpr);
-        if (canvas.width !== tw || canvas.height !== th) {
-          canvas.width = tw;
-          canvas.height = th;
-        }
+        if (canvas.width !== tw || canvas.height !== th) { canvas.width = tw; canvas.height = th; }
         const ctx = canvas.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
@@ -868,22 +780,17 @@
 
         const vw = video.videoWidth || bt?.w || 480;
         const vh = video.videoHeight || bt?.h || 368;
-        const bw = bt?.w || vw;
-        const bh = bt?.h || vh;
+        const bw = bt?.w || vw, bh = bt?.h || vh;
         const vt = Number.isFinite(video.currentTime) ? video.currentTime : tHint;
 
         if (isCropped) {
           let [x0, y0, x1, y1] = interpBoxList(vt, bt.crop, bt.fps || 25);
           if (viewMode === "macro") {
-            // Tighter 1.45x zoom around the tracked hand center
-            const cx = 0.5 * (x0 + x1);
-            const cy = 0.5 * (y0 + y1);
-            const nw = Math.max(0.24, (x1 - x0) / 1.45);
-            const nh = Math.max(0.20, (y1 - y0) / 1.45);
+            const cx = 0.5 * (x0 + x1), cy = 0.5 * (y0 + y1);
+            const nw = Math.max(0.24, (x1 - x0) / 1.45), nh = Math.max(0.20, (y1 - y0) / 1.45);
             x0 = Math.max(0, Math.min(1 - nw, cx - 0.5 * nw));
             y0 = Math.max(0, Math.min(1 - nh, cy - 0.5 * nh));
-            x1 = x0 + nw;
-            y1 = y0 + nh;
+            x1 = x0 + nw; y1 = y0 + nh;
           }
           const sx = Math.max(0, Math.min(vw - 2, x0 * vw));
           const sy = Math.max(0, Math.min(vh - 2, y0 * vh));
@@ -902,15 +809,10 @@
           return;
         }
 
-        // Full frame + live fret overlay
         const sc = Math.min(w / vw, h / vh);
-        const ox = (w - vw * sc) * 0.5;
-        const oy = (h - vh * sc) * 0.5;
-        const sxR = (vw / bw) * sc;
-        const syR = (vh / bh) * sc;
-        if (hasFrets) {
-          drawBoardFretsOnCtx(ctx, bt, vt, ([nx, ny]) => [ox + nx * sxR, oy + ny * syR], 11);
-        }
+        const ox = (w - vw * sc) * 0.5, oy = (h - vh * sc) * 0.5;
+        const sxR = (vw / bw) * sc, syR = (vh / bh) * sc;
+        if (hasFrets) drawBoardFretsOnCtx(ctx, bt, vt, ([nx, ny]) => [ox + nx * sxR, oy + ny * syR], 11);
       }
 
       function drawPip(tHint = curTime) {
@@ -945,9 +847,7 @@
         }
       }
 
-      // --- 2-Band Zoomed Rhythm Wave ---
-      let waveViewStart = 0;
-      let waveViewEnd = 2.5;
+      let waveViewStart = 0, waveViewEnd = 2.5;
       function drawRhythmWave() {
         const rec = currentRec();
         const canvas = $("rhythmWaveCanvas");
@@ -959,23 +859,19 @@
           waveViewStart = Math.max(0, measures[loopStartM].start - 0.10);
           waveViewEnd = Math.min(dur, measures[loopEndM].end + 0.10);
           $("waveTitle").textContent = loopStartM === loopEndM
-            ? `Loop Bar ${measures[loopStartM].num} · Boom / Chik Wave`
-            : `Loop Bars ${measures[loopStartM].num}–${measures[loopEndM].num} · Boom / Chik Wave`;
+            ? `Loop m.${measures[loopStartM].num}`
+            : `Loop m.${measures[loopStartM].num}–${measures[loopEndM].num}`;
         } else if (m) {
           waveViewStart = Math.max(0, m.start - 0.12);
           waveViewEnd = Math.min(dur, m.end + 0.12);
-          $("waveTitle").textContent = `Bar ${m.num} (${fmtTime(m.start)}–${fmtTime(m.end)}) · Boom / Chik Wave`;
-        } else {
-          waveViewStart = 0;
-          waveViewEnd = Math.min(dur, 4.0);
+          $("waveTitle").textContent = `Bar ${m.num} · ${fmtTime(m.start)}–${fmtTime(m.end)}`;
         }
 
         const w = canvas.clientWidth, h = canvas.clientHeight;
         if (!w || !h) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+          canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
         }
         const ctx = canvas.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -983,11 +879,10 @@
 
         const span = Math.max(0.2, waveViewEnd - waveViewStart);
         const midY = h * 0.52;
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
 
-        // Draw Boom (amber, downward) and Chik (teal, upward) 50Hz envelopes
         if (w2 && w2.bass && w2.chik) {
           const fps = w2.fps || 50;
           const i0 = Math.max(0, Math.floor(waveViewStart * fps));
@@ -995,39 +890,36 @@
           const stepX = w / Math.max(1, i1 - i0);
           for (let i = i0; i <= i1; i++) {
             const x = ((i / fps - waveViewStart) / span) * w;
-            const cAmp = (w2.chik[i] / 99) * (midY - 4);
+            const cAmp = (w2.chik[i] / 99) * (midY - 5);
             const bAmp = (w2.bass[i] / 99) * (h - midY - 4);
-            ctx.fillStyle = "rgba(45, 212, 191, 0.85)";
-            ctx.fillRect(x, midY - cAmp, Math.max(1.5, stepX * 0.8), cAmp);
-            ctx.fillStyle = "rgba(245, 158, 11, 0.85)";
-            ctx.fillRect(x, midY + 1, Math.max(1.5, stepX * 0.8), bAmp);
+            ctx.fillStyle = "rgba(45, 212, 191, 0.80)";
+            ctx.fillRect(x, midY - cAmp, Math.max(1.5, stepX * 0.78), cAmp);
+            ctx.fillStyle = "rgba(245, 158, 11, 0.80)";
+            ctx.fillRect(x, midY + 1, Math.max(1.5, stepX * 0.78), bAmp);
           }
         }
 
-        // Draw beat markers inside visible range
-        ctx.font = "700 9px ui-monospace, monospace";
+        ctx.font = "600 9px ui-monospace, monospace";
         ctx.textAlign = "center";
         for (const b of flatBeats) {
           if (b.t < waveViewStart || b.t > waveViewEnd) continue;
           const x = ((b.t - waveViewStart) / span) * w;
           const isDownbeat = b.sub === "1";
-          ctx.strokeStyle = isDownbeat ? "rgba(255,255,255,0.55)" : (b.role === "chik" ? "rgba(45,212,191,0.32)" : "rgba(245,158,11,0.32)");
-          ctx.lineWidth = isDownbeat ? 1.4 : 1;
+          ctx.strokeStyle = isDownbeat ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.12)";
+          ctx.lineWidth = isDownbeat ? 1.2 : 1;
           ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-          ctx.fillStyle = b.role === "chik" ? "#99f6e4" : "#fde68a";
-          ctx.fillText(b.sub, x, 10);
+          ctx.fillStyle = b.role === "chik" ? "rgba(153,246,228,0.85)" : "rgba(253,230,138,0.85)";
+          ctx.fillText(b.sub, x, 9);
         }
 
-        // Live playhead
         if (curTime >= waveViewStart && curTime <= waveViewEnd) {
           const px = ((curTime - waveViewStart) / span) * w;
           ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 1.8;
           ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
         }
       }
 
-      // --- Full-Clip Scrub Bar ---
       function drawScrubBar() {
         const rec = currentRec();
         const canvas = $("scrubCanvas");
@@ -1036,8 +928,7 @@
         if (!w || !h) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+          canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
         }
         const ctx = canvas.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1051,71 +942,56 @@
         const bw = w / n;
         for (let i = 0; i < n; i++) {
           const amp = Math.max(0.12, wave[i]) * (h - 4);
-          ctx.fillStyle = (vis[i] || 0) > 0 ? "rgba(34, 197, 94, 0.55)" : "rgba(100, 116, 139, 0.45)";
+          ctx.fillStyle = (vis[i] || 0) > 0 ? "rgba(45, 212, 191, 0.35)" : "rgba(100, 116, 139, 0.25)";
           ctx.fillRect(i * bw, (h - amp) * 0.5, Math.max(1, bw - 0.6), amp);
         }
 
-        // Bar ticks
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
-        ctx.lineWidth = 1;
-        for (const m of measures) {
-          const x = (m.start / dur) * w;
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-        }
-
-        // Loop span highlight
         if (loopOn && measures[loopStartM] && measures[loopEndM]) {
           const lx0 = (measures[loopStartM].start / dur) * w;
           const lx1 = (measures[loopEndM].end / dur) * w;
           ctx.fillStyle = "rgba(168, 85, 247, 0.30)";
           ctx.fillRect(lx0, 0, Math.max(2, lx1 - lx0), h);
-          ctx.strokeStyle = "#c084fc";
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(lx0, 0.5, Math.max(2, lx1 - lx0), h - 1);
+          ctx.fillStyle = "#c084fc";
+          ctx.fillRect(lx0, 0, 2, h);
+          ctx.fillRect(lx1 - 2, 0, 2, h);
         }
 
-        // Playhead
         const px = Math.max(0, Math.min(w, (curTime / dur) * w));
         ctx.fillStyle = "#60a5fa";
-        ctx.fillRect(px - 1.5, 0, 3, h);
+        ctx.fillRect(px - 1, 0, 2, h);
       }
 
-      // --- Render Single-Line Scrolling Bar Strip ---
       function renderBarStrip() {
         const rec = currentRec();
         const track = $("barTrack");
         if (!track || !rec) return;
         const notes = loadNotes(rec.id);
         track.innerHTML = "";
-        $("tempoBadge").textContent = `${measures.length} bars · ${rec.bpm ? rec.bpm + " BPM" : "4/4"}`;
 
         measures.forEach((m, mi) => {
-          const card = document.createElement("div");
-          card.className = "bar-card";
-          card.dataset.mi = mi;
+          const col = document.createElement("div");
+          col.className = "m-col";
+          col.dataset.mi = mi;
           const noteTxt = notes[m.num] || "";
-          card.innerHTML = `
-            <div class="bar-top">
-              <span class="bar-num mono">Bar ${m.num}</span>
-              <span class="bar-note-tag" data-note-m="${m.num}">${noteTxt}</span>
+          col.innerHTML = `
+            <div class="m-head">
+              <span class="m-num mono">${m.num}</span>
+              <span class="m-note" data-note-m="${m.num}">${noteTxt}</span>
             </div>
-            <div class="bar-beats"></div>
+            <div class="m-beats"></div>
           `;
-          const beatsEl = card.querySelector(".bar-beats");
+          const beatsEl = col.querySelector(".m-beats");
           m.beats.forEach(b => {
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = `beat-cell ${b.role === "chik" ? "chik" : "boom"}`;
+            btn.className = `b-cell ${b.role === "chik" ? "chik" : "boom"}`;
             btn.dataset.bi = b.idx;
-            btn.innerHTML = `<span class="b-pip"></span><span class="mono">${b.sub}</span>`;
-            btn.addEventListener("click", e => {
-              e.stopPropagation();
-              jumpToBeat(b.idx);
-            });
+            btn.innerHTML = `<span class="b-tick"></span><span class="mono">${b.sub}</span>`;
+            btn.addEventListener("click", e => { e.stopPropagation(); jumpToBeat(b.idx); });
             beatsEl.appendChild(btn);
           });
-          card.addEventListener("click", () => jumpToMeasure(mi));
-          track.appendChild(card);
+          col.addEventListener("click", () => jumpToMeasure(mi));
+          track.appendChild(col);
         });
         updateActiveHighlight(true);
       }
@@ -1125,54 +1001,44 @@
         const m = measures[activeMeasureIdx];
         const b = flatBeats[activeBeatIdx];
 
-        // HUD badge
         if (m && b) {
-          $("hudBarLabel").textContent = `Bar ${m.num} · ${b.sub} (${b.role.toUpperCase()})`;
+          const loopStr = loopOn && measures[loopStartM] && measures[loopEndM]
+            ? (loopStartM === loopEndM ? ` · ↻ m.${measures[loopStartM].num}` : ` · ↻ m.${measures[loopStartM].num}–${measures[loopEndM].num}`)
+            : "";
+          $("hudBarLabel").textContent = `m.${m.num} · ${b.sub}${loopStr}`;
           $("hudBeatDot").classList.toggle("chik", b.role === "chik");
         }
-        const loopTag = $("hudLoopTag");
-        if (loopOn && measures[loopStartM] && measures[loopEndM]) {
-          loopTag.textContent = loopStartM === loopEndM
-            ? `↻ m.${measures[loopStartM].num}`
-            : `↻ m.${measures[loopStartM].num}–${measures[loopEndM].num}`;
-          loopTag.classList.remove("hidden");
-        } else {
-          loopTag.classList.add("hidden");
-        }
 
-        // Bar cards & beat cells
-        document.querySelectorAll(".bar-card").forEach(card => {
-          const mi = Number(card.dataset.mi);
+        document.querySelectorAll(".m-col").forEach(col => {
+          const mi = Number(col.dataset.mi);
           const isAct = mi === activeMeasureIdx;
           const inLoop = loopOn && mi >= loopStartM && mi <= loopEndM;
-          card.classList.toggle("active", isAct);
-          card.classList.toggle("in-loop", inLoop);
+          col.classList.toggle("active", isAct);
+          col.classList.toggle("in-loop", inLoop);
           if (isAct && scrollIntoView) {
             const sc = $("barScroller");
             if (sc) {
-              const target = Math.max(0, card.offsetLeft - sc.clientWidth * 0.5 + card.offsetWidth * 0.5);
+              const target = Math.max(0, col.offsetLeft - sc.clientWidth * 0.5 + col.offsetWidth * 0.5);
               sc.scrollTo({ left: target, behavior: Math.abs(sc.scrollLeft - target) > 420 ? "auto" : "smooth" });
             }
           }
         });
-        document.querySelectorAll(".beat-cell").forEach(btn => {
+        document.querySelectorAll(".b-cell").forEach(btn => {
           btn.classList.toggle("active", Number(btn.dataset.bi) === activeBeatIdx);
         });
 
-        // Personal bar note input sync
         if (rec && m) {
           const notes = loadNotes(rec.id);
-          $("barNoteLbl").textContent = `Bar ${m.num} note:`;
+          $("barNoteLbl").textContent = `m.${m.num} note`;
           if (document.activeElement !== $("barNoteInput")) {
             $("barNoteInput").value = notes[m.num] || "";
           }
         }
 
-        // Loop button states
-        $("btnLoop").classList.toggle("on", loopOn);
+        $("btnLoop").classList.toggle("loop-on", loopOn);
         $("btnLoop").textContent = loopOn
-          ? (loopStartM === loopEndM ? `↻ Loop Bar ${measures[loopStartM]?.num || 1}` : `↻ Loop m.${measures[loopStartM]?.num}–${measures[loopEndM]?.num}`)
-          : "↻ Loop Bar";
+          ? (loopStartM === loopEndM ? `↻ m.${measures[loopStartM]?.num}` : `↻ m.${measures[loopStartM]?.num}–${measures[loopEndM]?.num}`)
+          : "↻ Loop";
         document.querySelectorAll("[data-bars]").forEach(btn => {
           btn.classList.toggle("on", Number(btn.dataset.bars) === loopSpanBars);
         });
@@ -1181,7 +1047,6 @@
         drawScrubBar();
       }
 
-      // --- Media & Zero-Drift Audio/Video Sync ---
       function setStemSrc(keepTime = true) {
         const rec = currentRec();
         const audio = $("audioPlayer");
@@ -1189,10 +1054,7 @@
         const wasPlaying = isPlaying;
         const t = keepTime ? curTime : 0;
         const src = rec.audio?.[activeStem] || rec.audio?.guitar || rec.audio?.mix || "";
-        if (audio.src !== src) {
-          audio.src = src;
-          audio.load();
-        }
+        if (audio.src !== src) { audio.src = src; audio.load(); }
         audio.playbackRate = playbackRate;
         audio.preservesPitch = true;
         audio.currentTime = t;
@@ -1203,8 +1065,7 @@
         const rec = currentRec();
         const dur = rec?.timeline?.duration || 30;
         curTime = Math.max(0, Math.min(dur, t));
-        const audio = $("audioPlayer");
-        const video = $("videoPlayer");
+        const audio = $("audioPlayer"), video = $("videoPlayer");
         if (audio && audio.readyState >= 1) audio.currentTime = curTime;
         if (video && !rec?.audioOnly && video.readyState >= 1) video.currentTime = curTime;
         syncIndexFromTime(curTime, true);
@@ -1235,11 +1096,9 @@
         if (!flatBeats.length) return;
         let bi = 0;
         for (let i = 0; i < flatBeats.length; i++) {
-          if (t + 0.025 >= flatBeats[i].t) bi = i;
-          else break;
+          if (t + 0.025 >= flatBeats[i].t) bi = i; else break;
         }
-        const prevM = activeMeasureIdx;
-        const prevB = activeBeatIdx;
+        const prevM = activeMeasureIdx, prevB = activeBeatIdx;
         activeBeatIdx = bi;
         activeMeasureIdx = flatBeats[bi].mi;
         if (prevM !== activeMeasureIdx || prevB !== activeBeatIdx || forceScroll) {
@@ -1252,18 +1111,15 @@
         $("timecode").textContent = `${fmtTime(curTime)} / ${fmtTime(dur)}`;
       }
 
-      async function togglePlay() {
+      function togglePlay() {
         const rec = currentRec();
-        const audio = $("audioPlayer");
-        const video = $("videoPlayer");
+        const audio = $("audioPlayer"), video = $("videoPlayer");
         if (!rec || !audio) return;
         if (isPlaying) {
           isPlaying = false;
           audio.pause();
           if (video && !rec.audioOnly) video.pause();
           $("btnPlay").textContent = "▶";
-          drawStage(curTime);
-          drawPip(curTime);
         } else {
           isPlaying = true;
           $("btnPlay").textContent = "❚❚";
@@ -1274,44 +1130,29 @@
             video.currentTime = curTime;
             video.play().catch(() => {});
           }
-          audio.play().catch(() => {
-            isPlaying = false;
-            $("btnPlay").textContent = "▶";
-          });
+          audio.play().catch(() => { isPlaying = false; $("btnPlay").textContent = "▶"; });
         }
       }
 
       function tick() {
         const rec = currentRec();
-        const audio = $("audioPlayer");
-        const video = $("videoPlayer");
+        const audio = $("audioPlayer"), video = $("videoPlayer");
         if (rec && isPlaying && audio && !audio.paused) {
           curTime = audio.currentTime;
-
-          // Bar / A-B loop wrap
           if (loopOn && measures[loopStartM] && measures[loopEndM]) {
-            const lStart = measures[loopStartM].start;
-            const lEnd = measures[loopEndM].end;
+            const lStart = measures[loopStartM].start, lEnd = measures[loopEndM].end;
             if (curTime >= lEnd - 0.02 || curTime < lStart - 0.15) {
               curTime = lStart;
               audio.currentTime = lStart;
               if (video && !rec.audioOnly) video.currentTime = lStart;
             }
           }
-
-          // PLL video-to-audio clock lock
           if (video && !rec.audioOnly && video.readyState >= 2) {
             const drift = video.currentTime - curTime;
-            if (Math.abs(drift) > 0.22) {
-              video.currentTime = curTime;
-              video.playbackRate = playbackRate;
-            } else if (Math.abs(drift) > 0.035) {
-              video.playbackRate = Math.max(0.15, playbackRate * (1 - drift * 0.8));
-            } else {
-              video.playbackRate = playbackRate;
-            }
+            if (Math.abs(drift) > 0.22) { video.currentTime = curTime; video.playbackRate = playbackRate; }
+            else if (Math.abs(drift) > 0.035) { video.playbackRate = Math.max(0.15, playbackRate * (1 - drift * 0.8)); }
+            else { video.playbackRate = playbackRate; }
           }
-
           syncIndexFromTime(curTime, false);
           updateTimecode();
         }
@@ -1344,69 +1185,47 @@
         $("btnPlay").textContent = "▶";
         curTime = 0;
 
-        // Build recording pills
-        const pills = $("recPills");
-        pills.innerHTML = "";
+        const sel = $("recSelect");
+        sel.innerHTML = "";
         RECORDINGS.forEach((r, i) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "rec-pill" + (i === recIdx ? " active" : "");
-          b.textContent = r.label || r.shortTag || r.id;
-          b.addEventListener("click", () => loadRecording(i));
-          pills.appendChild(b);
+          const opt = document.createElement("option");
+          opt.value = i;
+          opt.textContent = r.shortTag || r.label || r.id;
+          if (i === recIdx) opt.selected = true;
+          sel.appendChild(opt);
         });
 
-        // Measures & flat beats
         measures = (rec.measures || []).map((m, mi) => ({
-          num: m.num,
-          start: m.start,
-          end: m.end,
+          num: m.num, start: m.start, end: m.end,
           beats: (m.beats || []).map(b => ({ ...b, mi })),
         }));
         flatBeats = [];
         measures.forEach((m, mi) => {
-          m.beats.forEach(b => {
-            b.idx = flatBeats.length;
-            b.mi = mi;
-            flatBeats.push(b);
-          });
+          m.beats.forEach(b => { b.idx = flatBeats.length; b.mi = mi; flatBeats.push(b); });
         });
-        activeMeasureIdx = 0;
-        activeBeatIdx = 0;
-        loopOn = false;
-        loopStartM = 0;
-        loopEndM = 0;
+        activeMeasureIdx = 0; activeBeatIdx = 0;
+        loopOn = false; loopStartM = 0; loopEndM = 0;
 
-        // Media setup
-        const video = $("videoPlayer");
-        const stage = $("videoStage");
+        const video = $("videoPlayer"), stage = $("videoStage");
         stage.classList.toggle("audio-only", Boolean(rec.audioOnly));
         if (!rec.audioOnly && rec.video) {
           video.src = rec.video;
           video.load();
-          video.onloadeddata = () => {
-            video.currentTime = curTime;
-            drawStage(curTime);
-            drawPip(curTime);
-          };
+          video.onloadeddata = () => { video.currentTime = curTime; drawStage(curTime); drawPip(curTime); };
         }
 
-        // Availability of Follow / Macro / Frets / Stems
         const hasCrop = Boolean(!rec.audioOnly && rec.boardTracks?.crop?.length);
         const hasFrets = Boolean(!rec.audioOnly && rec.boardTracks?.p?.length);
         $("btnViewFollow").classList.toggle("hidden", !hasCrop);
         $("btnViewMacro").classList.toggle("hidden", !hasCrop);
         $("btnFrets").classList.toggle("hidden", !hasFrets);
         $("btnFrets").classList.toggle("on", fretsOn);
-
-        // Default to Follow Hand when available
         setViewMode(hasCrop ? "follow" : "full");
 
-        // Audio stem availability
         document.querySelectorAll("#stemSeg button").forEach(btn => {
           const st = btn.dataset.stem;
           btn.classList.toggle("hidden", !rec.audio?.[st]);
-          btn.classList.toggle("active", st === activeStem);
+          btn.classList.toggle("on", st === activeStem);
         });
         if (!rec.audio?.[activeStem]) activeStem = rec.audio?.guitar ? "guitar" : "mix";
         setStemSrc(false);
@@ -1415,21 +1234,16 @@
         updateTimecode();
       }
 
-      // --- Event Listeners ---
+      $("recSelect").addEventListener("change", e => loadRecording(Number(e.target.value) || 0));
       $("btnPlay").addEventListener("click", togglePlay);
-      $("videoStage").addEventListener("click", e => {
-        if (e.target.closest("button")) return;
-        togglePlay();
-      });
-
-      $("btnViewFollow").addEventListener("click", () => { setViewMode("follow"); showToast("Follow Hand"); });
-      $("btnViewMacro").addEventListener("click", () => { setViewMode("macro"); showToast("Macro Hand Close-Up"); });
-      $("btnViewFull").addEventListener("click", () => { setViewMode("full"); showToast("Full Frame + PiP"); });
+      $("videoStage").addEventListener("click", togglePlay);
+      $("btnViewFollow").addEventListener("click", () => setViewMode("follow"));
+      $("btnViewMacro").addEventListener("click", () => setViewMode("macro"));
+      $("btnViewFull").addEventListener("click", () => setViewMode("full"));
       $("btnFrets").addEventListener("click", () => {
         fretsOn = !fretsOn;
         $("btnFrets").classList.toggle("on", fretsOn);
-        drawStage(curTime);
-        drawPip(curTime);
+        drawStage(curTime); drawPip(curTime);
       });
       $("btnPip").addEventListener("click", () => {
         pipOn = !pipOn;
@@ -1437,15 +1251,11 @@
         drawPip(curTime);
       });
 
-      // Looper controls
       $("btnLoop").addEventListener("click", () => {
         loopOn = !loopOn;
         if (loopOn) {
           loopStartM = activeMeasureIdx;
           loopEndM = Math.min(measures.length - 1, activeMeasureIdx + loopSpanBars - 1);
-          showToast(loopStartM === loopEndM ? `Looping Bar ${measures[loopStartM].num}` : `Looping Bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
-        } else {
-          showToast("Loop off");
         }
         updateActiveHighlight(false);
       });
@@ -1456,7 +1266,6 @@
           loopStartM = activeMeasureIdx;
           loopEndM = Math.min(measures.length - 1, activeMeasureIdx + loopSpanBars - 1);
           updateActiveHighlight(false);
-          showToast(`Looping ${loopSpanBars} bar${loopSpanBars > 1 ? "s" : ""}`);
         });
       });
       $("btnSetA").addEventListener("click", () => {
@@ -1464,61 +1273,47 @@
         if (loopEndM < loopStartM) loopEndM = loopStartM;
         loopOn = true;
         updateActiveHighlight(false);
-        showToast(`Loop start = Bar ${measures[loopStartM].num}`);
+        showToast(`Loop start: m.${measures[loopStartM].num}`);
       });
       $("btnSetB").addEventListener("click", () => {
         loopEndM = Math.max(loopStartM, activeMeasureIdx);
         loopOn = true;
         updateActiveHighlight(false);
-        showToast(`Loop Bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
+        showToast(`Loop: m.${measures[loopStartM].num}–${measures[loopEndM].num}`);
       });
 
-      // Bar, Beat & Single-Frame Stepping
       $("btnPrevBar").addEventListener("click", () => jumpToMeasure(Math.max(0, activeMeasureIdx - 1)));
       $("btnNextBar").addEventListener("click", () => jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)));
       $("btnPrevBeat").addEventListener("click", () => jumpToBeat(Math.max(0, activeBeatIdx - 1)));
       $("btnNextBeat").addEventListener("click", () => jumpToBeat(Math.min(flatBeats.length - 1, activeBeatIdx + 1)));
-      $("btnStepBack").addEventListener("click", () => {
-        if (isPlaying) togglePlay();
-        seekTo(curTime - 0.04);
-      });
-      $("btnStepFwd").addEventListener("click", () => {
-        if (isPlaying) togglePlay();
-        seekTo(curTime + 0.04);
-      });
+      $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
+      $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
 
-      // Personal bar note input
       $("barNoteInput").addEventListener("input", e => {
-        const rec = currentRec();
-        const m = measures[activeMeasureIdx];
+        const rec = currentRec(), m = measures[activeMeasureIdx];
         if (!rec || !m) return;
         saveNote(rec.id, m.num, e.target.value);
         const tag = document.querySelector(`[data-note-m="${m.num}"]`);
         if (tag) tag.textContent = e.target.value.trim();
       });
 
-      // Stem & speed switchers
       document.querySelectorAll("#stemSeg button").forEach(btn => {
         btn.addEventListener("click", () => {
           activeStem = btn.dataset.stem;
-          document.querySelectorAll("#stemSeg button").forEach(b => b.classList.toggle("active", b === btn));
+          document.querySelectorAll("#stemSeg button").forEach(b => b.classList.toggle("on", b === btn));
           setStemSrc(true);
-          showToast(`Stem: ${btn.textContent}`);
         });
       });
       document.querySelectorAll("#speedSeg button").forEach(btn => {
         btn.addEventListener("click", () => {
           playbackRate = Number(btn.dataset.spd) || 0.5;
-          document.querySelectorAll("#speedSeg button").forEach(b => b.classList.toggle("active", b === btn));
-          const audio = $("audioPlayer");
-          const video = $("videoPlayer");
+          document.querySelectorAll("#speedSeg button").forEach(b => b.classList.toggle("on", b === btn));
+          const audio = $("audioPlayer"), video = $("videoPlayer");
           if (audio) audio.playbackRate = playbackRate;
           if (video) video.playbackRate = playbackRate;
-          showToast(`Speed: ${playbackRate}×`);
         });
       });
 
-      // Tap-to-seek on zoomed rhythm wave & full scrub bar
       $("rhythmWaveCanvas").addEventListener("click", e => {
         const r = e.currentTarget.getBoundingClientRect();
         const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
@@ -1527,11 +1322,9 @@
       $("scrubCanvas").addEventListener("click", e => {
         const r = e.currentTarget.getBoundingClientRect();
         const dur = currentRec()?.timeline?.duration || 30;
-        const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        seekTo(frac * dur);
+        seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur);
       });
 
-      // Keyboard shortcuts (desktop convenience)
       window.addEventListener("keydown", e => {
         if (document.activeElement?.tagName === "INPUT") return;
         if (e.code === "Space") { e.preventDefault(); togglePlay(); }
