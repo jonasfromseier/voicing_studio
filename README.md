@@ -155,15 +155,31 @@ Template: [`pipeline/standalone_template.html`](pipeline/standalone_template.htm
 ```
 voicing-studio/
 ├── index.html                        # Live 4-recording GitHub Pages player
+├── requirements.txt                  # Python dependencies (librosa, opencv, torch, etc.)
+├── run_pipeline.py                   # End-to-end multi-recording pipeline runner
 ├── data/recordings.js                # Multi-recording timeline & voicing data
 ├── media/                            # +faststart streaming video & stems for 4 recordings
 ├── lab/
 │   ├── index.html                    # Standalone 30-second Lab player (v13, 3.35 MiB)
 │   ├── fret_labeler.html             # Interactive 8-keyframe fretboard labeler
-│   ├── data/                         # Lab JSONs (fret_labels, board_tracks, vision_tracks, transcription), label_frames/, and web media
-│   └── audit/                        # Visual proof sheets (finger_vs_voicing_audit_v13.jpg, boom_chik_spec_v8.png, mobile_scroll_tab_check.png)
+│   ├── data/                         # Runnable inputs (clip.mp4, guitar_clean.wav), JSONs (fret_labels, board_tracks, vision_tracks, transcription v1/v2), label_frames/, and web media
+│   └── audit/                        # Visual proof sheets (v9 before vs v13 after, boom_chik_spec_v8.png, lab_30s_frets_audit_v4.jpg, verify_user_8keys.jpg, mobile_scroll_tab_check.png)
 └── pipeline/                         # All 24 Python helper scripts & HTML templates
+    └── experiments/                  # Exploratory vision/sync/Playwright scripts (RTMPose, v3/v4 canonical fingers, A/V sync diagnostics, local range server)
 ```
+
+### `pipeline/experiments/` Diagnostic & Prototype Scripts
+
+| Script | Purpose |
+|---|---|
+| `test_rtmpose_and_quad.py` | Prototype testing RTMPose hand-keypoint detection + neck quad warping across all 4 recordings (abandoned in favor of direct fretboard homography + 2D fingertip luminance maps because RTMPose jittered on blurry 1999 VHS hands) |
+| `test_v3_fret_and_fingers.py` | Early v3 fret-line & fingertip localization prototype |
+| `test_v4_canon_fingers.py` | v4 canonical fretboard-space finger detector prototype |
+| `diagnose_sync.py` | Measures A/V and main-vs-PiP frame sync drift (`1s`-GOP re-encode + PLL clock lock diagnostic) |
+| `verify_sync_fix.py` | Playwright test verifying zero-drift canvas PiP & A/V sync |
+| `verify_study_only.py` | Playwright test verifying Study-only UI layout |
+| `verify_live_gh_pages.py` | Automated smoke-test against the live GitHub Pages deployment |
+| `serve_voicing_studio.py` | Local HTTP server with `Range` byte-request support for testing streaming `.mp4` locally |
 
 ### `pipeline/` Script Reference
 

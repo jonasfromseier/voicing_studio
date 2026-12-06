@@ -1,0 +1,12 @@
+yt-dlp>=2025.1.1
+librosa>=0.10.2
+soundfile>=0.12.1
+scipy>=1.13.0
+numpy>=1.26.0
+opencv-python-headless>=4.10.0
+mediapipe>=0.10.14
+pillow>=10.0.0
+# Optional (recommended for guitar/fiddle separation):
+torch>=2.2.0
+torchaudio>=2.2.0
+demucs>=4.0.1
