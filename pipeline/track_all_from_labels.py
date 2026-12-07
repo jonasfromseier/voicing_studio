@@ -128,9 +128,11 @@ def track_window_brownian(vid_path: Path, t_start: float, t_end: float, key_labe
     return fps, f0, W, H, P_sm, confs
 
 
-def assemble_board_tracks(name: str, vid_path: Path, tracked_windows: list, sample_fps: float = 5.0, lab_override=None):
+def assemble_board_tracks(name: str, vid_path: Path, tracked_windows: list, sample_fps: float = 0.0, lab_override=None):
     cap = cv2.VideoCapture(str(vid_path))
     vid_fps = float(cap.get(cv2.CAP_PROP_FPS) or 25.0)
+    if sample_fps <= 0.0:
+        sample_fps = round(vid_fps, 3)
     W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     n_vid = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -140,8 +142,6 @@ def assemble_board_tracks(name: str, vid_path: Path, tracked_windows: list, samp
     lab_bt = json.loads((LAB / "board_tracks.json").read_text()) if lab_override else None
 
     p_list = []
-    raw_crops = []
-    u_f5 = 1.0 - (2.0 ** (-5.0 / 12.0))
     active_ks = []
 
     for k in range(n_samples):
@@ -167,29 +167,8 @@ def assemble_board_tracks(name: str, vid_path: Path, tracked_windows: list, samp
         if q is not None and conf >= 0.35:
             active_ks.append(k)
             p_list.append([round(float(x), 1) for pt in q for x in pt] + [round(conf, 2)])
-            nut_mid = 0.5 * (q[0] + q[1])
-            f12_mid = 0.5 * (q[2] + q[3])
-            l12 = float(np.linalg.norm(f12_mid - nut_mid))
-            hc = nut_mid + (u_f5 / 0.5) * (f12_mid - nut_mid)
-            cw = float(np.clip(1.25 * l12, 0.42 * W, 0.94 * W))
-            ch = cw * (9.0 / 16.0)
-            if ch > H:
-                ch = float(H)
-                cw = ch * (16.0 / 9.0)
-            x0 = float(np.clip(hc[0] - 0.5 * cw, 0.0, W - cw))
-            y0 = float(np.clip(hc[1] - 0.46 * ch, 0.0, H - ch))
-            raw_crops.append([x0 / W, y0 / H, (x0 + cw) / W, (y0 + ch) / H])
         else:
-            p_list.append([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-            raw_crops.append([0.0, 0.0, 1.0, 1.0])
-
-    # Smooth Follow Hand crop (Gaussian sigma=3 @ 5fps)
-    arr_c = np.array(raw_crops, dtype=np.float64)
-    rad = 8
-    gk = np.exp(-0.5 * (np.arange(-rad, rad + 1) / 3.0) ** 2)
-    gk /= gk.sum()
-    pad_c = np.pad(arr_c, ((rad, rad), (0, 0)), mode="edge")
-    sm_c = np.column_stack([np.convolve(pad_c[:, j], gk, mode="valid") for j in range(4)])
+            p_list.append(0)
 
     # Render 6 zoomed audit tiles across active_ks
     audit_tiles = []
@@ -211,10 +190,13 @@ def assemble_board_tracks(name: str, vid_path: Path, tracked_windows: list, samp
                 out = cv2.perspectiveTransform(np.array([[[u, -hw]], [[u, hw]]], dtype=np.float32), Hmat).reshape(2, 2)
                 col = (40, 70, 255) if f_i == 0 else ((60, 230, 255) if f_i in (3, 5, 7, 9, 12, 14) else (225, 225, 225))
                 cv2.line(fr, tuple(np.round(out[0]).astype(int)), tuple(np.round(out[1]).astype(int)), col, 2 if f_i in (0, 14) else 1)
-            # Crop tightly using Follow Hand box so we inspect the exact player view!
-            c0, c1, c2, c3 = sm_c[k_aud]
-            sx0, sy0, sx1, sy1 = int(c0 * W), int(c1 * H), int(c2 * W), int(c3 * H)
-            tile = cv2.resize(fr[sy0:sy1, sx0:sx1], (360, 202), interpolation=cv2.INTER_CUBIC)
+            xs = q[:, 0]; ys = q[:, 1]
+            cx, cy = float(xs.mean()), float(ys.mean())
+            bw = max(float(xs.max() - xs.min()) * 1.4, 0.25 * W)
+            bh = bw * 9.0 / 16.0
+            sx0 = int(max(0, min(W - bw, cx - bw * 0.5)))
+            sy0 = int(max(0, min(H - bh, cy - bh * 0.5)))
+            tile = cv2.resize(fr[sy0:int(min(H, sy0 + bh)), sx0:int(min(W, sx0 + bw))], (360, 202), interpolation=cv2.INTER_CUBIC)
             cv2.putText(tile, f"{name} t={t:.1f}s", (8, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (255, 255, 255), 2)
             audit_tiles.append(tile)
     cap.release()
@@ -226,7 +208,6 @@ def assemble_board_tracks(name: str, vid_path: Path, tracked_windows: list, samp
         "wNut": T.W_NUT,
         "w12": T.W_12,
         "p": p_list,
-        "crop": [[round(float(v), 3) for v in row] for row in sm_c],
     }
     return bt_out, audit_tiles
 
@@ -245,21 +226,20 @@ def main():
 
     # 1. Tom Anderson: Window 1 (track 9.5..28.5s using 10, 20, 28s, then mask t > 26.2s before 4:3 pillarbox!) + Window 2 (46.0..55.5s)
     tom_w1 = track_window_brownian(MEDIA / "tom_video.mp4", 9.5, 28.5, get_keys("tom", 9.0, 29.0))
-    # Zero conf after 26.2s so nut never draws into right black pillarbox
     w1_fps, w1_f0, _, _, _, w1_confs = tom_w1
     for fi in range(len(w1_confs)):
         if (w1_f0 + fi) / w1_fps > 26.2:
             w1_confs[fi] = 0.0
     tom_w2 = track_window_brownian(MEDIA / "tom_video.mp4", 46.0, 55.5, get_keys("tom", 45.0, 56.0))
-    tom_bt, tom_aud = assemble_board_tracks("tom", MEDIA / "tom_video.mp4", [tom_w1, tom_w2], sample_fps=10.0)
+    tom_bt, tom_aud = assemble_board_tracks("tom", MEDIA / "tom_video.mp4", [tom_w1, tom_w2], sample_fps=0.0)
 
     # 2. Margaret Set 1: Window 1 (57..87s exact 8-keyframe lab) + Window 2 (129.5..163.0s)
     m1_w2 = track_window_brownian(MEDIA / "margaret1_video.mp4", 129.5, 163.0, get_keys("m1", 129.0, 164.0))
-    m1_bt, m1_aud = assemble_board_tracks("margaret1", MEDIA / "margaret1_video.mp4", [m1_w2], sample_fps=10.0, lab_override=(57.0, 87.0))
+    m1_bt, m1_aud = assemble_board_tracks("margaret1", MEDIA / "margaret1_video.mp4", [m1_w2], sample_fps=0.0, lab_override=(57.0, 87.0))
 
-    # 3. Margaret Set 2: Window 1 (58.0..70.0s, stopping before skipped 72.5)
+    # 3. Margaret Set 2: Window 1 (51.5..70.0s)
     m2_w1 = track_window_brownian(MEDIA / "margaret2_video.mp4", 51.5, 70.0, get_keys("m2", 51.0, 71.0))
-    m2_bt, m2_aud = assemble_board_tracks("margaret2", MEDIA / "margaret2_video.mp4", [m2_w1], sample_fps=10.0)
+    m2_bt, m2_aud = assemble_board_tracks("margaret2", MEDIA / "margaret2_video.mp4", [m2_w1], sample_fps=0.0)
 
     # Save 18-panel Follow-Hand audit sheet
     grid = np.vstack([np.hstack(tom_aud), np.hstack(m1_aud), np.hstack(m2_aud)])

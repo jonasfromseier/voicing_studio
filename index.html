@@ -728,7 +728,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796633995"></script>
+  <script src="data/recordings.js?v=1796636539"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -745,6 +745,7 @@
       let lastVideoSeekMs = 0;
       let lastVideoPlayMs = 0;
       let videoMediaTime = null;
+      let hasVFC = false;
       let activeStem = "guitar";
       let playbackRate = 0.5;
       let isPlaying = false;
@@ -841,14 +842,19 @@
         const i1 = Math.min(bt.p.length - 1, i0 + 1);
         const a = fPos - i0;
         const r0 = bt.p[i0], r1 = bt.p[i1];
-        const conf = (r0[8] ?? 1) * (1 - a) + (r1[8] ?? 1) * a;
+        if (!Array.isArray(r0) && !Array.isArray(r1)) return;
+        const a0 = Array.isArray(r0) ? r0 : r1;
+        const a1 = Array.isArray(r1) ? r1 : r0;
+        const c0 = Array.isArray(r0) ? (r0[8] ?? 1) : 0;
+        const c1 = Array.isArray(r1) ? (r1[8] ?? 1) : 0;
+        const conf = c0 * (1 - a) + c1 * a;
         if (conf < 0.35) return;
 
         const P4 = [
-          [r0[0] * (1 - a) + r1[0] * a, r0[1] * (1 - a) + r1[1] * a],
-          [r0[2] * (1 - a) + r1[2] * a, r0[3] * (1 - a) + r1[3] * a],
-          [r0[4] * (1 - a) + r1[4] * a, r0[5] * (1 - a) + r1[5] * a],
-          [r0[6] * (1 - a) + r1[6] * a, r0[7] * (1 - a) + r1[7] * a],
+          [a0[0] * (1 - a) + a1[0] * a, a0[1] * (1 - a) + a1[1] * a],
+          [a0[2] * (1 - a) + a1[2] * a, a0[3] * (1 - a) + a1[3] * a],
+          [a0[4] * (1 - a) + a1[4] * a, a0[5] * (1 - a) + a1[5] * a],
+          [a0[6] * (1 - a) + a1[6] * a, a0[7] * (1 - a) + a1[7] * a],
         ];
         const wNut = bt.wNut || 0.067;
         const w12 = bt.w12 || 0.083;
@@ -922,27 +928,32 @@
 
       function sampleBoardPose(bt, t) {
         if (!bt || !bt.p || !bt.p.length) return null;
-        const fps = bt.fps || 10;
+        const fps = bt.fps || 25;
         const fPos = Math.max(0, Math.min(bt.p.length - 1, t * fps));
         const i0 = Math.floor(fPos), i1 = Math.min(bt.p.length - 1, i0 + 1);
         const a = fPos - i0;
         const r0 = bt.p[i0], r1 = bt.p[i1];
-        const conf = (r0[8] ?? 1) * (1 - a) + (r1[8] ?? 1) * a;
+        if (!Array.isArray(r0) && !Array.isArray(r1)) return { conf: 0, pts: null };
+        const a0 = Array.isArray(r0) ? r0 : r1;
+        const a1 = Array.isArray(r1) ? r1 : r0;
+        const c0 = Array.isArray(r0) ? (r0[8] ?? 1) : 0;
+        const c1 = Array.isArray(r1) ? (r1[8] ?? 1) : 0;
+        const conf = c0 * (1 - a) + c1 * a;
         if (conf < 0.05) return { conf: 0, pts: null };
         return {
           conf,
           pts: [
-            r0[0] * (1 - a) + r1[0] * a, r0[1] * (1 - a) + r1[1] * a,
-            r0[2] * (1 - a) + r1[2] * a, r0[3] * (1 - a) + r1[3] * a,
-            r0[4] * (1 - a) + r1[4] * a, r0[5] * (1 - a) + r1[5] * a,
-            r0[6] * (1 - a) + r1[6] * a, r0[7] * (1 - a) + r1[7] * a,
+            a0[0] * (1 - a) + a1[0] * a, a0[1] * (1 - a) + a1[1] * a,
+            a0[2] * (1 - a) + a1[2] * a, a0[3] * (1 - a) + a1[3] * a,
+            a0[4] * (1 - a) + a1[4] * a, a0[5] * (1 - a) + a1[5] * a,
+            a0[6] * (1 - a) + a1[6] * a, a0[7] * (1 - a) + a1[7] * a,
           ],
         };
       }
 
       function sampleHandFret(bt, t) {
         if (!bt || !bt.hand || !bt.hand.length) return 3.5;
-        const fps = bt.fps || 10;
+        const fps = bt.handFps || bt.fps || 10;
         const fPos = Math.max(0, Math.min(bt.hand.length - 1, t * fps));
         const i0 = Math.floor(fPos), i1 = Math.min(bt.hand.length - 1, i0 + 1);
         const a = fPos - i0;
@@ -1286,7 +1297,8 @@
         const fps = bt.fps || 10;
         let inSpan = false, t0 = 0;
         for (let i = 0; i < bt.p.length; i++) {
-          const on = (bt.p[i][8] ?? 0) >= 0.35;
+          const row = bt.p[i];
+          const on = Array.isArray(row) && (row[8] ?? 0) >= 0.35;
           const t = i / fps;
           if (on && !inSpan) { inSpan = true; t0 = t; }
           else if (!on && inSpan) { inSpan = false; if (t - t0 >= 0.4) closeupSpans.push([t0, t]); }
@@ -1519,7 +1531,7 @@
           drawBarWaveform(activeMeasureIdx);
           updateProgressRail();
         }
-        drawStage(curTime);
+        if (!isPlaying || !hasVFC) drawStage(curTime);
         drawPip(curTime);
         requestAnimationFrame(tick);
       }
@@ -1785,8 +1797,10 @@
 
       const vEl = $("videoPlayer");
       if (vEl && typeof vEl.requestVideoFrameCallback === "function") {
+        hasVFC = true;
         const onVFrame = (_now, meta) => {
           videoMediaTime = meta.mediaTime;
+          drawStage(meta.mediaTime);
           vEl.requestVideoFrameCallback(onVFrame);
         };
         vEl.requestVideoFrameCallback(onVFrame);
