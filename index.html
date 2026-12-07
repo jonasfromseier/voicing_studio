@@ -724,6 +724,7 @@
     <div class="pop-sep"></div>
     <div class="pop-list">
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Numbers</span></button>
+      <button type="button" id="popXrayToggle" class="pop-item"><span>Finger X-Ray</span><span>OFF</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
     </div>
     <div class="pop-sep"></div>
@@ -777,8 +778,9 @@
 
       let recIdx = 0;
       let viewMode = "follow";
-      let fretStyle = "numbers"; // "numbers" (default) | "xray" | "grid" | "off"
+      let fretStyle = "numbers"; // "numbers" (default) | "grid" | "off"
       let fretsOn = true;
+      let xrayOn = false;
       let sharpenOn = true;
       let pipOn = false;
       const cleanNeckImgs = { willie: new Image(), tom: new Image() };
@@ -946,7 +948,7 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const showXray = fretStyle === "xray";
+        const showXray = xrayOn && sharpenOn;
         const showGrid = fretStyle === "grid";
 
         if (showXray) {
@@ -995,26 +997,28 @@
           }
         }
 
-        for (let f = 0; f <= 15; f++) {
-          const u = uOf(f);
-          const isNut = f === 0;
-          const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 14;
-          if (showGrid) {
-            const fa = mapPt(applyH(h, pl(u, -0.02)));
-            const fb = mapPt(applyH(h, pl(u, 1.02)));
-            ctx.strokeStyle = isNut ? "rgba(232, 93, 38, 0.95)" : (isDot ? "rgba(253, 224, 71, 0.90)" : "rgba(255, 255, 255, 0.45)");
-            ctx.lineWidth = (isNut || f === 12) ? 1.8 : (isDot ? 1.2 : 0.9);
-            ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
-          }
+        if (fretsOn) {
+          for (let f = 0; f <= 15; f++) {
+            const u = uOf(f);
+            const isNut = f === 0;
+            const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 14;
+            if (showGrid) {
+              const fa = mapPt(applyH(h, pl(u, -0.02)));
+              const fb = mapPt(applyH(h, pl(u, 1.02)));
+              ctx.strokeStyle = isNut ? "rgba(232, 93, 38, 0.95)" : (isDot ? "rgba(253, 224, 71, 0.90)" : "rgba(255, 255, 255, 0.45)");
+              ctx.lineWidth = (isNut || f === 12) ? 1.8 : (isDot ? 1.2 : 0.9);
+              ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
+            }
 
-          if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12) {
-            // In numbers-only mode, center fret numbers right above each fret space (0 on nut, 3/5/7/9/12 centered in their fret space) with zero lines over the fingers!
-            const uNum = (!showGrid && f > 0) ? 0.5 * (uOf(f - 1) + u) : (u - 0.004);
-            const pt = mapPt(applyH(h, pl(uNum, -0.45)));
-            ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
-            ctx.fillText(String(f), pt[0] + 1, pt[1] + 1);
-            ctx.fillStyle = isNut ? "#ff9a72" : "#fef08a";
-            ctx.fillText(String(f), pt[0], pt[1]);
+            if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12) {
+              // In numbers-only mode, center fret numbers right above each fret space (0 on nut, 3/5/7/9/12 centered in their fret space) with zero lines over the fingers!
+              const uNum = (!showGrid && f > 0) ? 0.5 * (uOf(f - 1) + u) : (u - 0.004);
+              const pt = mapPt(applyH(h, pl(uNum, -0.45)));
+              ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+              ctx.fillText(String(f), pt[0] + 1, pt[1] + 1);
+              ctx.fillStyle = isNut ? "#ff9a72" : "#fef08a";
+              ctx.fillText(String(f), pt[0], pt[1]);
+            }
           }
         }
         ctx.restore();
@@ -1256,7 +1260,7 @@
 
         const bt = rec.boardTracks;
         const hasTrack = Boolean(bt?.p?.length || bt?.wide?.length);
-        const hasFrets = Boolean(fretsOn && bt?.p?.length);
+        const hasFrets = Boolean((fretsOn || (xrayOn && sharpenOn)) && bt?.p?.length);
         const isGimbal = (viewMode === "follow" || viewMode === "macro" || viewMode === "hand") && hasTrack;
         const showCanvas = isGimbal || hasFrets;
         canvas.classList.toggle("hidden", !showCanvas);
@@ -2098,14 +2102,21 @@
       });
 
       $("popFretsToggle").addEventListener("click", () => {
-        const order = ["numbers", "xray", "grid", "off"];
+        const order = ["numbers", "grid", "off"];
         fretStyle = order[(order.indexOf(fretStyle) + 1) % order.length];
         fretsOn = fretStyle !== "off";
-        const lbl = fretStyle === "numbers" ? "Numbers" : (fretStyle === "xray" ? "X-Ray" : (fretStyle === "grid" ? "Grid" : "OFF"));
+        const lbl = fretStyle === "numbers" ? "Numbers" : (fretStyle === "grid" ? "Grid" : "OFF");
         $("popFretsToggle").classList.toggle("on", fretsOn);
         $("popFretsToggle").lastElementChild.textContent = lbl;
         drawStage(curTime); drawPip(curTime);
         showToast(`Fret markers: ${lbl}`);
+      });
+      $("popXrayToggle").addEventListener("click", () => {
+        xrayOn = !xrayOn;
+        $("popXrayToggle").classList.toggle("on", xrayOn);
+        $("popXrayToggle").lastElementChild.textContent = xrayOn ? "ON" : "OFF";
+        drawStage(curTime); drawPip(curTime);
+        showToast(`Finger X-Ray: ${xrayOn ? "ON" : "OFF"}`);
       });
       function toggleSharpenHd() {
         sharpenOn = !sharpenOn;
