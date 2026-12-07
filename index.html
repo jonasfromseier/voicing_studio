@@ -304,6 +304,10 @@
       height: 82px;
       background: #ffffff;
       transition: background 0.12s;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: text;
     }
     .bar-block.in-loop .wave-frame {
       background: var(--orange-soft);
@@ -798,6 +802,37 @@
       let loopStartM = 0;
       let loopEndM = 0;
       let loopSpanBars = 1;
+      let customLoopA = null;
+      let customLoopB = null;
+      const loopDrag = { active: false, mode: null, startX: 0, startY: 0, moved: false, t0: 0, t1: 0, pointerId: null };
+
+      function getLoopRange() {
+        if (loopDrag.active && loopDrag.moved) {
+          const a = Math.min(loopDrag.t0, loopDrag.t1);
+          const b = Math.max(loopDrag.t0, loopDrag.t1);
+          if (b - a >= 0.06) return [a, b];
+        }
+        if (loopOn && customLoopA !== null && customLoopB !== null && customLoopB > customLoopA + 0.06) {
+          return [customLoopA, customLoopB];
+        }
+        if (loopOn && measures[loopStartM] && measures[loopEndM]) {
+          return [measures[loopStartM].start, measures[loopEndM].end];
+        }
+        return null;
+      }
+
+      function formatBarBeat(t) {
+        if (!measures.length) return `${t.toFixed(2)}s`;
+        let mi = measures.findIndex(ms => t >= ms.start - 0.005 && t <= ms.end + 0.005);
+        if (mi < 0) mi = t < measures[0].start ? 0 : measures.length - 1;
+        const ms = measures[mi];
+        const frac = Math.max(0, Math.min(1, (t - ms.start) / Math.max(0.1, ms.end - ms.start)));
+        const step = Math.round(frac * 8);
+        if (step <= 0) return `Bar ${ms.num}`;
+        if (step >= 8) return `Bar ${ms.num} end`;
+        const bNum = Math.floor(step / 2) + 1;
+        return `Bar ${ms.num}.${bNum}${step % 2 ? "&" : ""}`;
+      }
 
       let toastTimer = null;
       function showToast(msg) {
@@ -1373,6 +1408,33 @@
         const usableW = Math.max(20, w - padL - padR);
         const xOfTime = t => padL + ((t - m.start) / span) * usableW;
 
+        // 2b. Crisp orange sub-bar / multi-bar draggable loop selection highlight + handles
+        const lr = getLoopRange();
+        if (lr && lr[1] > m.start + 0.005 && lr[0] < m.end - 0.005) {
+          const isStartInBar = lr[0] >= m.start - 0.005 && lr[0] <= m.end + 0.005;
+          const isEndInBar = lr[1] >= m.start - 0.005 && lr[1] <= m.end + 0.005;
+          const sx0 = isStartInBar ? Math.max(0, xOfTime(lr[0])) : 0;
+          const sx1 = isEndInBar ? Math.min(w, xOfTime(lr[1])) : w;
+          if (sx1 > sx0 + 1) {
+            ctx.fillStyle = loopDrag.active ? "rgba(232, 93, 38, 0.22)" : "rgba(232, 93, 38, 0.13)";
+            ctx.fillRect(sx0, 0, sx1 - sx0, h);
+            ctx.fillStyle = "#e85d26";
+            ctx.fillRect(sx0, 0, sx1 - sx0, 2.5);
+            if (isStartInBar) {
+              ctx.fillRect(sx0 - 1, 0, 2.5, h);
+              ctx.beginPath();
+              ctx.roundRect(sx0 - 4, 0, 8, 11, 2.5);
+              ctx.fill();
+            }
+            if (isEndInBar) {
+              ctx.fillRect(sx1 - 1.5, 0, 2.5, h);
+              ctx.beginPath();
+              ctx.roundRect(sx1 - 4, 0, 8, 11, 2.5);
+              ctx.fill();
+            }
+          }
+        }
+
         // 3. Draw beamed eighth-note pairs (Boom ● + Chik ×)
         const beats = m.beats || [];
         const pts = beats.map(b => ({
@@ -1490,15 +1552,48 @@
         $("progressFill").style.width = `${pct}%`;
         if ($("progressThumb")) $("progressThumb").style.left = `${pct}%`;
         const lp = $("progressLoop");
-        if (loopOn && measures[loopStartM] && measures[loopEndM]) {
-          const l0 = (measures[loopStartM].start / dur) * 100;
-          const l1 = (measures[loopEndM].end / dur) * 100;
+        const lr = getLoopRange();
+        if (lr) {
+          const l0 = Math.max(0, Math.min(100, (lr[0] / dur) * 100));
+          const l1 = Math.max(l0, Math.min(100, (lr[1] / dur) * 100));
           lp.style.left = `${l0}%`;
-          lp.style.width = `${Math.max(1, l1 - l0)}%`;
+          lp.style.width = `${Math.max(0.8, l1 - l0)}%`;
           lp.classList.remove("hidden");
         } else {
           lp.classList.add("hidden");
         }
+      }
+
+      function timeFromBarClientX(mi, rect, clientX, snapEighth = true) {
+        const m = measures[mi];
+        if (!m || !rect || !rect.width) return 0;
+        const padL = mi === 0 ? 48 : 16;
+        const padR = 14;
+        const usableW = Math.max(20, rect.width - padL - padR);
+        let frac = Math.max(0, Math.min(1, (clientX - rect.left - padL) / usableW));
+        if (snapEighth) frac = Math.round(frac * 8) / 8;
+        return m.start + frac * (m.end - m.start);
+      }
+
+      function timeFromClientXY(clientX, clientY, snapEighth = true) {
+        const el = document.elementFromPoint(clientX, clientY);
+        let wf = el && el.closest ? el.closest(".wave-frame") : null;
+        if (!wf) {
+          // Fallback: find nearest .wave-frame when dragging across row/column gaps
+          let bestDist = Infinity;
+          document.querySelectorAll(".wave-frame").forEach(cand => {
+            const r = cand.getBoundingClientRect();
+            const dx = clientX < r.left ? r.left - clientX : (clientX > r.right ? clientX - r.right : 0);
+            const dy = clientY < r.top ? r.top - clientY : (clientY > r.bottom ? clientY - r.bottom : 0);
+            const d = dx * dx + dy * dy * 4;
+            if (d < bestDist) { bestDist = d; wf = cand; }
+          });
+        }
+        if (!wf) return null;
+        const blk = wf.closest(".bar-block");
+        const mi = blk ? Number(blk.dataset.mi) : -1;
+        if (mi < 0 || !measures[mi]) return null;
+        return { mi, t: timeFromBarClientX(mi, wf.getBoundingClientRect(), clientX, snapEighth) };
       }
 
       function renderSheet() {
@@ -1538,7 +1633,7 @@
               closePopovers();
               const bIdx = Number(chip.dataset.vb) || 0;
               const targetT = m.start + (bIdx / 4) * (m.end - m.start);
-              if (loopOn && (mi < loopStartM || mi > loopEndM)) {
+              if (loopOn && customLoopA === null && (mi < loopStartM || mi > loopEndM)) {
                 loopStartM = mi;
                 loopEndM = Math.min(measures.length - 1, mi + loopSpanBars - 1);
               }
@@ -1546,17 +1641,39 @@
             });
           });
 
-          // Tap anywhere inside the soundwave bar to jump to that exact time!
-          block.querySelector(".wave-frame").addEventListener("click", e => {
+          // Tap to seek OR drag horizontally across part of a bar / multiple bars to loop!
+          const wf = block.querySelector(".wave-frame");
+          wf.addEventListener("pointerdown", e => {
+            if (e.button !== 0 && e.pointerType === "mouse") return;
             closePopovers();
-            const r = e.currentTarget.getBoundingClientRect();
-            const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-            const targetT = m.start + frac * (m.end - m.start);
-            if (loopOn && (mi < loopStartM || mi > loopEndM)) {
-              loopStartM = mi;
-              loopEndM = Math.min(measures.length - 1, mi + loopSpanBars - 1);
+            const r = wf.getBoundingClientRect();
+            const padL = mi === 0 ? 48 : 16, padR = 14;
+            const usableW = Math.max(20, r.width - padL - padR);
+            const xOf = t => r.left + padL + ((t - m.start) / Math.max(0.1, m.end - m.start)) * usableW;
+            const curLR = getLoopRange();
+            let mode = "new";
+            let t0 = timeFromBarClientX(mi, r, e.clientX, true);
+            let t1 = t0;
+            if (curLR) {
+              const nearA = curLR[0] >= m.start - 0.01 && curLR[0] <= m.end + 0.01 && Math.abs(e.clientX - xOf(curLR[0])) <= 18;
+              const nearB = curLR[1] >= m.start - 0.01 && curLR[1] <= m.end + 0.01 && Math.abs(e.clientX - xOf(curLR[1])) <= 18;
+              if (nearA && (!nearB || Math.abs(e.clientX - xOf(curLR[0])) <= Math.abs(e.clientX - xOf(curLR[1])))) {
+                mode = "resizeA"; t0 = curLR[1]; t1 = curLR[0];
+              } else if (nearB) {
+                mode = "resizeB"; t0 = curLR[0]; t1 = curLR[1];
+              }
             }
-            seekTo(targetT);
+            loopDrag.active = true;
+            loopDrag.mode = mode;
+            loopDrag.startX = e.clientX;
+            loopDrag.startY = e.clientY;
+            loopDrag.moved = (mode !== "new");
+            loopDrag.t0 = t0;
+            loopDrag.t1 = t1;
+            loopDrag.pointerId = e.pointerId;
+            loopDrag.tapMi = mi;
+            loopDrag.tapRawT = timeFromBarClientX(mi, r, e.clientX, false);
+            if (e.pointerType === "mouse" || mode !== "new") e.preventDefault();
           });
 
           // Tap note input to annotate without jumping
@@ -1580,9 +1697,9 @@
         document.querySelectorAll(".bar-block").forEach(el => {
           const mi = Number(el.dataset.mi);
           const isAct = mi === activeMeasureIdx;
-          const inLoop = loopOn && mi >= loopStartM && mi <= loopEndM;
+          const inWholeLoop = loopOn && customLoopA === null && mi >= loopStartM && mi <= loopEndM;
           el.classList.toggle("active", isAct);
-          el.classList.toggle("in-loop", inLoop);
+          el.classList.toggle("in-loop", inWholeLoop);
           if (isAct && scrollActive) {
             const sc = $("sheetScroll");
             const top = el.offsetTop - 24;
@@ -1726,8 +1843,9 @@
         const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer");
         if (rec && isPlaying && audio && !audio.paused) {
           curTime = audio.currentTime;
-          if (loopOn && measures[loopStartM] && measures[loopEndM]) {
-            const lStart = measures[loopStartM].start, lEnd = measures[loopEndM].end;
+          const lr = getLoopRange();
+          if (loopOn && lr && !loopDrag.active) {
+            const lStart = lr[0], lEnd = lr[1];
             if (curTime >= lEnd - 0.02 || curTime < lStart - 0.15) {
               curTime = lStart;
               audio.currentTime = lStart;
@@ -1817,7 +1935,7 @@
         flatBeats = [];
         measures.forEach((m, mi) => m.beats.forEach(b => { b.idx = flatBeats.length; flatBeats.push(b); }));
         activeMeasureIdx = 0;
-        loopOn = false; loopStartM = 0; loopEndM = 0;
+        loopOn = false; loopStartM = 0; loopEndM = 0; customLoopA = null; customLoopB = null;
 
         const video = $("videoPlayer"), stage = $("videoStage");
         stage.classList.toggle("audio-only", Boolean(rec.audioOnly));
@@ -1899,13 +2017,16 @@
       $("btnLoop").addEventListener("click", () => {
         loopOn = !loopOn;
         if (loopOn) {
+          customLoopA = null; customLoopB = null;
           loopStartM = activeMeasureIdx;
           loopEndM = Math.min(measures.length - 1, activeMeasureIdx + loopSpanBars - 1);
           showToast(loopStartM === loopEndM ? `Looping bar ${measures[loopStartM].num}` : `Looping bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
         } else {
+          customLoopA = null; customLoopB = null;
           showToast("Loop off");
         }
         updateBarStates(false);
+        drawAllVisibleBars();
       });
 
       document.querySelectorAll("[data-spd]").forEach(btn => {
@@ -1955,29 +2076,96 @@
       document.querySelectorAll("[data-bars]").forEach(btn => {
         btn.addEventListener("click", () => {
           loopSpanBars = Number(btn.dataset.bars) || 1;
+          customLoopA = null; customLoopB = null;
           loopOn = true;
           loopStartM = activeMeasureIdx;
           loopEndM = Math.min(measures.length - 1, activeMeasureIdx + loopSpanBars - 1);
           document.querySelectorAll("[data-bars]").forEach(b => b.classList.toggle("on", b === btn));
           updateBarStates(false);
+          drawAllVisibleBars();
           closePopovers();
         });
       });
       $("btnSetA").addEventListener("click", () => {
-        loopStartM = activeMeasureIdx;
-        if (loopEndM < loopStartM) loopEndM = loopStartM;
+        customLoopA = curTime;
+        if (customLoopB === null || customLoopB <= customLoopA + 0.08) {
+          const curM = measures[activeMeasureIdx];
+          customLoopB = curM ? curM.end : customLoopA + 2.0;
+        }
         loopOn = true;
         updateBarStates(false);
-        showToast(`Loop start: bar ${measures[loopStartM].num}`);
+        drawAllVisibleBars();
+        showToast(`Loop start: ${formatBarBeat(customLoopA)}`);
         closePopovers();
       });
       $("btnSetB").addEventListener("click", () => {
-        loopEndM = Math.max(loopStartM, activeMeasureIdx);
+        if (customLoopA === null) {
+          const curM = measures[activeMeasureIdx];
+          customLoopA = curM ? curM.start : Math.max(0, curTime - 2.0);
+        }
+        customLoopB = Math.max(customLoopA + 0.15, curTime);
         loopOn = true;
         updateBarStates(false);
-        showToast(`Loop: bars ${measures[loopStartM].num}–${measures[loopEndM].num}`);
+        drawAllVisibleBars();
+        showToast(`Loop: ${formatBarBeat(customLoopA)} → ${formatBarBeat(customLoopB)}`);
         closePopovers();
       });
+
+      // Global drag-to-select & edge-handle resize across single or multiple bars
+      window.addEventListener("pointermove", e => {
+        if (!loopDrag.active || e.pointerId !== loopDrag.pointerId) return;
+        const dx = e.clientX - loopDrag.startX;
+        const dy = e.clientY - loopDrag.startY;
+        if (!loopDrag.moved) {
+          // On touch, allow vertical scrolling unless user drags horizontally
+          if (e.pointerType === "touch" && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+            loopDrag.active = false;
+            return;
+          }
+          if (Math.hypot(dx, dy) < 10) return;
+          loopDrag.moved = true;
+        }
+        const hit = timeFromClientXY(e.clientX, e.clientY, true);
+        if (hit) {
+          loopDrag.t1 = hit.t;
+          drawAllVisibleBars();
+          updateProgressRail();
+        }
+      });
+
+      function finishLoopDrag(e) {
+        if (!loopDrag.active || e.pointerId !== loopDrag.pointerId) return;
+        const wasMoved = loopDrag.moved;
+        const a = Math.min(loopDrag.t0, loopDrag.t1);
+        const b = Math.max(loopDrag.t0, loopDrag.t1);
+        const tapMi = loopDrag.tapMi;
+        const tapRawT = loopDrag.tapRawT;
+        loopDrag.active = false;
+        loopDrag.moved = false;
+        loopDrag.pointerId = null;
+
+        if (wasMoved && b - a >= 0.08) {
+          customLoopA = a;
+          customLoopB = b;
+          loopOn = true;
+          updateBarStates(false);
+          seekTo(a);
+          drawAllVisibleBars();
+          showToast(`Loop: ${formatBarBeat(a)} → ${formatBarBeat(b)} (${(b - a).toFixed(1)}s)`);
+        } else if (!wasMoved && tapMi !== undefined && measures[tapMi]) {
+          // Plain tap: seek cleanly to tapped spot
+          if (loopOn && customLoopA === null && (tapMi < loopStartM || tapMi > loopEndM)) {
+            loopStartM = tapMi;
+            loopEndM = Math.min(measures.length - 1, tapMi + loopSpanBars - 1);
+          }
+          seekTo(tapRawT);
+        } else {
+          drawAllVisibleBars();
+          updateProgressRail();
+        }
+      }
+      window.addEventListener("pointerup", finishLoopDrag);
+      window.addEventListener("pointercancel", finishLoopDrag);
 
       document.querySelectorAll("[data-stem]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -2049,8 +2237,9 @@
       });
 
       $("audioPlayer").addEventListener("ended", () => {
-        if (loopOn && measures[loopStartM]) {
-          seekTo(measures[loopStartM].start);
+        const lr = getLoopRange();
+        if (loopOn && lr) {
+          seekTo(lr[0]);
           $("audioPlayer").play().catch(() => {});
           if (!currentRec()?.audioOnly) $("videoPlayer").play().catch(() => {});
         } else {
