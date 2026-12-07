@@ -258,7 +258,7 @@ def main():
     m1_bt, m1_aud = assemble_board_tracks("margaret1", MEDIA / "margaret1_video.mp4", [m1_w2], sample_fps=10.0, lab_override=(57.0, 87.0))
 
     # 3. Margaret Set 2: Window 1 (58.0..70.0s, stopping before skipped 72.5)
-    m2_w1 = track_window_brownian(MEDIA / "margaret2_video.mp4", 58.0, 70.0, get_keys("m2", 57.0, 71.0))
+    m2_w1 = track_window_brownian(MEDIA / "margaret2_video.mp4", 51.5, 70.0, get_keys("m2", 51.0, 71.0))
     m2_bt, m2_aud = assemble_board_tracks("margaret2", MEDIA / "margaret2_video.mp4", [m2_w1], sample_fps=10.0)
 
     # Save 18-panel Follow-Hand audit sheet

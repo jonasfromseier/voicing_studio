@@ -569,6 +569,13 @@
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <defs>
+      <filter id="fretSharpen" color-interpolation-filters="sRGB">
+        <feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.45 0  -0.45 2.8 -0.45  0 -0.45 0"/>
+      </filter>
+    </defs>
+  </svg>
   <div class="shell">
     <!-- 1. Soundslice Dark Top Bar -->
     <header class="topbar">
@@ -679,6 +686,7 @@
     <div class="pop-sep"></div>
     <div class="pop-list">
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>ON</span></button>
+      <button type="button" id="popSharpenToggle" class="pop-item on"><span>Sharpen Zoom</span><span>ON</span></button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Frame Step</div>
@@ -720,7 +728,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796625949"></script>
+  <script src="data/recordings.js?v=1796633995"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -732,7 +740,10 @@
       let recIdx = 0;
       let viewMode = "follow";
       let fretsOn = true;
+      let sharpenOn = true;
       let pipOn = false;
+      let lastVideoSeekMs = 0;
+      let lastVideoPlayMs = 0;
       let activeStem = "guitar";
       let playbackRate = 0.5;
       let isPlaying = false;
@@ -1087,7 +1098,10 @@
           }
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
+          const isZoomedIn = sw < vw * 0.92;
+          if (sharpenOn && isZoomedIn) ctx.filter = "url(#fretSharpen) contrast(1.06)";
           ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
+          ctx.filter = "none";
           if (hasFrets) {
             drawBoardFretsOnCtx(
               ctx, bt, vt,
@@ -1414,14 +1428,22 @@
         if (wasPlaying) audio.play().catch(() => {});
       }
 
-      function seekTo(t) {
+      function safeSeekVideo(video, t, force = false) {
+        if (!video || video.readyState < 1) return;
+        const now = performance.now();
+        if (!force && (video.seeking || now - lastVideoSeekMs < 110)) return;
+        lastVideoSeekMs = now;
+        try { video.currentTime = t; } catch {}
+      }
+
+      function seekTo(t, isScrubbing = false) {
         const rec = currentRec();
         const dur = rec?.timeline?.duration || 30;
         curTime = Math.max(0, Math.min(dur, t));
         const audio = $("audioPlayer"), video = $("videoPlayer");
-        if (audio && audio.readyState >= 1) audio.currentTime = curTime;
-        if (video && !rec?.audioOnly && video.readyState >= 1) video.currentTime = curTime;
-        syncBarFromTime(curTime, true);
+        if (audio && audio.readyState >= 1 && !isScrubbing) audio.currentTime = curTime;
+        if (video && !rec?.audioOnly) safeSeekVideo(video, curTime, !isScrubbing);
+        syncBarFromTime(curTime, !isScrubbing);
         drawStage(curTime); drawPip(curTime);
         drawAllVisibleBars();
         updateProgressRail();
@@ -1470,7 +1492,8 @@
           audio.currentTime = curTime;
           if (video && !rec.audioOnly) {
             video.playbackRate = playbackRate;
-            video.currentTime = curTime;
+            if (Math.abs((video.currentTime || 0) - curTime) > 0.12) safeSeekVideo(video, curTime, true);
+            lastVideoPlayMs = performance.now();
             video.play().catch(() => {});
           }
           audio.play().catch(() => { isPlaying = false; setPlayUI(false); });
@@ -1486,14 +1509,29 @@
             if (curTime >= lEnd - 0.02 || curTime < lStart - 0.15) {
               curTime = lStart;
               audio.currentTime = lStart;
-              if (video && !rec.audioOnly) video.currentTime = lStart;
+              if (video && !rec.audioOnly) safeSeekVideo(video, lStart, true);
             }
           }
           if (video && !rec.audioOnly && video.readyState >= 2) {
-            const drift = video.currentTime - curTime;
-            if (Math.abs(drift) > 0.22) { video.currentTime = curTime; video.playbackRate = playbackRate; }
-            else if (Math.abs(drift) > 0.035) { video.playbackRate = Math.max(0.15, playbackRate * (1 - drift * 0.8)); }
-            else { video.playbackRate = playbackRate; }
+            const now = performance.now();
+            // Auto-resume if mobile browser paused video after a seek or buffer hiccup
+            if (video.paused && !video.seeking && now - lastVideoPlayMs > 450) {
+              lastVideoPlayMs = now;
+              video.playbackRate = playbackRate;
+              video.play().catch(() => {});
+            }
+            // Never interrupt an in-flight video seek (prevents frozen-frame loop on mobile!)
+            if (!video.seeking) {
+              const drift = video.currentTime - curTime;
+              if (Math.abs(drift) > 0.42 && now - lastVideoSeekMs > 700) {
+                safeSeekVideo(video, curTime, true);
+                video.playbackRate = playbackRate;
+              } else if (Math.abs(drift) > 0.04) {
+                video.playbackRate = Math.max(0.18, Math.min(2.0, playbackRate * (1 - drift * 0.65)));
+              } else {
+                video.playbackRate = playbackRate;
+              }
+            }
           }
           syncBarFromTime(curTime, false);
           drawBarWaveform(activeMeasureIdx);
@@ -1562,6 +1600,7 @@
           video.src = rec.video;
           video.load();
           video.onloadeddata = () => { video.currentTime = curTime; drawStage(curTime); drawPip(curTime); };
+          video.onseeked = () => { drawStage(curTime); drawPip(curTime); };
         }
 
         const hasTrack = Boolean(!rec.audioOnly && rec.boardTracks?.p?.length);
@@ -1644,6 +1683,12 @@
         $("popFretsToggle").lastElementChild.textContent = fretsOn ? "ON" : "OFF";
         drawStage(curTime); drawPip(curTime);
       });
+      $("popSharpenToggle").addEventListener("click", () => {
+        sharpenOn = !sharpenOn;
+        $("popSharpenToggle").classList.toggle("on", sharpenOn);
+        $("popSharpenToggle").lastElementChild.textContent = sharpenOn ? "ON" : "OFF";
+        drawStage(curTime);
+      });
 
       $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
       $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
@@ -1698,12 +1743,12 @@
           const sec = Math.floor(s % 60);
           return `${m}:${sec < 10 ? "0" : ""}${sec}`;
         };
-        const applyScrub = (clientX, showTip) => {
+        const applyScrub = (clientX, showTip, isDrag) => {
           const r = rail.getBoundingClientRect();
           const dur = currentRec()?.timeline?.duration || 30;
           const frac = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
           const t = frac * dur;
-          seekTo(t);
+          seekTo(t, isDrag);
           if (showTip && tip) {
             const mNum = measures[activeMeasureIdx]?.num ?? 1;
             const inCU = closeupSpans.some(([a, b]) => t >= a && t <= b);
@@ -1717,11 +1762,11 @@
           scrubbing = true;
           rail.classList.add("dragging");
           try { rail.setPointerCapture(e.pointerId); } catch {}
-          applyScrub(e.clientX, true);
+          applyScrub(e.clientX, true, true);
         });
         rail.addEventListener("pointermove", e => {
           if (!scrubbing) return;
-          applyScrub(e.clientX, true);
+          applyScrub(e.clientX, true, true);
         });
         const endScrub = e => {
           if (!scrubbing) return;
@@ -1729,6 +1774,7 @@
           rail.classList.remove("dragging");
           if (tip) tip.classList.add("hidden");
           try { rail.releasePointerCapture(e.pointerId); } catch {}
+          seekTo(curTime, false);
         };
         rail.addEventListener("pointerup", endScrub);
         rail.addEventListener("pointercancel", endScrub);
