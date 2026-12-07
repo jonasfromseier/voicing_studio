@@ -1002,15 +1002,18 @@
           }
           if (ww < 0.08 || wcSum < 0.12) return fullRes;
           wcx /= ww; wcy /= ww; wsw /= ww;
-          // Hand / Tight zoom ~1.35x closer onto his fretting hand than Neck
-          const modeDiv = (mode === "hand" || mode === "macro") ? 1.32 : 1.0;
-          const targetSwPx = Math.max(vw * 0.22, (wsw * vw) / modeDiv);
-          const wideSc = Math.max(fullSc, Math.min(fullSc * 3.8, w / targetSwPx));
+          // Hand zooms 1.85x tighter right onto Willie's fretting hand vs Neck (full guitar + neck)
+          const isHand = mode === "hand";
+          const modeDiv = isHand ? 1.85 : 1.0;
+          const handNudgeX = isHand ? 0.042 : 0.0;
+          const handNudgeY = isHand ? -0.016 : 0.0;
+          const targetSwPx = Math.max(vw * (isHand ? 0.14 : 0.24), (wsw * vw) / modeDiv);
+          const wideSc = Math.max(fullSc, Math.min(fullSc * 5.4, w / targetSwPx));
           const b = Math.max(0, Math.min(1, (wcSum - 0.12) / 0.65));
           const e = b * b * (3 - 2 * b);
           return {
-            srcX: vw * 0.5 + (wcx * vw - vw * 0.5) * e,
-            srcY: vh * 0.5 + (wcy * vh - vh * 0.5) * e,
+            srcX: vw * 0.5 + ((wcx + handNudgeX) * vw - vw * 0.5) * e,
+            srcY: vh * 0.5 + ((wcy + handNudgeY) * vh - vh * 0.5) * e,
             outX: w * 0.5,
             outY: h * 0.5,
             sc: fullSc + (wideSc - fullSc) * e,
@@ -1083,15 +1086,12 @@
         const cleanAng = Math.abs(dAng) <= dead ? 0 : (dAng - Math.sign(dAng) * dead);
         const gimbalRot = Math.max(-0.12, Math.min(0.12, cleanAng));
 
-        // Coherent zoom scale driven by smoothLen (ZERO zooming in/out pumping!)
+        // Coherent zoom scale driven by smoothLen: Neck = full 0..14; Hand = tight macro (~3.5-4 frets on fingers!)
         let uAnchor, targetNeckPx;
         if (mode === "hand") {
           const hf = sampleHandFret(bt, vt);
           uAnchor = (1 - Math.pow(2, -hf / 12)) / 0.5;
-          targetNeckPx = w * 1.38;
-        } else if (mode === "macro") {
-          uAnchor = 0.34; // frets 0..7
-          targetNeckPx = w * 1.18;
+          targetNeckPx = w * 1.85;
         } else {
           uAnchor = 0.54; // frets 0..14
           targetNeckPx = w * 0.74;
@@ -1099,7 +1099,7 @@
 
         const anchorX = nutMid[0] + dx * uAnchor;
         const anchorY = nutMid[1] + dy * uAnchor;
-        const maxSc = Math.max(w / vw, h / vh) * 4.4;
+        const maxSc = Math.max(w / vw, h / vh) * 6.0;
         const gimbalSc = Math.max(fullSc, Math.min(maxSc, targetNeckPx / smoothLen));
 
         // Smooth cinema ease-in/out between wide guitar fallback and close-up gimbal
