@@ -728,7 +728,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796640851"></script>
+  <script src="data/recordings.js?v=1796641283"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -960,13 +960,65 @@
         return bt.hand[i0] * (1 - a) + bt.hand[i1] * a;
       }
 
+      function sampleWideCam(bt, t) {
+        if (!bt || !bt.wide || !bt.wide.length) return null;
+        const fps = bt.wideFps || 2;
+        const fPos = Math.max(0, Math.min(bt.wide.length - 1, t * fps));
+        const i0 = Math.floor(fPos), i1 = Math.min(bt.wide.length - 1, i0 + 1);
+        const a = fPos - i0;
+        const r0 = bt.wide[i0], r1 = bt.wide[i1];
+        if (!Array.isArray(r0) && !Array.isArray(r1)) return null;
+        const a0 = Array.isArray(r0) ? r0 : r1;
+        const a1 = Array.isArray(r1) ? r1 : r0;
+        const c0 = Array.isArray(r0) ? 1 : 0;
+        const c1 = Array.isArray(r1) ? 1 : 0;
+        return {
+          cx: a0[0] * (1 - a) + a1[0] * a,
+          cy: a0[1] * (1 - a) + a1[1] * a,
+          sw: a0[2] * (1 - a) + a1[2] * a,
+          conf: c0 * (1 - a) + c1 * a,
+        };
+      }
+
       function computeGimbalTransform(bt, vt, mode, w, h, vw, vh) {
         const fullSc = Math.min(w / vw, h / vh);
         const fullRes = { srcX: vw * 0.5, srcY: vh * 0.5, outX: w * 0.5, outY: h * 0.5, sc: fullSc, rot: 0, zoomed: false };
-        if (!bt || !bt.p || !bt.p.length) return fullRes;
+        if (!bt || (!bt.p?.length && !bt.wide?.length)) return fullRes;
         const bw = bt.w || vw, bh = bt.h || vh;
         const rx = vw / bw, ry = vh / bh;
         const dt = 1 / (bt.fps || 25);
+
+        // Helper for wide-shot guitar fallback (keeps zoomed on Willie's guitar & hand outside close-ups!)
+        const getWideFallback = () => {
+          const wOffs = [-1.0, -0.5, 0, 0.5, 1.0];
+          const wWts = [0.12, 0.22, 0.32, 0.22, 0.12];
+          let ww = 0, wcSum = 0, wcx = 0, wcy = 0, wsw = 0;
+          for (let k = 0; k < wOffs.length; k++) {
+            const s = sampleWideCam(bt, vt + wOffs[k]);
+            if (s && s.conf > 0.05) {
+              const wt = wWts[k] * s.conf;
+              ww += wt; wcSum += wt;
+              wcx += s.cx * wt; wcy += s.cy * wt; wsw += s.sw * wt;
+            }
+          }
+          if (ww < 0.08 || wcSum < 0.12) return fullRes;
+          wcx /= ww; wcy /= ww; wsw /= ww;
+          // Hand / Tight zoom ~1.35x closer onto his fretting hand than Neck
+          const modeDiv = (mode === "hand" || mode === "macro") ? 1.32 : 1.0;
+          const targetSwPx = Math.max(vw * 0.22, (wsw * vw) / modeDiv);
+          const wideSc = Math.max(fullSc, Math.min(fullSc * 3.8, w / targetSwPx));
+          const b = Math.max(0, Math.min(1, (wcSum - 0.12) / 0.65));
+          const e = b * b * (3 - 2 * b);
+          return {
+            srcX: vw * 0.5 + (wcx * vw - vw * 0.5) * e,
+            srcY: vh * 0.5 + (wcy * vh - vh * 0.5) * e,
+            outX: w * 0.5,
+            outY: h * 0.5,
+            sc: fullSc + (wideSc - fullSc) * e,
+            rot: 0,
+            zoomed: e > 0.15 && wideSc > fullSc * 1.12,
+          };
+        };
 
         // 1. 3-frame micro-filtered instantaneous pose -> cancels 25/30fps camera shake while suppressing 1-frame tracker spikes
         const sPrev = sampleBoardPose(bt, vt - dt);
@@ -1009,7 +1061,7 @@
             angCos += Math.cos(ang) * wt;
           }
         }
-        if (wSum < 0.08 || cSum < 0.10) return fullRes;
+        if (wSum < 0.08 || cSum < 0.10) return getWideFallback();
         for (let j = 0; j < 8; j++) smAcc[j] /= wSum;
         const smoothLen = Math.max(24, lenSum / wSum);
         const smoothAng = Math.atan2(angSin, angCos);
@@ -1051,18 +1103,19 @@
         const maxSc = Math.max(w / vw, h / vh) * 4.4;
         const gimbalSc = Math.max(fullSc, Math.min(maxSc, targetNeckPx / smoothLen));
 
-        // Smooth cinema ease-in/out at close-up window boundaries
+        // Smooth cinema ease-in/out between wide guitar fallback and close-up gimbal
         const blend = Math.max(0, Math.min(1, (cSum - 0.10) / 0.65));
         const ease = blend * blend * (3 - 2 * blend);
+        const base = ease < 0.99 ? getWideFallback() : fullRes;
 
         return {
-          srcX: vw * 0.5 + (anchorX - vw * 0.5) * ease,
-          srcY: vh * 0.5 + (anchorY - vh * 0.5) * ease,
+          srcX: base.srcX + (anchorX - base.srcX) * ease,
+          srcY: base.srcY + (anchorY - base.srcY) * ease,
           outX: w * 0.5,
           outY: h * (0.5 + 0.05 * ease),
-          sc: fullSc + (gimbalSc - fullSc) * ease,
+          sc: base.sc + (gimbalSc - base.sc) * ease,
           rot: gimbalRot * ease,
-          zoomed: ease > 0.15 && gimbalSc > fullSc * 1.12,
+          zoomed: (ease > 0.15 && gimbalSc > fullSc * 1.12) || base.zoomed,
         };
       }
 
