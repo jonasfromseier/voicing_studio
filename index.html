@@ -723,7 +723,7 @@
     <div id="zoomHint" class="pop-hint">Stabilized full guitar neck (frets 0–14)</div>
     <div class="pop-sep"></div>
     <div class="pop-list">
-      <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>ON</span></button>
+      <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Numbers</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
     </div>
     <div class="pop-sep"></div>
@@ -777,6 +777,7 @@
 
       let recIdx = 0;
       let viewMode = "follow";
+      let fretStyle = "numbers"; // "numbers" (default) | "grid" | "off"
       let fretsOn = true;
       let sharpenOn = true;
       let pipOn = false;
@@ -942,28 +943,35 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
-        ctx.lineWidth = 1;
-        for (const vRail of [0, 1]) {
-          const ra = mapPt(applyH(h, pl(uOf(0), vRail)));
-          const rb = mapPt(applyH(h, pl(uOf(15), vRail)));
-          ctx.beginPath(); ctx.moveTo(ra[0], ra[1]); ctx.lineTo(rb[0], rb[1]); ctx.stroke();
+        const showGrid = fretStyle === "grid";
+        if (showGrid) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
+          ctx.lineWidth = 1;
+          for (const vRail of [0, 1]) {
+            const ra = mapPt(applyH(h, pl(uOf(0), vRail)));
+            const rb = mapPt(applyH(h, pl(uOf(15), vRail)));
+            ctx.beginPath(); ctx.moveTo(ra[0], ra[1]); ctx.lineTo(rb[0], rb[1]); ctx.stroke();
+          }
         }
 
         for (let f = 0; f <= 15; f++) {
           const u = uOf(f);
-          const fa = mapPt(applyH(h, pl(u, -0.02)));
-          const fb = mapPt(applyH(h, pl(u, 1.02)));
           const isNut = f === 0;
           const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 14;
-          ctx.strokeStyle = isNut ? "rgba(232, 93, 38, 0.95)" : (isDot ? "rgba(253, 224, 71, 0.90)" : "rgba(255, 255, 255, 0.45)");
-          ctx.lineWidth = (isNut || f === 12) ? 1.8 : (isDot ? 1.2 : 0.9);
-          ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
+          if (showGrid) {
+            const fa = mapPt(applyH(h, pl(u, -0.02)));
+            const fb = mapPt(applyH(h, pl(u, 1.02)));
+            ctx.strokeStyle = isNut ? "rgba(232, 93, 38, 0.95)" : (isDot ? "rgba(253, 224, 71, 0.90)" : "rgba(255, 255, 255, 0.45)");
+            ctx.lineWidth = (isNut || f === 12) ? 1.8 : (isDot ? 1.2 : 0.9);
+            ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
+          }
 
           if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12) {
-            const pt = mapPt(applyH(h, pl(u - 0.004, -0.45)));
-            ctx.fillStyle = "rgba(0, 0, 0, 0.80)";
-            ctx.fillText(String(f), pt[0] + 0.9, pt[1] + 0.9);
+            // In numbers-only mode, center fret numbers right above each fret space (0 on nut, 3/5/7/9/12 centered in their fret space) with zero lines over the fingers!
+            const uNum = (!showGrid && f > 0) ? 0.5 * (uOf(f - 1) + u) : (u - 0.004);
+            const pt = mapPt(applyH(h, pl(uNum, -0.45)));
+            ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+            ctx.fillText(String(f), pt[0] + 1, pt[1] + 1);
             ctx.fillStyle = isNut ? "#ff9a72" : "#fef08a";
             ctx.fillText(String(f), pt[0], pt[1]);
           }
@@ -2049,10 +2057,14 @@
       });
 
       $("popFretsToggle").addEventListener("click", () => {
-        fretsOn = !fretsOn;
+        const order = ["numbers", "grid", "off"];
+        fretStyle = order[(order.indexOf(fretStyle) + 1) % order.length];
+        fretsOn = fretStyle !== "off";
+        const lbl = fretStyle === "numbers" ? "Numbers" : (fretStyle === "grid" ? "Grid" : "OFF");
         $("popFretsToggle").classList.toggle("on", fretsOn);
-        $("popFretsToggle").lastElementChild.textContent = fretsOn ? "ON" : "OFF";
+        $("popFretsToggle").lastElementChild.textContent = lbl;
         drawStage(curTime); drawPip(curTime);
+        showToast(`Fret markers: ${lbl}`);
       });
       function toggleSharpenHd() {
         sharpenOn = !sharpenOn;
