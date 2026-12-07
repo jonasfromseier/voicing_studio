@@ -675,12 +675,11 @@
   </div>
 
   <div id="popView" class="popover hidden">
-    <div class="pop-title">Video Zoom · Gimbal v2</div>
+    <div class="pop-title">Video Zoom · Gimbal v3</div>
     <div class="pop-row">
       <button type="button" class="pop-chip" data-view="full">Full</button>
       <button type="button" class="pop-chip on" data-view="follow">Neck</button>
       <button type="button" class="pop-chip" data-view="hand">Hand</button>
-      <button type="button" class="pop-chip" data-view="macro">Tight</button>
     </div>
     <div id="zoomHint" class="pop-hint">Stabilized full guitar neck (frets 0–14)</div>
     <div class="pop-sep"></div>
@@ -1612,17 +1611,16 @@
       }
 
       const ZOOM_META = {
-        full:   { label: "Full",  hint: "Full camera frame" },
-        follow: { label: "Neck",  hint: "Stabilized full guitar neck (frets 0–14)" },
-        hand:   { label: "Hand",  hint: "Stabilized close-up following fretting hand" },
-        macro:  { label: "Tight", hint: "Stabilized macro zoom on frets 0–7" },
+        full:   { label: "Full", hint: "Full camera frame" },
+        follow: { label: "Neck", hint: "Stabilized guitar neck (frets 0–14)" },
+        hand:   { label: "Hand", hint: "Stabilized close-up following fretting hand" },
       };
 
       function setViewMode(mode) {
-        viewMode = mode;
+        viewMode = mode === "macro" ? "hand" : mode;
         const rec = currentRec();
-        const hasTrack = Boolean(rec && !rec.audioOnly && rec.boardTracks?.p?.length);
-        if (!hasTrack && (viewMode === "follow" || viewMode === "macro" || viewMode === "hand")) viewMode = "full";
+        const hasTrack = Boolean(rec && !rec.audioOnly && (rec.boardTracks?.p?.length || rec.boardTracks?.wide?.length));
+        if (!hasTrack && (viewMode === "follow" || viewMode === "hand")) viewMode = "full";
         const meta = ZOOM_META[viewMode] || ZOOM_META.full;
         if ($("zoomLbl")) $("zoomLbl").textContent = meta.label;
         if ($("seamZoomLbl")) $("seamZoomLbl").textContent = meta.label;
@@ -1702,9 +1700,9 @@
       $("btnNextBar").addEventListener("click", () => jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)));
       $("btnRecMenu").addEventListener("click", () => togglePopover("popRecs"));
 
-      // Seam pill cycles Neck -> Hand -> Tight -> Full
+      // Seam pill cycles Neck -> Hand -> Full
       $("btnSeamView").addEventListener("click", () => {
-        const order = ["follow", "hand", "macro", "full"];
+        const order = ["follow", "hand", "full"];
         const next = order[(order.indexOf(viewMode) + 1) % order.length];
         setViewMode(next);
         const meta = ZOOM_META[viewMode] || ZOOM_META.full;
