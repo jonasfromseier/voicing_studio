@@ -675,7 +675,7 @@
   </div>
 
   <div id="popView" class="popover hidden">
-    <div class="pop-title">Video Zoom (Stabilized)</div>
+    <div class="pop-title">Video Zoom · Gimbal v2</div>
     <div class="pop-row">
       <button type="button" class="pop-chip" data-view="full">Full</button>
       <button type="button" class="pop-chip on" data-view="follow">Neck</button>
@@ -966,14 +966,32 @@
         if (!bt || !bt.p || !bt.p.length) return fullRes;
         const bw = bt.w || vw, bh = bt.h || vh;
         const rx = vw / bw, ry = vh / bh;
+        const dt = 1 / (bt.fps || 25);
 
-        // Instantaneous fretboard pose at exact decoded frame timestamp vt -> welds neck rigidly to screen!
-        const inst = sampleBoardPose(bt, vt);
+        // 1. 3-frame micro-filtered instantaneous pose -> cancels 25/30fps camera shake while suppressing 1-frame tracker spikes
+        const sPrev = sampleBoardPose(bt, vt - dt);
+        const sCur  = sampleBoardPose(bt, vt);
+        const sNext = sampleBoardPose(bt, vt + dt);
+        let instPts = null, instConf = 0;
+        const tri = [[sPrev, 0.2], [sCur, 0.6], [sNext, 0.2]];
+        let tw = 0;
+        const tAcc = [0, 0, 0, 0, 0, 0, 0, 0];
+        for (const [s, wt] of tri) {
+          if (s && s.conf >= 0.20 && s.pts) {
+            tw += wt;
+            instConf += wt * s.conf;
+            for (let j = 0; j < 8; j++) tAcc[j] += s.pts[j] * wt;
+          }
+        }
+        if (tw > 0.3) {
+          instPts = tAcc.map(v => v / tw);
+          instConf /= tw;
+        }
 
-        // Wide symmetric Gaussian over +-1.2s for ultra-steady reference angle & smooth window edge blending
-        const offsets = [-1.2, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1.2];
+        // 2. Wide +-2.0s symmetric Gaussian -> rock-solid coherent zoom scale & horizon angle (ZERO zoom breathing!)
+        const offsets = [-2.0, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0];
         const weights = [0.04, 0.08, 0.13, 0.17, 0.16, 0.17, 0.13, 0.08, 0.04];
-        let wSum = 0, cSum = 0, angSin = 0, angCos = 0;
+        let wSum = 0, cSum = 0, lenSum = 0, angSin = 0, angCos = 0;
         const smAcc = [0, 0, 0, 0, 0, 0, 0, 0];
         for (let k = 0; k < offsets.length; k++) {
           const s = sampleBoardPose(bt, vt + offsets[k]);
@@ -984,16 +1002,19 @@
             for (let j = 0; j < 8; j++) smAcc[j] += s.pts[j] * wt;
             const nmx = 0.5 * (s.pts[0] + s.pts[2]) * rx, nmy = 0.5 * (s.pts[1] + s.pts[3]) * ry;
             const fmx = 0.5 * (s.pts[4] + s.pts[6]) * rx, fmy = 0.5 * (s.pts[5] + s.pts[7]) * ry;
-            const ang = Math.atan2(fmy - nmy, fmx - nmx);
+            const ddx = fmx - nmx, ddy = fmy - nmy;
+            lenSum += Math.hypot(ddx, ddy) * wt;
+            const ang = Math.atan2(ddy, ddx);
             angSin += Math.sin(ang) * wt;
             angCos += Math.cos(ang) * wt;
           }
         }
         if (wSum < 0.08 || cSum < 0.10) return fullRes;
         for (let j = 0; j < 8; j++) smAcc[j] /= wSum;
+        const smoothLen = Math.max(24, lenSum / wSum);
         const smoothAng = Math.atan2(angSin, angCos);
 
-        const usePts = (inst && inst.conf >= 0.20 && inst.pts) ? inst.pts : smAcc;
+        const usePts = (instPts && instConf >= 0.25) ? instPts : smAcc;
         const n0 = [usePts[0] * rx, usePts[1] * ry];
         const n1 = [usePts[2] * rx, usePts[3] * ry];
         const f12_0 = [usePts[4] * rx, usePts[5] * ry];
@@ -1001,16 +1022,17 @@
         const nutMid = [0.5 * (n0[0] + n1[0]), 0.5 * (n0[1] + n1[1])];
         const f12Mid = [0.5 * (f12_0[0] + f12_1[0]), 0.5 * (f12_0[1] + f12_1[1])];
         const dx = f12Mid[0] - nutMid[0], dy = f12Mid[1] - nutMid[1];
-        const instLen = Math.max(24, Math.hypot(dx, dy));
         const instAng = Math.atan2(dy, dx);
 
-        // Lock neck to a rock-steady horizon (cancels 100% of handheld roll jitter!)
+        // Soft roll stabilization with deadband (cancels real roll shake without micro-wobble)
         let dAng = smoothAng - instAng;
         while (dAng > Math.PI) dAng -= 2 * Math.PI;
         while (dAng < -Math.PI) dAng += 2 * Math.PI;
-        const gimbalRot = Math.max(-0.14, Math.min(0.14, dAng));
+        const dead = 0.008;
+        const cleanAng = Math.abs(dAng) <= dead ? 0 : (dAng - Math.sign(dAng) * dead);
+        const gimbalRot = Math.max(-0.12, Math.min(0.12, cleanAng));
 
-        // Neck-welded anchor point & constant screen-pixel scale (cancels 100% of X/Y shake & zoom pumping!)
+        // Coherent zoom scale driven by smoothLen (ZERO zooming in/out pumping!)
         let uAnchor, targetNeckPx;
         if (mode === "hand") {
           const hf = sampleHandFret(bt, vt);
@@ -1026,18 +1048,18 @@
 
         const anchorX = nutMid[0] + dx * uAnchor;
         const anchorY = nutMid[1] + dy * uAnchor;
-        const maxSc = Math.max(w / vw, h / vh) * 4.6;
-        const gimbalSc = Math.max(fullSc, Math.min(maxSc, targetNeckPx / instLen));
+        const maxSc = Math.max(w / vw, h / vh) * 4.4;
+        const gimbalSc = Math.max(fullSc, Math.min(maxSc, targetNeckPx / smoothLen));
 
-        // Smooth ease-in/out at close-up window boundaries
-        const blend = Math.max(0, Math.min(1, (cSum - 0.10) / 0.55));
+        // Smooth cinema ease-in/out at close-up window boundaries
+        const blend = Math.max(0, Math.min(1, (cSum - 0.10) / 0.65));
         const ease = blend * blend * (3 - 2 * blend);
 
         return {
           srcX: vw * 0.5 + (anchorX - vw * 0.5) * ease,
           srcY: vh * 0.5 + (anchorY - vh * 0.5) * ease,
           outX: w * 0.5,
-          outY: h * (0.5 + 0.05 * ease), // slight headroom above neck for fret numbers
+          outY: h * (0.5 + 0.05 * ease),
           sc: fullSc + (gimbalSc - fullSc) * ease,
           rot: gimbalRot * ease,
           zoomed: ease > 0.15 && gimbalSc > fullSc * 1.12,
