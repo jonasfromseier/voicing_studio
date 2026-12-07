@@ -724,8 +724,14 @@
     <div class="pop-sep"></div>
     <div class="pop-list">
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Numbers</span></button>
-      <button type="button" id="popXrayToggle" class="pop-item"><span>Finger X-Ray</span><span>OFF</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
+    </div>
+    <div class="pop-sep"></div>
+    <div class="pop-title">Finger X-Ray</div>
+    <div class="pop-row">
+      <button type="button" class="pop-chip on" data-xray="off">OFF</button>
+      <button type="button" class="pop-chip" data-xray="classic">Classic</button>
+      <button type="button" class="pop-chip" data-xray="hd">FlashVSR</button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Frame Step</div>
@@ -780,12 +786,19 @@
       let viewMode = "follow";
       let fretStyle = "numbers"; // "numbers" (default) | "grid" | "off"
       let fretsOn = true;
-      let xrayOn = false;
+      let xrayMode = "off"; // "off" | "classic" | "hd"
       let sharpenOn = true;
       let pipOn = false;
-      const cleanNeckImgs = { willie: new Image(), tom: new Image() };
-      cleanNeckImgs.willie.src = "media/willie_inv_neck.jpg";
-      cleanNeckImgs.tom.src = "media/tom_inv_neck.jpg";
+      const cleanNeckImgs = {
+        willieClassic: new Image(),
+        tomClassic: new Image(),
+        willieHd: new Image(),
+        tomHd: new Image(),
+      };
+      cleanNeckImgs.willieClassic.src = "media/willie_inv_neck.jpg";
+      cleanNeckImgs.tomClassic.src = "media/tom_inv_neck.jpg";
+      cleanNeckImgs.willieHd.src = "media/willie_inv_neck_hd.jpg";
+      cleanNeckImgs.tomHd.src = "media/tom_inv_neck_hd.jpg";
       let lastVideoSeekMs = 0;
       let lastVideoPlayMs = 0;
       let videoMediaTime = null;
@@ -948,12 +961,15 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const showXray = xrayOn && sharpenOn;
+        const showXray = xrayMode !== "off" && sharpenOn;
         const showGrid = fretStyle === "grid";
 
         if (showXray) {
           const rec = currentRec();
-          const img = rec?.id === "tom_anderson_auld_resting_chair" ? cleanNeckImgs.tom : cleanNeckImgs.willie;
+          const isTom = rec?.id === "tom_anderson_auld_resting_chair";
+          const img = xrayMode === "hd"
+            ? (isTom ? cleanNeckImgs.tomHd : cleanNeckImgs.willieHd)
+            : (isTom ? cleanNeckImgs.tomClassic : cleanNeckImgs.willieClassic);
           if (img && img.complete && img.naturalWidth > 0) {
             const u14 = uOf(14);
             const xTexOfU = u => 760.0 - (u / u14) * 720.0;
@@ -1260,7 +1276,7 @@
 
         const bt = rec.boardTracks;
         const hasTrack = Boolean(bt?.p?.length || bt?.wide?.length);
-        const hasFrets = Boolean((fretsOn || (xrayOn && sharpenOn)) && bt?.p?.length);
+        const hasFrets = Boolean((fretsOn || (xrayMode !== "off" && sharpenOn)) && bt?.p?.length);
         const isGimbal = (viewMode === "follow" || viewMode === "macro" || viewMode === "hand") && hasTrack;
         const showCanvas = isGimbal || hasFrets;
         canvas.classList.toggle("hidden", !showCanvas);
@@ -2111,12 +2127,14 @@
         drawStage(curTime); drawPip(curTime);
         showToast(`Fret markers: ${lbl}`);
       });
-      $("popXrayToggle").addEventListener("click", () => {
-        xrayOn = !xrayOn;
-        $("popXrayToggle").classList.toggle("on", xrayOn);
-        $("popXrayToggle").lastElementChild.textContent = xrayOn ? "ON" : "OFF";
-        drawStage(curTime); drawPip(curTime);
-        showToast(`Finger X-Ray: ${xrayOn ? "ON" : "OFF"}`);
+      document.querySelectorAll("[data-xray]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          xrayMode = btn.dataset.xray;
+          document.querySelectorAll("[data-xray]").forEach(b => b.classList.toggle("on", b === btn));
+          const lbl = xrayMode === "hd" ? "FlashVSR" : (xrayMode === "classic" ? "Classic" : "OFF");
+          drawStage(curTime); drawPip(curTime);
+          showToast(`Finger X-Ray: ${lbl}`);
+        });
       });
       function toggleSharpenHd() {
         sharpenOn = !sharpenOn;
