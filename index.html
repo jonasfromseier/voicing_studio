@@ -777,10 +777,13 @@
 
       let recIdx = 0;
       let viewMode = "follow";
-      let fretStyle = "numbers"; // "numbers" (default) | "grid" | "off"
+      let fretStyle = "numbers"; // "numbers" (default) | "xray" | "grid" | "off"
       let fretsOn = true;
       let sharpenOn = true;
       let pipOn = false;
+      const cleanNeckImgs = { willie: new Image(), tom: new Image() };
+      cleanNeckImgs.willie.src = "media/willie_clean_neck.jpg";
+      cleanNeckImgs.tom.src = "media/tom_clean_neck.jpg";
       let lastVideoSeekMs = 0;
       let lastVideoPlayMs = 0;
       let videoMediaTime = null;
@@ -943,7 +946,44 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
+        const showXray = fretStyle === "xray";
         const showGrid = fretStyle === "grid";
+
+        if (showXray) {
+          const rec = currentRec();
+          const img = rec?.id === "tom_anderson_auld_resting_chair" ? cleanNeckImgs.tom : cleanNeckImgs.willie;
+          if (img && img.complete && img.naturalWidth > 0) {
+            const u14 = uOf(14);
+            const xTexOfU = u => 760.0 - (u / u14) * 720.0;
+            const strips = [0, 2, 4, 6, 8, 10, 12, 14];
+            ctx.save();
+            ctx.globalAlpha = 0.48;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            for (let si = 0; si < strips.length - 1; si++) {
+              const uA = uOf(strips[si]), uB = uOf(strips[si + 1]);
+              const sxA = xTexOfU(uA), sxB = xTexOfU(uB); // sxA > sxB
+              const pAT = mapPt(applyH(h, pl(uA, 0)));
+              const pAB = mapPt(applyH(h, pl(uA, 1)));
+              const pBT = mapPt(applyH(h, pl(uB, 0)));
+              const pBB = mapPt(applyH(h, pl(uB, 1)));
+              const dxS = sxA - sxB;
+              if (Math.abs(dxS) < 1) continue;
+              const aM = (pAT[0] - pBT[0]) / dxS;
+              const bM = (pAT[1] - pBT[1]) / dxS;
+              const cM = (0.5 * ((pAB[0] - pAT[0]) + (pBB[0] - pBT[0]))) / 100.0;
+              const dM = (0.5 * ((pAB[1] - pAT[1]) + (pBB[1] - pBT[1]))) / 100.0;
+              const eM = pAT[0] - aM * sxA - cM * 10.0;
+              const fM = pAT[1] - bM * sxA - dM * 10.0;
+              ctx.save();
+              ctx.transform(aM, bM, cM, dM, eM, fM);
+              ctx.drawImage(img, sxB, 10, dxS + 0.8, 100, sxB, 10, dxS + 0.8, 100);
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+        }
+
         if (showGrid) {
           ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
           ctx.lineWidth = 1;
@@ -2057,10 +2097,10 @@
       });
 
       $("popFretsToggle").addEventListener("click", () => {
-        const order = ["numbers", "grid", "off"];
+        const order = ["numbers", "xray", "grid", "off"];
         fretStyle = order[(order.indexOf(fretStyle) + 1) % order.length];
         fretsOn = fretStyle !== "off";
-        const lbl = fretStyle === "numbers" ? "Numbers" : (fretStyle === "grid" ? "Grid" : "OFF");
+        const lbl = fretStyle === "numbers" ? "Numbers" : (fretStyle === "xray" ? "X-Ray" : (fretStyle === "grid" ? "Grid" : "OFF"));
         $("popFretsToggle").classList.toggle("on", fretsOn);
         $("popFretsToggle").lastElementChild.textContent = lbl;
         drawStage(curTime); drawPip(curTime);
