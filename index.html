@@ -433,11 +433,11 @@
     .dock-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .dock-pill {
       height: 32px;
-      padding: 0 10px;
+      padding: 0 8px;
       border-radius: 6px;
       border: 1px solid var(--bar-bdr);
       background: #121417;
@@ -648,6 +648,8 @@
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
 
+          <button id="btnHdToggle" type="button" class="dock-pill active" title="Switch between AI HD / Sharpened and Original video">HD</button>
+
           <button id="btnLoop" type="button" class="dock-icon" aria-label="Loop bar" title="Loop current bar">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
           </button>
@@ -686,7 +688,7 @@
     <div class="pop-sep"></div>
     <div class="pop-list">
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>ON</span></button>
-      <button type="button" id="popSharpenToggle" class="pop-item on"><span>Sharpen Zoom</span><span>ON</span></button>
+      <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Frame Step</div>
@@ -1162,8 +1164,8 @@
           ? videoMediaTime
           : (Number.isFinite(video.currentTime) ? video.currentTime : tHint);
 
-        // Seamless Real-ESRGAN 4x HD close-up playback when available & synced!
-        const hdClip = isGimbal ? findHdClip(rec, vt) : null;
+        // Seamless Real-ESRGAN 4x HD close-up playback when enabled, available & synced!
+        const hdClip = (isGimbal && sharpenOn) ? findHdClip(rec, vt) : null;
         const hdTargetT = hdClip ? Math.max(0, Math.min(hdClip.t1 - hdClip.t0, vt - hdClip.t0)) : 0;
         const hdSynced = Boolean(hdClip && hd && hd.readyState >= 2 && activeHdSrc === hdClip.src && Math.abs((hd.currentTime || 0) - hdTargetT) < 0.65);
         if (hdSynced) {
@@ -1564,7 +1566,7 @@
 
       function syncHdPlayer(rec, t, playing, forceSeek = false) {
         const hd = $("hdPlayer");
-        if (!hd || !rec || rec.audioOnly || !rec.hdClips?.length) {
+        if (!sharpenOn || !hd || !rec || rec.audioOnly || !rec.hdClips?.length) {
           if (hd && !hd.paused) hd.pause();
           return;
         }
@@ -1728,6 +1730,7 @@
         if ($("seamZoomLbl")) $("seamZoomLbl").textContent = meta.label;
         if ($("zoomHint")) $("zoomHint").textContent = meta.hint;
         if ($("btnSeamView")) $("btnSeamView").classList.toggle("hidden", Boolean(rec?.audioOnly));
+        if ($("btnHdToggle")) $("btnHdToggle").classList.toggle("hidden", Boolean(rec?.audioOnly));
         document.querySelectorAll("[data-view]").forEach(b => {
           b.classList.toggle("on", b.dataset.view === viewMode);
         });
@@ -1877,12 +1880,21 @@
         $("popFretsToggle").lastElementChild.textContent = fretsOn ? "ON" : "OFF";
         drawStage(curTime); drawPip(curTime);
       });
-      $("popSharpenToggle").addEventListener("click", () => {
+      function toggleSharpenHd() {
         sharpenOn = !sharpenOn;
         $("popSharpenToggle").classList.toggle("on", sharpenOn);
         $("popSharpenToggle").lastElementChild.textContent = sharpenOn ? "ON" : "OFF";
+        const hdBtn = $("btnHdToggle");
+        if (hdBtn) {
+          hdBtn.classList.toggle("active", sharpenOn);
+          hdBtn.textContent = sharpenOn ? "HD" : "Orig";
+        }
+        syncHdPlayer(currentRec(), curTime, isPlaying, true);
         drawStage(curTime);
-      });
+        showToast(sharpenOn ? "AI HD / Sharpened view" : "Original unsharpened video");
+      }
+      $("popSharpenToggle").addEventListener("click", toggleSharpenHd);
+      if ($("btnHdToggle")) $("btnHdToggle").addEventListener("click", toggleSharpenHd);
 
       $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
       $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
