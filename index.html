@@ -189,20 +189,34 @@
     .seam-handle {
       position: absolute;
       left: 50%;
-      bottom: -11px;
+      bottom: -12px;
       transform: translateX(-50%);
       z-index: 15;
-      width: 32px;
-      height: 22px;
-      border-radius: 6px;
+      height: 24px;
+      padding: 0 10px;
+      gap: 5px;
+      border-radius: 999px;
       border: 1px solid #d4d7de;
       background: #ffffff;
-      color: #6b7280;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      color: #374151;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
+      white-space: nowrap;
+    }
+    .seam-handle:active {
+      transform: translateX(-50%) scale(0.96);
+    }
+    .pop-hint {
+      font-size: 11px;
+      color: #9ca3af;
+      padding: 4px 6px 2px;
+      line-height: 1.35;
     }
 
     /* 3. Pure Crisp White Soundwave Sheet */
@@ -519,8 +533,9 @@
         <canvas id="stageCanvas"></canvas>
         <canvas id="pipCanvas" class="hidden"></canvas>
       </div>
-      <button id="btnSeamView" type="button" class="seam-handle" title="Camera view (Follow / Macro / Full)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>
+      <button id="btnSeamView" type="button" class="seam-handle" title="Tap to cycle zoom (Neck / Tight / Full)">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+        <span id="seamZoomLbl">Neck</span>
       </button>
     </section>
 
@@ -546,8 +561,9 @@
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
 
-          <button id="btnViewPop" type="button" class="dock-pill">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+          <button id="btnViewPop" type="button" class="dock-pill" title="Zoom & Fret Markers">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <span id="zoomLbl">Neck</span>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
 
@@ -579,16 +595,16 @@
   </div>
 
   <div id="popView" class="popover hidden">
-    <div class="pop-title">Camera &amp; Frets</div>
-    <div class="pop-list">
-      <button type="button" class="pop-item on" data-view="follow"><span>Follow Hand</span><span>✓</span></button>
-      <button type="button" class="pop-item" data-view="macro"><span>Macro Close-Up</span><span></span></button>
-      <button type="button" class="pop-item" data-view="full"><span>Full Frame + PiP</span><span></span></button>
+    <div class="pop-title">Video Zoom</div>
+    <div class="pop-row">
+      <button type="button" class="pop-chip" data-view="full">Full</button>
+      <button type="button" class="pop-chip on" data-view="follow">Neck</button>
+      <button type="button" class="pop-chip" data-view="macro">Tight</button>
     </div>
+    <div id="zoomHint" class="pop-hint">Auto-zooms onto guitar neck (frets 0–14)</div>
     <div class="pop-sep"></div>
     <div class="pop-list">
-      <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markings</span><span>ON</span></button>
-      <button type="button" id="popPipToggle" class="pop-item on"><span>Hand PiP (in Full)</span><span>ON</span></button>
+      <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>ON</span></button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Frame Step</div>
@@ -642,7 +658,7 @@
       let recIdx = 0;
       let viewMode = "follow";
       let fretsOn = true;
-      let pipOn = true;
+      let pipOn = false;
       let activeStem = "guitar";
       let playbackRate = 0.5;
       let isPlaying = false;
@@ -818,15 +834,100 @@
         return kfs[kfs.length - 1][1];
       }
 
+      function sampleBoardPose(bt, t) {
+        if (!bt || !bt.p || !bt.p.length) return null;
+        const fps = bt.fps || 10;
+        const fPos = Math.max(0, Math.min(bt.p.length - 1, t * fps));
+        const i0 = Math.floor(fPos), i1 = Math.min(bt.p.length - 1, i0 + 1);
+        const a = fPos - i0;
+        const r0 = bt.p[i0], r1 = bt.p[i1];
+        const conf = (r0[8] ?? 1) * (1 - a) + (r1[8] ?? 1) * a;
+        if (conf < 0.05) return { conf: 0, pts: null };
+        return {
+          conf,
+          pts: [
+            r0[0] * (1 - a) + r1[0] * a, r0[1] * (1 - a) + r1[1] * a,
+            r0[2] * (1 - a) + r1[2] * a, r0[3] * (1 - a) + r1[3] * a,
+            r0[4] * (1 - a) + r1[4] * a, r0[5] * (1 - a) + r1[5] * a,
+            r0[6] * (1 - a) + r1[6] * a, r0[7] * (1 - a) + r1[7] * a,
+          ],
+        };
+      }
+
+      function computeTrackedCrop(bt, vt, mode, stageAspect, vw, vh) {
+        if (!bt || !bt.p || !bt.p.length) return [0, 0, vw, vh];
+        const bw = bt.w || vw, bh = bt.h || vh;
+        const rx = vw / bw, ry = vh / bh;
+        const offsets = [-0.24, -0.12, 0, 0.12, 0.24];
+        const weights = [0.12, 0.22, 0.32, 0.22, 0.12];
+        let wSum = 0, cSum = 0;
+        const acc = [0, 0, 0, 0, 0, 0, 0, 0];
+        for (let k = 0; k < offsets.length; k++) {
+          const s = sampleBoardPose(bt, vt + offsets[k]);
+          if (s && s.conf > 0.05 && s.pts) {
+            const wt = weights[k] * s.conf;
+            wSum += wt;
+            cSum += weights[k] * Math.min(1, s.conf);
+            for (let j = 0; j < 8; j++) acc[j] += s.pts[j] * wt;
+          }
+        }
+        if (wSum < 0.08 || cSum < 0.12) return [0, 0, vw, vh];
+        for (let j = 0; j < 8; j++) acc[j] /= wSum;
+
+        // P4 in video pixels: nut (0..1) and fret 12 (2..3)
+        const n0 = [acc[0] * rx, acc[1] * ry];
+        const n1 = [acc[2] * rx, acc[3] * ry];
+        const f12_0 = [acc[4] * rx, acc[5] * ry];
+        const f12_1 = [acc[6] * rx, acc[7] * ry];
+
+        // Neck = frets 0..14 (1.11x past 12th); Tight = frets 0..7 (0.67x of 0..12)
+        const spanK = mode === "macro" ? 0.67 : 1.11;
+        const e0 = [n0[0] + (f12_0[0] - n0[0]) * spanK, n0[1] + (f12_0[1] - n0[1]) * spanK];
+        const e1 = [n1[0] + (f12_1[0] - n1[0]) * spanK, n1[1] + (f12_1[1] - n1[1]) * spanK];
+
+        const xs = [n0[0], n1[0], e0[0], e1[0]];
+        const ys = [n0[1], n1[1], e0[1], e1[1]];
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        const boardW = Math.max(24, maxX - minX);
+        const boardH = Math.max(16, maxY - minY);
+
+        const padW = mode === "macro" ? 1.24 : 1.20;
+        const padH = mode === "macro" ? 1.85 : 1.65;
+        let sw = Math.min(vw, Math.max(boardW * padW, vw * (mode === "macro" ? 0.14 : 0.20)));
+        let sh = sw / stageAspect;
+        if (sh < boardH * padH) {
+          sh = Math.min(vh, boardH * padH);
+          sw = Math.min(vw, sh * stageAspect);
+        }
+        if (sh > vh) { sh = vh; sw = Math.min(vw, sh * stageAspect); }
+
+        const cx = 0.5 * (minX + maxX);
+        // Shift slightly upward so fret numbers above the neck have clean headroom
+        const cy = 0.5 * (minY + maxY) - sh * 0.05;
+        let sx = Math.max(0, Math.min(vw - sw, cx - 0.5 * sw));
+        let sy = Math.max(0, Math.min(vh - sh, cy - 0.5 * sh));
+
+        // Smooth ease-in/out when entering or leaving a tracked close-up window
+        const blend = Math.max(0, Math.min(1, (cSum - 0.12) / 0.55));
+        const ease = blend * blend * (3 - 2 * blend);
+        return [
+          sx * ease,
+          sy * ease,
+          vw + (sw - vw) * ease,
+          vh + (sh - vh) * ease,
+        ];
+      }
+
       function drawStage(tHint = curTime) {
         const rec = currentRec();
         const canvas = $("stageCanvas"), video = $("videoPlayer"), stage = $("videoStage");
         if (!rec || rec.audioOnly || !canvas || !stage) return;
 
         const bt = rec.boardTracks;
-        const hasCrop = Boolean(bt?.crop?.length);
-        const hasFrets = Boolean(fretsOn && bt?.p?.length);
-        const isCropped = (viewMode === "follow" || viewMode === "macro") && hasCrop;
+        const hasTrack = Boolean(bt?.p?.length);
+        const hasFrets = Boolean(fretsOn && hasTrack);
+        const isCropped = (viewMode === "follow" || viewMode === "macro") && hasTrack;
         const showCanvas = isCropped || hasFrets;
         canvas.classList.toggle("hidden", !showCanvas);
         if (!showCanvas) return;
@@ -847,18 +948,7 @@
         const vt = Number.isFinite(video.currentTime) ? video.currentTime : tHint;
 
         if (isCropped) {
-          let [x0, y0, x1, y1] = interpBoxList(vt, bt.crop, bt.fps || 25);
-          if (viewMode === "macro") {
-            const cx = 0.5 * (x0 + x1), cy = 0.5 * (y0 + y1);
-            const nw = Math.max(0.24, (x1 - x0) / 1.45), nh = Math.max(0.20, (y1 - y0) / 1.45);
-            x0 = Math.max(0, Math.min(1 - nw, cx - 0.5 * nw));
-            y0 = Math.max(0, Math.min(1 - nh, cy - 0.5 * nh));
-            x1 = x0 + nw; y1 = y0 + nh;
-          }
-          const sx = Math.max(0, Math.min(vw - 2, x0 * vw));
-          const sy = Math.max(0, Math.min(vh - 2, y0 * vh));
-          const sw = Math.max(2, Math.min(vw - sx, (x1 - x0) * vw));
-          const sh = Math.max(2, Math.min(vh - sy, (y1 - y0) * vh));
+          const [sx, sy, sw, sh] = computeTrackedCrop(bt, vt, viewMode, w / h, vw, vh);
           const sc = Math.min(w / sw, h / sh);
           const dw = sw * sc, dh = sh * sc;
           const dx = (w - dw) * 0.5, dy = (h - dh) * 0.5;
@@ -1247,15 +1337,24 @@
         requestAnimationFrame(tick);
       }
 
+      const ZOOM_META = {
+        full:   { label: "Full",  hint: "Full camera frame" },
+        follow: { label: "Neck",  hint: "Auto-zooms onto guitar neck (frets 0–14)" },
+        macro:  { label: "Tight", hint: "Extra-close zoom on fretting hand (frets 0–7)" },
+      };
+
       function setViewMode(mode) {
         viewMode = mode;
         const rec = currentRec();
-        const hasCrop = Boolean(rec && !rec.audioOnly && rec.boardTracks?.crop?.length);
-        if (!hasCrop && (viewMode === "follow" || viewMode === "macro")) viewMode = "full";
+        const hasTrack = Boolean(rec && !rec.audioOnly && rec.boardTracks?.p?.length);
+        if (!hasTrack && (viewMode === "follow" || viewMode === "macro")) viewMode = "full";
+        const meta = ZOOM_META[viewMode] || ZOOM_META.full;
+        if ($("zoomLbl")) $("zoomLbl").textContent = meta.label;
+        if ($("seamZoomLbl")) $("seamZoomLbl").textContent = meta.label;
+        if ($("zoomHint")) $("zoomHint").textContent = meta.hint;
+        if ($("btnSeamView")) $("btnSeamView").classList.toggle("hidden", Boolean(rec?.audioOnly));
         document.querySelectorAll("[data-view]").forEach(b => {
-          const on = b.dataset.view === viewMode;
-          b.classList.toggle("on", on);
-          b.lastElementChild.textContent = on ? "✓" : "";
+          b.classList.toggle("on", b.dataset.view === viewMode);
         });
         drawStage(curTime); drawPip(curTime);
       }
@@ -1297,8 +1396,8 @@
           video.onloadeddata = () => { video.currentTime = curTime; drawStage(curTime); drawPip(curTime); };
         }
 
-        const hasCrop = Boolean(!rec.audioOnly && rec.boardTracks?.crop?.length);
-        setViewMode(hasCrop ? "follow" : "full");
+        const hasTrack = Boolean(!rec.audioOnly && rec.boardTracks?.p?.length);
+        setViewMode(hasTrack ? "follow" : "full");
 
         if (!rec.audio?.[activeStem]) activeStem = rec.audio?.guitar ? "guitar" : "mix";
         document.querySelectorAll("[data-stem]").forEach(b => {
@@ -1325,12 +1424,13 @@
       $("btnNextBar").addEventListener("click", () => jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)));
       $("btnRecMenu").addEventListener("click", () => togglePopover("popRecs"));
 
-      // Seam handle cycles Follow -> Macro -> Full
+      // Seam pill cycles Neck -> Tight -> Full
       $("btnSeamView").addEventListener("click", () => {
         const order = ["follow", "macro", "full"];
         const next = order[(order.indexOf(viewMode) + 1) % order.length];
         setViewMode(next);
-        showToast(next === "follow" ? "Follow Hand" : (next === "macro" ? "Macro Close-Up" : "Full Frame + PiP"));
+        const meta = ZOOM_META[viewMode] || ZOOM_META.full;
+        showToast(`Zoom: ${meta.label}`);
       });
 
       $("btnSpeed").addEventListener("click", () => togglePopover("popSpeed"));
@@ -1374,12 +1474,6 @@
         $("popFretsToggle").classList.toggle("on", fretsOn);
         $("popFretsToggle").lastElementChild.textContent = fretsOn ? "ON" : "OFF";
         drawStage(curTime); drawPip(curTime);
-      });
-      $("popPipToggle").addEventListener("click", () => {
-        pipOn = !pipOn;
-        $("popPipToggle").classList.toggle("on", pipOn);
-        $("popPipToggle").lastElementChild.textContent = pipOn ? "ON" : "OFF";
-        drawPip(curTime);
       });
 
       $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
