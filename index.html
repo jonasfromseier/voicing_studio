@@ -265,6 +265,38 @@
       color: #a3a9b5;
       letter-spacing: 0.02em;
     }
+    .bar-voicings {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 0 0 4px;
+      padding: 0 2px;
+    }
+    .voicing-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #f4f5f8;
+      border: 1px solid #e2e5ec;
+      color: #181a1f;
+      font-size: 11px;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .voicing-chip:hover {
+      background: #fff3ed;
+      border-color: #f4a482;
+    }
+    .voicing-ch {
+      font-weight: 700;
+      color: #181a1f;
+    }
+    .voicing-tab {
+      font-size: 9.5px;
+      color: #6b7280;
+    }
 
     /* Engraved Rhythm Staff Container (pure white) */
     .wave-frame {
@@ -730,7 +762,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796647675"></script>
+  <script src="data/recordings.js?v=1796654562"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -1481,11 +1513,17 @@
           const block = document.createElement("div");
           block.className = "bar-block";
           block.dataset.mi = mi;
+          const vHtml = (m.voicings && m.voicings.length)
+            ? `<div class="bar-voicings">${m.voicings.map((v, vi) =>
+                `<button type="button" class="voicing-chip" data-vb="${v.b ?? 0}" title="Jump to beat ${(v.b ?? 0) + 1} (${v.ch} · ${v.tab})"><span class="voicing-ch">${v.ch}</span><span class="voicing-tab mono">${v.tab}</span></button>`
+              ).join("")}</div>`
+            : "";
           block.innerHTML = `
             <div class="bar-head">
               <span class="bar-num-italic">${m.num}</span>
               <span class="bar-beats-lbl mono">${m.start.toFixed(1)}s</span>
             </div>
+            ${vHtml}
             <div class="wave-frame"><canvas></canvas></div>
             <div class="bar-note-wrap">
               <input type="text" class="bar-note-inp" placeholder="Add note…" value="${(notes[m.num] || "").replace(/"/g, "&quot;")}" />
@@ -1493,6 +1531,20 @@
           `;
           const cvs = block.querySelector("canvas");
           barCanvases.push(cvs);
+
+          block.querySelectorAll(".voicing-chip").forEach(chip => {
+            chip.addEventListener("click", e => {
+              e.stopPropagation();
+              closePopovers();
+              const bIdx = Number(chip.dataset.vb) || 0;
+              const targetT = m.start + (bIdx / 4) * (m.end - m.start);
+              if (loopOn && (mi < loopStartM || mi > loopEndM)) {
+                loopStartM = mi;
+                loopEndM = Math.min(measures.length - 1, mi + loopSpanBars - 1);
+              }
+              seekTo(targetT);
+            });
+          });
 
           // Tap anywhere inside the soundwave bar to jump to that exact time!
           block.querySelector(".wave-frame").addEventListener("click", e => {
