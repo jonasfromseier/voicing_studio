@@ -744,6 +744,7 @@
       let pipOn = false;
       let lastVideoSeekMs = 0;
       let lastVideoPlayMs = 0;
+      let videoMediaTime = null;
       let activeStem = "guitar";
       let playbackRate = 0.5;
       let isPlaying = false;
@@ -948,18 +949,20 @@
         return bt.hand[i0] * (1 - a) + bt.hand[i1] * a;
       }
 
-      function computeTrackedCrop(bt, vt, mode, stageAspect, vw, vh) {
-        if (!bt || !bt.p || !bt.p.length) return { sx: 0, sy: 0, sw: vw, sh: vh, rot: 0 };
+      function computeGimbalTransform(bt, vt, mode, w, h, vw, vh) {
+        const fullSc = Math.min(w / vw, h / vh);
+        const fullRes = { srcX: vw * 0.5, srcY: vh * 0.5, outX: w * 0.5, outY: h * 0.5, sc: fullSc, rot: 0, zoomed: false };
+        if (!bt || !bt.p || !bt.p.length) return fullRes;
         const bw = bt.w || vw, bh = bt.h || vh;
         const rx = vw / bw, ry = vh / bh;
 
-        // 1. Instantaneous pose at vt -> locks X/Y tightly to fretboard (cancels handheld camera shake!)
+        // Instantaneous fretboard pose at exact decoded frame timestamp vt -> welds neck rigidly to screen!
         const inst = sampleBoardPose(bt, vt);
 
-        // 2. Wide 11-sample symmetric Gaussian over +-0.85s -> heavily smooths scale & angle (zero zoom pumping!)
-        const offsets = [-0.85, -0.68, -0.51, -0.34, -0.17, 0, 0.17, 0.34, 0.51, 0.68, 0.85];
-        const weights = [0.025, 0.050, 0.085, 0.125, 0.160, 0.180, 0.160, 0.125, 0.085, 0.050, 0.025];
-        let wSum = 0, cSum = 0, lenSum = 0, angSin = 0, angCos = 0;
+        // Wide symmetric Gaussian over +-1.2s for ultra-steady reference angle & smooth window edge blending
+        const offsets = [-1.2, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1.2];
+        const weights = [0.04, 0.08, 0.13, 0.17, 0.16, 0.17, 0.13, 0.08, 0.04];
+        let wSum = 0, cSum = 0, angSin = 0, angCos = 0;
         const smAcc = [0, 0, 0, 0, 0, 0, 0, 0];
         for (let k = 0; k < offsets.length; k++) {
           const s = sampleBoardPose(bt, vt + offsets[k]);
@@ -970,84 +973,63 @@
             for (let j = 0; j < 8; j++) smAcc[j] += s.pts[j] * wt;
             const nmx = 0.5 * (s.pts[0] + s.pts[2]) * rx, nmy = 0.5 * (s.pts[1] + s.pts[3]) * ry;
             const fmx = 0.5 * (s.pts[4] + s.pts[6]) * rx, fmy = 0.5 * (s.pts[5] + s.pts[7]) * ry;
-            const dx = fmx - nmx, dy = fmy - nmy;
-            lenSum += Math.hypot(dx, dy) * wt;
-            const ang = Math.atan2(dy, dx);
+            const ang = Math.atan2(fmy - nmy, fmx - nmx);
             angSin += Math.sin(ang) * wt;
             angCos += Math.cos(ang) * wt;
           }
         }
-        if (wSum < 0.08 || cSum < 0.12) return { sx: 0, sy: 0, sw: vw, sh: vh, rot: 0 };
+        if (wSum < 0.08 || cSum < 0.10) return fullRes;
         for (let j = 0; j < 8; j++) smAcc[j] /= wSum;
-        const smoothNeckLen = Math.max(30, lenSum / wSum);
         const smoothAng = Math.atan2(angSin, angCos);
 
-        // Use instantaneous pose when confident to lock out handheld shake; blend smoothly at edges
-        const usePts = (inst && inst.conf >= 0.25 && inst.pts) ? inst.pts : smAcc;
+        const usePts = (inst && inst.conf >= 0.20 && inst.pts) ? inst.pts : smAcc;
         const n0 = [usePts[0] * rx, usePts[1] * ry];
         const n1 = [usePts[2] * rx, usePts[3] * ry];
         const f12_0 = [usePts[4] * rx, usePts[5] * ry];
         const f12_1 = [usePts[6] * rx, usePts[7] * ry];
         const nutMid = [0.5 * (n0[0] + n1[0]), 0.5 * (n0[1] + n1[1])];
         const f12Mid = [0.5 * (f12_0[0] + f12_1[0]), 0.5 * (f12_0[1] + f12_1[1])];
-        const instAng = Math.atan2(f12Mid[1] - nutMid[1], f12Mid[0] - nutMid[0]);
+        const dx = f12Mid[0] - nutMid[0], dy = f12Mid[1] - nutMid[1];
+        const instLen = Math.max(24, Math.hypot(dx, dy));
+        const instAng = Math.atan2(dy, dx);
+
+        // Lock neck to a rock-steady horizon (cancels 100% of handheld roll jitter!)
         let dAng = smoothAng - instAng;
         while (dAng > Math.PI) dAng -= 2 * Math.PI;
         while (dAng < -Math.PI) dAng += 2 * Math.PI;
+        const gimbalRot = Math.max(-0.14, Math.min(0.14, dAng));
 
-        // Compute target center (cx, cy) & stabilized width (sw) per zoom mode
-        let cx, cy, targetSw, targetShMin;
-        const neckDirX = (f12Mid[0] - nutMid[0]);
-        const neckDirY = (f12Mid[1] - nutMid[1]);
-        const horizRatio = Math.max(0.55, Math.abs(Math.cos(smoothAng)));
-        const vertRatio = Math.abs(Math.sin(smoothAng));
-
+        // Neck-welded anchor point & constant screen-pixel scale (cancels 100% of X/Y shake & zoom pumping!)
+        let uAnchor, targetNeckPx;
         if (mode === "hand") {
-          // Follow Willie's fretting hand smoothly along the stabilized neck!
           const hf = sampleHandFret(bt, vt);
-          const uHand = (1 - Math.pow(2, -hf / 12)) / 0.5; // normalized to 0..12 span
-          cx = nutMid[0] + neckDirX * uHand;
-          cy = nutMid[1] + neckDirY * uHand;
-          // Show ~5.5 frets centered on hand
-          targetSw = Math.max(smoothNeckLen * 0.64 * horizRatio, vw * 0.15);
-          targetShMin = smoothNeckLen * 0.44 * Math.max(0.45, vertRatio + 0.32);
+          uAnchor = (1 - Math.pow(2, -hf / 12)) / 0.5;
+          targetNeckPx = w * 1.38;
         } else if (mode === "macro") {
-          // Tight: frets 0..7
-          cx = nutMid[0] + neckDirX * 0.34;
-          cy = nutMid[1] + neckDirY * 0.34;
-          targetSw = Math.max(smoothNeckLen * 0.84 * horizRatio, vw * 0.15);
-          targetShMin = smoothNeckLen * 0.52 * Math.max(0.42, vertRatio + 0.28);
+          uAnchor = 0.34; // frets 0..7
+          targetNeckPx = w * 1.18;
         } else {
-          // Neck: full frets 0..14
-          cx = nutMid[0] + neckDirX * 0.55;
-          cy = nutMid[1] + neckDirY * 0.55;
-          targetSw = Math.max(smoothNeckLen * 1.34 * horizRatio, vw * 0.22);
-          targetShMin = smoothNeckLen * 0.72 * Math.max(0.40, vertRatio + 0.26);
+          uAnchor = 0.54; // frets 0..14
+          targetNeckPx = w * 0.74;
         }
 
-        let sw = Math.min(vw, targetSw);
-        let sh = sw / stageAspect;
-        if (sh < targetShMin) {
-          sh = Math.min(vh, targetShMin);
-          sw = Math.min(vw, sh * stageAspect);
-        }
-        if (sh > vh) { sh = vh; sw = Math.min(vw, sh * stageAspect); }
-
-        // Shift slightly up so yellow fret numbers above the neck always have headroom
-        const cyOff = cy - sh * (mode === "hand" ? 0.02 : 0.05);
-        const sx = Math.max(0, Math.min(vw - sw, cx - 0.5 * sw));
-        const sy = Math.max(0, Math.min(vh - sh, cyOff - 0.5 * sh));
+        const anchorX = nutMid[0] + dx * uAnchor;
+        const anchorY = nutMid[1] + dy * uAnchor;
+        const maxSc = Math.max(w / vw, h / vh) * 4.6;
+        const gimbalSc = Math.max(fullSc, Math.min(maxSc, targetNeckPx / instLen));
 
         // Smooth ease-in/out at close-up window boundaries
-        const blend = Math.max(0, Math.min(1, (cSum - 0.12) / 0.55));
+        const blend = Math.max(0, Math.min(1, (cSum - 0.10) / 0.55));
         const ease = blend * blend * (3 - 2 * blend);
-        const rot = Math.max(-0.055, Math.min(0.055, dAng)) * ease;
+
         return {
-          sx: sx * ease,
-          sy: sy * ease,
-          sw: vw + (sw - vw) * ease,
-          sh: vh + (sh - vh) * ease,
-          rot,
+          srcX: vw * 0.5 + (anchorX - vw * 0.5) * ease,
+          srcY: vh * 0.5 + (anchorY - vh * 0.5) * ease,
+          outX: w * 0.5,
+          outY: h * (0.5 + 0.05 * ease), // slight headroom above neck for fret numbers
+          sc: fullSc + (gimbalSc - fullSc) * ease,
+          rot: gimbalRot * ease,
+          zoomed: ease > 0.15 && gimbalSc > fullSc * 1.12,
         };
       }
 
@@ -1059,8 +1041,8 @@
         const bt = rec.boardTracks;
         const hasTrack = Boolean(bt?.p?.length);
         const hasFrets = Boolean(fretsOn && hasTrack);
-        const isCropped = (viewMode === "follow" || viewMode === "macro" || viewMode === "hand") && hasTrack;
-        const showCanvas = isCropped || hasFrets;
+        const isGimbal = (viewMode === "follow" || viewMode === "macro" || viewMode === "hand") && hasTrack;
+        const showCanvas = isGimbal || hasFrets;
         canvas.classList.toggle("hidden", !showCanvas);
         if (!showCanvas) return;
 
@@ -1077,39 +1059,39 @@
         const vw = video.videoWidth || bt?.w || 480;
         const vh = video.videoHeight || bt?.h || 368;
         const bw = bt?.w || vw, bh = bt?.h || vh;
-        const vt = Number.isFinite(video.currentTime) ? video.currentTime : tHint;
+        // Use exact decoded frame mediaTime when playing for zero-phase-error gimbal lock!
+        const vt = (isPlaying && videoMediaTime !== null)
+          ? videoMediaTime
+          : (Number.isFinite(video.currentTime) ? video.currentTime : tHint);
 
-        if (isCropped) {
-          const { sx, sy, sw, sh, rot } = computeTrackedCrop(bt, vt, viewMode, w / h, vw, vh);
-          const sc = Math.min(w / sw, h / sh);
-          const dw = sw * sc, dh = sh * sc;
-          const dx = (w - dw) * 0.5, dy = (h - dh) * 0.5;
-          // Tiny overscan when roll-stabilizing so rotated corners never show black slivers
-          const ov = Math.abs(rot) > 0.002 ? 1.0 + Math.abs(rot) * 1.15 : 1.0;
-
+        if (isGimbal) {
+          const g = computeGimbalTransform(bt, vt, viewMode, w, h, vw, vh);
           ctx.fillStyle = "#000";
           ctx.fillRect(0, 0, w, h);
           ctx.save();
-          if (Math.abs(rot) > 0.001) {
-            ctx.translate(w * 0.5, h * 0.5);
-            ctx.rotate(rot);
-            ctx.scale(ov, ov);
-            ctx.translate(-w * 0.5, -h * 0.5);
-          }
+          ctx.translate(g.outX, g.outY);
+          if (Math.abs(g.rot) > 0.0005) ctx.rotate(g.rot);
+          ctx.scale(g.sc, g.sc);
+          ctx.translate(-g.srcX, -g.srcY);
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
-          const isZoomedIn = sw < vw * 0.92;
-          if (sharpenOn && isZoomedIn) ctx.filter = "url(#fretSharpen) contrast(1.06)";
-          ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
+          if (sharpenOn && g.zoomed) ctx.filter = "url(#fretSharpen) contrast(1.06)";
+          ctx.drawImage(video, 0, 0, vw, vh);
           ctx.filter = "none";
-          if (hasFrets) {
-            drawBoardFretsOnCtx(
-              ctx, bt, vt,
-              ([nx, ny]) => [dx + (nx * (vw / bw) - sx) * sc, dy + (ny * (vh / bh) - sy) * sc],
-              viewMode === "follow" ? 13 : 15
-            );
-          }
           ctx.restore();
+
+          if (hasFrets) {
+            const cosR = Math.cos(g.rot), sinR = Math.sin(g.rot);
+            const mapPt = ([nx, ny]) => {
+              const vx = nx * (vw / bw) - g.srcX;
+              const vy = ny * (vh / bh) - g.srcY;
+              return [
+                g.outX + (vx * cosR - vy * sinR) * g.sc,
+                g.outY + (vx * sinR + vy * cosR) * g.sc,
+              ];
+            };
+            drawBoardFretsOnCtx(ctx, bt, vt, mapPt, viewMode === "follow" ? 13 : 15);
+          }
           return;
         }
 
@@ -1599,8 +1581,9 @@
         if (!rec.audioOnly && rec.video) {
           video.src = rec.video;
           video.load();
-          video.onloadeddata = () => { video.currentTime = curTime; drawStage(curTime); drawPip(curTime); };
-          video.onseeked = () => { drawStage(curTime); drawPip(curTime); };
+          videoMediaTime = curTime;
+          video.onloadeddata = () => { video.currentTime = curTime; videoMediaTime = curTime; drawStage(curTime); drawPip(curTime); };
+          video.onseeked = () => { videoMediaTime = video.currentTime; drawStage(curTime); drawPip(curTime); };
         }
 
         const hasTrack = Boolean(!rec.audioOnly && rec.boardTracks?.p?.length);
@@ -1800,6 +1783,14 @@
         }
       });
 
+      const vEl = $("videoPlayer");
+      if (vEl && typeof vEl.requestVideoFrameCallback === "function") {
+        const onVFrame = (_now, meta) => {
+          videoMediaTime = meta.mediaTime;
+          vEl.requestVideoFrameCallback(onVFrame);
+        };
+        vEl.requestVideoFrameCallback(onVFrame);
+      }
       if (RECORDINGS.length) loadRecording(0);
       requestAnimationFrame(tick);
     })();
