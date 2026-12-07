@@ -607,6 +607,7 @@
     <section class="video-section">
       <div id="videoStage" class="stage-wrap">
         <video id="videoPlayer" playsinline webkit-playsinline muted preload="auto"></video>
+        <video id="hdPlayer" playsinline webkit-playsinline muted preload="auto" style="display:none"></video>
         <canvas id="stageCanvas"></canvas>
         <canvas id="pipCanvas" class="hidden"></canvas>
       </div>
@@ -727,7 +728,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796641283"></script>
+  <script src="data/recordings.js?v=1796643352"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -744,6 +745,10 @@
       let lastVideoSeekMs = 0;
       let lastVideoPlayMs = 0;
       let videoMediaTime = null;
+      let hdMediaTime = null;
+      let lastHdSeekMs = 0;
+      let lastHdPlayMs = 0;
+      let activeHdSrc = "";
       let hasVFC = false;
       let activeStem = "guitar";
       let playbackRate = 0.5;
@@ -1118,14 +1123,22 @@
         };
       }
 
+      function findHdClip(rec, t) {
+        if (!rec || !rec.hdClips || !rec.hdClips.length) return null;
+        for (const c of rec.hdClips) {
+          if (t >= c.t0 + 0.04 && t <= c.t1 - 0.04) return c;
+        }
+        return null;
+      }
+
       function drawStage(tHint = curTime) {
         const rec = currentRec();
-        const canvas = $("stageCanvas"), video = $("videoPlayer"), stage = $("videoStage");
+        const canvas = $("stageCanvas"), video = $("videoPlayer"), hd = $("hdPlayer"), stage = $("videoStage");
         if (!rec || rec.audioOnly || !canvas || !stage) return;
 
         const bt = rec.boardTracks;
-        const hasTrack = Boolean(bt?.p?.length);
-        const hasFrets = Boolean(fretsOn && hasTrack);
+        const hasTrack = Boolean(bt?.p?.length || bt?.wide?.length);
+        const hasFrets = Boolean(fretsOn && bt?.p?.length);
         const isGimbal = (viewMode === "follow" || viewMode === "macro" || viewMode === "hand") && hasTrack;
         const showCanvas = isGimbal || hasFrets;
         canvas.classList.toggle("hidden", !showCanvas);
@@ -1148,6 +1161,51 @@
         const vt = (isPlaying && videoMediaTime !== null)
           ? videoMediaTime
           : (Number.isFinite(video.currentTime) ? video.currentTime : tHint);
+
+        // Seamless Real-ESRGAN 4x HD close-up playback when available & synced!
+        const hdClip = isGimbal ? findHdClip(rec, vt) : null;
+        const hdTargetT = hdClip ? Math.max(0, Math.min(hdClip.t1 - hdClip.t0, vt - hdClip.t0)) : 0;
+        const hdSynced = Boolean(hdClip && hd && hd.readyState >= 2 && activeHdSrc === hdClip.src && Math.abs((hd.currentTime || 0) - hdTargetT) < 0.65);
+        if (hdSynced) {
+          const hw = hd.videoWidth || hdClip.w || 960;
+          const hh = hd.videoHeight || hdClip.h || 540;
+          const ht = (isPlaying && hdMediaTime !== null) ? hdMediaTime : hd.currentTime;
+          const hdBt = { fps: hdClip.fps, w: hdClip.w, h: hdClip.h, wNut: bt.wNut, w12: bt.w12, p: hdClip.p };
+          const baseSc = Math.min(w / hw, h / hh);
+          let sc = baseSc, srcX = hw * 0.5, srcY = hh * 0.5, outX = w * 0.5, outY = h * 0.5;
+          if (viewMode === "hand") {
+            const hp = sampleBoardPose(hdBt, ht);
+            if (hp && hp.pts) {
+              const rxH = hw / hdClip.w, ryH = hh / hdClip.h;
+              const nutM = [0.5 * (hp.pts[0] + hp.pts[2]) * rxH, 0.5 * (hp.pts[1] + hp.pts[3]) * ryH];
+              const f12M = [0.5 * (hp.pts[4] + hp.pts[6]) * rxH, 0.5 * (hp.pts[5] + hp.pts[7]) * ryH];
+              const hf = sampleHandFret(bt, vt);
+              const uH = (1 - Math.pow(2, -hf / 12)) / 0.5;
+              srcX = nutM[0] + (f12M[0] - nutM[0]) * uH;
+              srcY = nutM[1] + (f12M[1] - nutM[1]) * uH;
+              sc = baseSc * 2.15;
+              outY = h * 0.53;
+            }
+          }
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, w, h);
+          ctx.save();
+          ctx.translate(outX, outY);
+          ctx.scale(sc, sc);
+          ctx.translate(-srcX, -srcY);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(hd, 0, 0, hw, hh);
+          ctx.restore();
+          if (hasFrets) {
+            const mapPt = ([nx, ny]) => [
+              outX + (nx * (hw / hdClip.w) - srcX) * sc,
+              outY + (ny * (hh / hdClip.h) - srcY) * sc,
+            ];
+            drawBoardFretsOnCtx(ctx, hdBt, ht, mapPt, viewMode === "hand" ? 15 : 13);
+          }
+          return;
+        }
 
         if (isGimbal) {
           const g = computeGimbalTransform(bt, vt, viewMode, w, h, vw, vh);
@@ -1504,6 +1562,45 @@
         try { video.currentTime = t; } catch {}
       }
 
+      function syncHdPlayer(rec, t, playing, forceSeek = false) {
+        const hd = $("hdPlayer");
+        if (!hd || !rec || rec.audioOnly || !rec.hdClips?.length) {
+          if (hd && !hd.paused) hd.pause();
+          return;
+        }
+        const clip = findHdClip(rec, t);
+        if (!clip) {
+          if (!hd.paused) hd.pause();
+          return;
+        }
+        if (activeHdSrc !== clip.src) {
+          activeHdSrc = clip.src;
+          hd.src = clip.src;
+          hd.load();
+          hdMediaTime = Math.max(0, t - clip.t0);
+        }
+        const target = Math.max(0, Math.min(clip.t1 - clip.t0, t - clip.t0));
+        const now = performance.now();
+        if (hd.readyState >= 1) {
+          if (forceSeek || (!hd.seeking && Math.abs((hd.currentTime || 0) - target) > 0.35 && now - lastHdSeekMs > 650)) {
+            lastHdSeekMs = now;
+            try { hd.currentTime = target; } catch {}
+          }
+        }
+        if (playing) {
+          if (hd.paused && !hd.seeking && hd.readyState >= 2 && now - lastHdPlayMs > 450) {
+            lastHdPlayMs = now;
+            hd.playbackRate = playbackRate;
+            hd.play().catch(() => {});
+          } else if (!hd.paused && !hd.seeking) {
+            const drift = hd.currentTime - target;
+            hd.playbackRate = Math.abs(drift) > 0.04 ? Math.max(0.18, Math.min(2.0, playbackRate * (1 - drift * 0.65))) : playbackRate;
+          }
+        } else if (!hd.paused) {
+          hd.pause();
+        }
+      }
+
       function seekTo(t, isScrubbing = false) {
         const rec = currentRec();
         const dur = rec?.timeline?.duration || 30;
@@ -1511,6 +1608,7 @@
         const audio = $("audioPlayer"), video = $("videoPlayer");
         if (audio && audio.readyState >= 1 && !isScrubbing) audio.currentTime = curTime;
         if (video && !rec?.audioOnly) safeSeekVideo(video, curTime, !isScrubbing);
+        syncHdPlayer(rec, curTime, isPlaying, !isScrubbing);
         syncBarFromTime(curTime, !isScrubbing);
         drawStage(curTime); drawPip(curTime);
         drawAllVisibleBars();
@@ -1546,12 +1644,13 @@
       }
 
       function togglePlay() {
-        const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer");
+        const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer"), hd = $("hdPlayer");
         if (!rec || !audio) return;
         if (isPlaying) {
           isPlaying = false;
           audio.pause();
           if (video && !rec.audioOnly) video.pause();
+          if (hd) hd.pause();
           setPlayUI(false);
         } else {
           isPlaying = true;
@@ -1564,6 +1663,7 @@
             lastVideoPlayMs = performance.now();
             video.play().catch(() => {});
           }
+          syncHdPlayer(rec, curTime, true, true);
           audio.play().catch(() => { isPlaying = false; setPlayUI(false); });
         }
       }
@@ -1578,6 +1678,7 @@
               curTime = lStart;
               audio.currentTime = lStart;
               if (video && !rec.audioOnly) safeSeekVideo(video, lStart, true);
+              syncHdPlayer(rec, lStart, true, true);
             }
           }
           if (video && !rec.audioOnly && video.readyState >= 2) {
@@ -1601,6 +1702,7 @@
               }
             }
           }
+          syncHdPlayer(rec, curTime, true, false);
           syncBarFromTime(curTime, false);
           drawBarWaveform(activeMeasureIdx);
           updateProgressRail();
@@ -1671,7 +1773,31 @@
           video.onseeked = () => { videoMediaTime = video.currentTime; drawStage(curTime); drawPip(curTime); };
         }
 
-        const hasTrack = Boolean(!rec.audioOnly && rec.boardTracks?.p?.length);
+        const hd = $("hdPlayer");
+        if (hd) {
+          hd.pause();
+          hdMediaTime = null;
+          if (!rec.audioOnly && rec.hdClips?.length) {
+            activeHdSrc = rec.hdClips[0].src;
+            hd.src = activeHdSrc;
+            hd.load();
+            hd.onloadeddata = () => {
+              const c = findHdClip(currentRec(), curTime);
+              if (c && activeHdSrc === c.src) {
+                const target = Math.max(0, Math.min(c.t1 - c.t0, curTime - c.t0));
+                try { hd.currentTime = target; } catch {}
+                hdMediaTime = target;
+              }
+              drawStage(curTime);
+            };
+            hd.onseeked = () => { hdMediaTime = hd.currentTime; drawStage(curTime); };
+          } else {
+            activeHdSrc = "";
+            hd.removeAttribute("src");
+          }
+        }
+
+        const hasTrack = Boolean(!rec.audioOnly && (rec.boardTracks?.p?.length || rec.boardTracks?.wide?.length));
         setViewMode(hasTrack ? "follow" : "full");
 
         if (!rec.audio?.[activeStem]) activeStem = rec.audio?.guitar ? "guitar" : "mix";
@@ -1877,6 +2003,15 @@
           vEl.requestVideoFrameCallback(onVFrame);
         };
         vEl.requestVideoFrameCallback(onVFrame);
+      }
+      const hdEl = $("hdPlayer");
+      if (hdEl && typeof hdEl.requestVideoFrameCallback === "function") {
+        const onHdFrame = (_now, meta) => {
+          hdMediaTime = meta.mediaTime;
+          drawStage(curTime);
+          hdEl.requestVideoFrameCallback(onHdFrame);
+        };
+        hdEl.requestVideoFrameCallback(onHdFrame);
       }
       if (RECORDINGS.length) loadRecording(0);
       requestAnimationFrame(tick);
