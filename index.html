@@ -1811,6 +1811,7 @@
 
         measures = (rec.measures || []).map((m, mi) => ({
           num: m.num, start: m.start, end: m.end,
+          voicings: m.voicings || null,
           beats: (m.beats || []).map(b => ({ ...b, mi })),
         }));
         flatBeats = [];
