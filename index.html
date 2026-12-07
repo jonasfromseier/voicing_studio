@@ -313,13 +313,37 @@
       z-index: 30;
       padding-bottom: env(safe-area-inset-bottom);
     }
-    /* Thin Orange Progress Bar along top edge of bottom dock */
+    /* Draggable Scrubber Rail with Close-Up Window Markers along top edge of bottom dock */
     .progress-rail {
       position: relative;
-      height: 5px;
+      height: 8px;
       width: 100%;
-      background: #30343c;
+      background: #2c3038;
       cursor: pointer;
+      touch-action: none;
+      user-select: none;
+    }
+    .progress-rail::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -16px;
+      bottom: -10px;
+    }
+    .progress-closeups {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .progress-cu {
+      position: absolute;
+      top: 0;
+      height: 3px;
+      background: #fde047;
+      box-shadow: 0 0 4px rgba(253, 224, 71, 0.55);
+      border-radius: 1px;
     }
     .progress-loop {
       position: absolute;
@@ -327,14 +351,60 @@
       bottom: 0;
       background: rgba(232, 93, 38, 0.35);
       pointer-events: none;
+      z-index: 2;
     }
     .progress-fill {
       position: absolute;
       top: 0;
       left: 0;
       bottom: 0;
-      background: var(--orange);
+      background: rgba(232, 93, 38, 0.88);
       pointer-events: none;
+      z-index: 3;
+    }
+    .progress-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--orange);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 5;
+      transition: transform 0.1s ease;
+    }
+    .progress-rail.dragging .progress-thumb {
+      transform: translate(-50%, -50%) scale(1.35);
+    }
+    .progress-tip {
+      position: absolute;
+      bottom: 18px;
+      left: 0%;
+      transform: translateX(-50%);
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #14161a;
+      color: #f3f4f6;
+      border: 1px solid #353942;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      z-index: 20;
+    }
+    .progress-tip .cu-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fde047;
+      margin-left: 5px;
+      vertical-align: middle;
     }
 
     .transport-row {
@@ -546,9 +616,12 @@
 
     <!-- 4. Iconic Soundslice Dark Bottom Transport Bar -->
     <footer class="bottom-dock">
-      <div id="progressRail" class="progress-rail">
+      <div id="progressRail" class="progress-rail" aria-label="Seek timeline">
+        <div id="progressCloseups" class="progress-closeups"></div>
         <div id="progressLoop" class="progress-loop hidden"></div>
         <div id="progressFill" class="progress-fill" style="width:0%;"></div>
+        <div id="progressThumb" class="progress-thumb" style="left:0%;"></div>
+        <div id="progressTip" class="progress-tip mono hidden"></div>
       </div>
       <div class="transport-row">
         <button id="btnPlay" type="button" class="play-circle" aria-label="Play or Pause">
@@ -1144,10 +1217,45 @@
         for (let i = 0; i < measures.length; i++) drawBarWaveform(i);
       }
 
+      let closeupSpans = [];
+
+      function renderCloseupMarkers() {
+        const box = $("progressCloseups");
+        if (!box) return;
+        box.innerHTML = "";
+        closeupSpans = [];
+        const rec = currentRec();
+        const bt = rec?.boardTracks;
+        const dur = rec?.timeline?.duration || 30;
+        if (!bt || !bt.p || !bt.p.length || !dur) return;
+        const fps = bt.fps || 10;
+        let inSpan = false, t0 = 0;
+        for (let i = 0; i < bt.p.length; i++) {
+          const on = (bt.p[i][8] ?? 0) >= 0.35;
+          const t = i / fps;
+          if (on && !inSpan) { inSpan = true; t0 = t; }
+          else if (!on && inSpan) { inSpan = false; if (t - t0 >= 0.4) closeupSpans.push([t0, t]); }
+        }
+        if (inSpan) {
+          const tEnd = (bt.p.length - 1) / fps;
+          if (tEnd - t0 >= 0.4) closeupSpans.push([t0, tEnd]);
+        }
+        closeupSpans.forEach(([a, b]) => {
+          const el = document.createElement("div");
+          el.className = "progress-cu";
+          const p0 = Math.max(0, Math.min(100, (a / dur) * 100));
+          const p1 = Math.max(p0, Math.min(100, (b / dur) * 100));
+          el.style.left = `${p0}%`;
+          el.style.width = `${Math.max(0.8, p1 - p0)}%`;
+          box.appendChild(el);
+        });
+      }
+
       function updateProgressRail() {
         const dur = currentRec()?.timeline?.duration || 30;
         const pct = Math.max(0, Math.min(100, (curTime / dur) * 100));
         $("progressFill").style.width = `${pct}%`;
+        if ($("progressThumb")) $("progressThumb").style.left = `${pct}%`;
         const lp = $("progressLoop");
         if (loopOn && measures[loopStartM] && measures[loopEndM]) {
           const l0 = (measures[loopStartM].start / dur) * 100;
@@ -1408,6 +1516,7 @@
           b.lastElementChild.textContent = on ? "✓" : "";
         });
         setStemSrc(false);
+        renderCloseupMarkers();
         renderSheet();
       }
 
@@ -1520,11 +1629,50 @@
         });
       });
 
-      $("progressRail").addEventListener("click", e => {
-        const r = e.currentTarget.getBoundingClientRect();
-        const dur = currentRec()?.timeline?.duration || 30;
-        seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur);
-      });
+      // Smooth mouse + touch drag scrubbing on bottom progress rail
+      (function initScrubber() {
+        const rail = $("progressRail"), tip = $("progressTip");
+        let scrubbing = false;
+        const fmtT = s => {
+          const m = Math.floor(s / 60);
+          const sec = Math.floor(s % 60);
+          return `${m}:${sec < 10 ? "0" : ""}${sec}`;
+        };
+        const applyScrub = (clientX, showTip) => {
+          const r = rail.getBoundingClientRect();
+          const dur = currentRec()?.timeline?.duration || 30;
+          const frac = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
+          const t = frac * dur;
+          seekTo(t);
+          if (showTip && tip) {
+            const mNum = measures[activeMeasureIdx]?.num ?? 1;
+            const inCU = closeupSpans.some(([a, b]) => t >= a && t <= b);
+            tip.innerHTML = `Bar ${mNum} · ${fmtT(t)}${inCU ? '<span class="cu-dot"></span> Close-up' : ""}`;
+            const clampedPct = Math.max(14, Math.min(86, frac * 100));
+            tip.style.left = `${clampedPct}%`;
+            tip.classList.remove("hidden");
+          }
+        };
+        rail.addEventListener("pointerdown", e => {
+          scrubbing = true;
+          rail.classList.add("dragging");
+          try { rail.setPointerCapture(e.pointerId); } catch {}
+          applyScrub(e.clientX, true);
+        });
+        rail.addEventListener("pointermove", e => {
+          if (!scrubbing) return;
+          applyScrub(e.clientX, true);
+        });
+        const endScrub = e => {
+          if (!scrubbing) return;
+          scrubbing = false;
+          rail.classList.remove("dragging");
+          if (tip) tip.classList.add("hidden");
+          try { rail.releasePointerCapture(e.pointerId); } catch {}
+        };
+        rail.addEventListener("pointerup", endScrub);
+        rail.addEventListener("pointercancel", endScrub);
+      })();
 
       window.addEventListener("resize", drawAllVisibleBars);
       window.addEventListener("keydown", e => {
