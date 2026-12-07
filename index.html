@@ -782,8 +782,8 @@
       let sharpenOn = true;
       let pipOn = false;
       const cleanNeckImgs = { willie: new Image(), tom: new Image() };
-      cleanNeckImgs.willie.src = "media/willie_clean_neck.jpg";
-      cleanNeckImgs.tom.src = "media/tom_clean_neck.jpg";
+      cleanNeckImgs.willie.src = "media/willie_inv_neck.jpg";
+      cleanNeckImgs.tom.src = "media/tom_inv_neck.jpg";
       let lastVideoSeekMs = 0;
       let lastVideoPlayMs = 0;
       let videoMediaTime = null;
@@ -957,7 +957,8 @@
             const xTexOfU = u => 760.0 - (u / u14) * 720.0;
             const strips = [0, 2, 4, 6, 8, 10, 12, 14];
             ctx.save();
-            ctx.globalAlpha = 0.48;
+            ctx.globalCompositeOperation = "multiply";
+            ctx.globalAlpha = 0.85;
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = "high";
             for (let si = 0; si < strips.length - 1; si++) {
