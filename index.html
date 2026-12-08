@@ -794,7 +794,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796760000"></script>
+  <script src="data/recordings.js?v=1796766000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -1057,6 +1057,7 @@
           wearGlow: "rgba(122,110,92,0.11)",
           bindTop: "rgb(179,166,142)",
           bindBot: "rgb(128,117,99)",
+          bindBotSide: "rgb(66,59,49)",
           purfling: "rgba(10,8,6,0.6)",
           fretGroove: "rgba(8,6,4,0.62)",
           fretEdge: "rgb(104,98,88)",
@@ -1078,6 +1079,7 @@
           wearGlow: "rgba(140,108,78,0.11)",
           bindTop: "rgb(200,184,155)",
           bindBot: "rgb(150,135,111)",
+          bindBotSide: "rgb(82,68,54)",
           purfling: "rgba(10,6,4,0.6)",
           fretGroove: "rgba(8,5,3,0.62)",
           fretEdge: "rgb(112,108,102)",
@@ -1101,7 +1103,7 @@
         ctx.shadowBlur = 10;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 3;
-        quad(-0.018, uOf(20.5), -0.068, 1.082, pal.neckSide);
+        quad(-0.0125, uOf(20.5), -0.105, 1.165, pal.neckSide);
         ctx.restore();
 
         // 2. Cylindrical rosewood radius shading + organic wood grain + playing-wear patina
@@ -1115,10 +1117,10 @@
           wg.addColorStop(1.0, pal.wood[3]);
           woodFill = wg;
         }
-        quad(-0.014, uEnd, 0.0, 1.0, woodFill);
+        quad(-0.0105, uEnd, 0.0, 1.0, woodFill);
 
         ctx.save();
-        traceQuad(-0.014, uEnd, 0.0, 1.0);
+        traceQuad(-0.0105, uEnd, 0.0, 1.0);
         ctx.clip();
         // ~20 deterministic lengthwise organic grain streaks
         for (let g = 0; g < 20; g++) {
@@ -1127,7 +1129,7 @@
           const amp = 0.012 + (g % 3) * 0.005;
           ctx.beginPath();
           for (let i = 0; i <= 14; i++) {
-            const u = -0.014 + (uEnd + 0.014) * (i / 14);
+            const u = -0.0105 + (uEnd + 0.0105) * (i / 14);
             const v = vBase + Math.sin(u * 13.0 + phase) * amp + Math.sin(u * 31.0 + phase * 0.7) * 0.004;
             const pt = P(u, v);
             i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
@@ -1143,16 +1145,17 @@
           pw.addColorStop(0.0, "rgba(0,0,0,0)");
           pw.addColorStop(0.45, pal.wearGlow);
           pw.addColorStop(1.0, "rgba(0,0,0,0)");
-          quad(-0.014, uEnd, 0.0, 1.0, pw);
+          quad(-0.0105, uEnd, 0.0, 1.0, pw);
         }
         ctx.restore();
 
         // 3. Slim beveled aged bindings + purfling seam along v=0 and v=1
-        quad(-0.014, uEnd, -0.048, 0.0, pal.bindTop);
-        quad(-0.014, uEnd, 1.0, 1.048, pal.bindBot);
+        quad(-0.0105, uEnd, -0.064, 0.0, pal.bindTop);
+        quad(-0.0105, uEnd, 1.0, 1.062, pal.bindBot);
+        quad(-0.0105, uEnd, 1.062, 1.132, pal.bindBotSide);
         ctx.lineCap = "butt";
         for (const vv of [0.0, 1.0]) {
-          const p0 = P(-0.014, vv), p1 = P(uEnd, vv);
+          const p0 = P(-0.0105, vv), p1 = P(uEnd, vv);
           ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
           ctx.strokeStyle = pal.purfling;
           ctx.lineWidth = 0.7;
@@ -1177,7 +1180,7 @@
         }
 
         // 5. Realistic aged bone nut with bridge-side shadow + tiny string slots
-        const nT = P(-0.005, 0.0), nB = P(-0.005, 1.0);
+        const nT = P(-0.0045, 0.0), nB = P(-0.0045, 1.0);
         let nutFill = pal.nut[1];
         if (Math.hypot(nB[0] - nT[0], nB[1] - nT[1]) > 0.5) {
           const ng = ctx.createLinearGradient(nT[0], nT[1], nB[0], nB[1]);
@@ -1186,11 +1189,11 @@
           ng.addColorStop(1.0, pal.nut[2]);
           nutFill = ng;
         }
-        quad(0.0024, 0.0052, -0.048, 1.048, pal.fretGroove);
-        quad(-0.013, 0.0024, -0.048, 1.048, nutFill);
+        quad(0.0012, 0.0036, -0.064, 1.062, pal.fretGroove);
+        quad(-0.0100, 0.0012, -0.064, 1.062, nutFill);
         for (let s = 0; s < 6; s++) {
           const vs0 = 0.092 + (s / 5) * (1 - 2 * 0.092);
-          const sa = P(-0.008, vs0), sb = P(0.0024, vs0);
+          const sa = P(-0.0068, vs0), sb = P(0.0012, vs0);
           ctx.beginPath(); ctx.moveTo(sa[0], sa[1]); ctx.lineTo(sb[0], sb[1]);
           ctx.strokeStyle = pal.nutNotch;
           ctx.lineWidth = 1.2 - s * 0.1;
@@ -1297,7 +1300,7 @@
         if (path && drewBoard && boardH && (handMode === "board" || handMode === "studio")) {
           const uEnd = 1 - Math.pow(2, -20.4 / 12);
           const bp = (u, v) => applyH(boardH, [u, (v - 0.5) * (boardWn + (boardW12 - boardWn) * (u / 0.5))]);
-          const a = bp(-0.014, -0.048), b = bp(uEnd, -0.048), c = bp(uEnd, 1.048), d = bp(-0.014, 1.048);
+          const a = bp(-0.0105, -0.064), b = bp(uEnd, -0.064), c = bp(uEnd, 1.062), d = bp(-0.0105, 1.062);
           ctx.save();
           ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
           ctx.clip();
