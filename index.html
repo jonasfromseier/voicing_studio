@@ -1062,7 +1062,7 @@
         ctx.drawImage(hd, 0, 0, hw, hh);
         ctx.save();
         ctx.scale(rx, ry);
-        const dim = 0.74;
+        const dim = handMode === "board" ? 1.0 : 0.74;
         ctx.fillStyle = `rgba(0,0,0,${dim})`;
         ctx.fillRect(0, 0, clip.w || hw, clip.h || hh);
         let drewBoard = false;
@@ -1482,27 +1482,64 @@
           const hw = hd.videoWidth || hdClip.w || 960;
           const hh = hd.videoHeight || hdClip.h || 540;
           const ht = (isPlaying && hdMediaTime !== null) ? hdMediaTime : hd.currentTime;
-          const hdBt = { fps: hdClip.fps, w: hdClip.w, h: hdClip.h, wNut: bt.wNut, w12: bt.w12, p: hdClip.p, step: hdClip.step };
+          const hdBt = { fps: hdClip.fps, w: hdClip.w, h: hdClip.h, wNut: bt.wNut, w12: bt.w12, p: hdClip.p, step: true };
           const baseSc = Math.min(w / hw, h / hh);
-          let sc = baseSc, srcX = hw * 0.5, srcY = hh * 0.5, outX = w * 0.5, outY = h * 0.5;
-          if (viewMode === "hand") {
-            const hp = sampleBoardPose(hdBt, ht);
-            if (hp && hp.pts) {
-              const rxH = hw / hdClip.w, ryH = hh / hdClip.h;
-              const nutM = [0.5 * (hp.pts[0] + hp.pts[2]) * rxH, 0.5 * (hp.pts[1] + hp.pts[3]) * ryH];
-              const f12M = [0.5 * (hp.pts[4] + hp.pts[6]) * rxH, 0.5 * (hp.pts[5] + hp.pts[7]) * ryH];
-              const hf = sampleHandFret(bt, vt);
-              const uH = (1 - Math.pow(2, -hf / 12)) / 0.5;
-              srcX = nutM[0] + (f12M[0] - nutM[0]) * uH;
-              srcY = nutM[1] + (f12M[1] - nutM[1]) * uH;
-              sc = baseSc * 2.15;
-              outY = h * 0.53;
+          let sc = baseSc, rot = 0, srcX = hw * 0.5, srcY = hh * 0.5, outX = w * 0.5, outY = h * 0.5;
+
+          // 100% rigid horizontal neck-lock gimbal for HD clips (locks nut..12th fret angle, scale & position)
+          let hp = sampleBoardPose(hdBt, ht);
+          if ((!hp || !hp.pts || hp.conf < 0.35) && hdBt.p?.length) {
+            const k0 = poseIndex(hdBt, ht)[0];
+            let pPrev = null, pNext = null, dPrev = 0, dNext = 0;
+            for (let d = 1; d <= 20; d++) {
+              if (!pPrev && k0 - d >= 0 && Array.isArray(hdBt.p[k0 - d]) && (hdBt.p[k0 - d][8] ?? 1) >= 0.35) { pPrev = hdBt.p[k0 - d]; dPrev = d; }
+              if (!pNext && k0 + d < hdBt.p.length && Array.isArray(hdBt.p[k0 + d]) && (hdBt.p[k0 + d][8] ?? 1) >= 0.35) { pNext = hdBt.p[k0 + d]; dNext = d; }
+              if (pPrev && pNext) break;
+            }
+            if (pPrev && pNext) {
+              const a = dPrev / (dPrev + dNext);
+              hp = { pts: pPrev.slice(0, 8).map((v, j) => v * (1 - a) + pNext[j] * a), conf: 1 };
+            } else if (pPrev || pNext) {
+              hp = { pts: (pPrev || pNext).slice(0, 8), conf: 1 };
             }
           }
+
+          if (hp && hp.pts && hp.conf >= 0.35) {
+            const rxH = hw / hdClip.w, ryH = hh / hdClip.h;
+            const nutM = [0.5 * (hp.pts[0] + hp.pts[2]) * rxH, 0.5 * (hp.pts[1] + hp.pts[3]) * ryH];
+            const f12M = [0.5 * (hp.pts[4] + hp.pts[6]) * rxH, 0.5 * (hp.pts[5] + hp.pts[7]) * ryH];
+            const dx = f12M[0] - nutM[0], dy = f12M[1] - nutM[1];
+            const neckLen = Math.max(40, Math.hypot(dx, dy));
+            const instAng = Math.atan2(dy, dx);
+            // Level the fretboard dead-horizontal (keeping nut on whichever side the player holds it)
+            rot = (dx < 0 ? Math.PI : 0) - instAng;
+            while (rot > Math.PI) rot -= 2 * Math.PI;
+            while (rot < -Math.PI) rot += 2 * Math.PI;
+
+            if (viewMode === "hand") {
+              const hf = sampleHandFret(bt, vt);
+              const uH = Math.max(0.15, Math.min(1.15, (1 - Math.pow(2, -hf / 12)) / 0.5));
+              srcX = nutM[0] + dx * uH;
+              srcY = nutM[1] + dy * uH;
+              const targetLen = Math.min(w * 1.48, h * 3.30);
+              sc = targetLen / neckLen;
+              outY = h * 0.54;
+            } else {
+              // Neck mode: frets 0..17 dead-horizontal and 100% frozen across pan/shake/zoom
+              const uAnchor = 0.60;
+              srcX = nutM[0] + dx * uAnchor;
+              srcY = nutM[1] + dy * uAnchor;
+              const targetLen = Math.min(w * 0.64, h * 1.65);
+              sc = targetLen / neckLen;
+              outY = h * 0.46;
+            }
+          }
+
           ctx.fillStyle = "#000";
           ctx.fillRect(0, 0, w, h);
           ctx.save();
           ctx.translate(outX, outY);
+          if (Math.abs(rot) > 0.0005) ctx.rotate(rot);
           ctx.scale(sc, sc);
           ctx.translate(-srcX, -srcY);
           ctx.imageSmoothingEnabled = true;
@@ -1510,10 +1547,16 @@
           if (!drawHandHighlight(ctx, hd, hw, hh, hdClip, hdBt, ht)) ctx.drawImage(hd, 0, 0, hw, hh);
           ctx.restore();
           if (hasFrets) {
-            const mapPt = ([nx, ny]) => [
-              outX + (nx * (hw / hdClip.w) - srcX) * sc,
-              outY + (ny * (hh / hdClip.h) - srcY) * sc,
-            ];
+            const cosR = Math.cos(rot), sinR = Math.sin(rot);
+            const rxH = hw / hdClip.w, ryH = hh / hdClip.h;
+            const mapPt = ([nx, ny]) => {
+              const vx = nx * rxH - srcX;
+              const vy = ny * ryH - srcY;
+              return [
+                outX + (vx * cosR - vy * sinR) * sc,
+                outY + (vx * sinR + vy * cosR) * sc,
+              ];
+            };
             drawBoardFretsOnCtx(ctx, hdBt, ht, mapPt, viewMode === "hand" ? 15 : 13);
           }
           return;
