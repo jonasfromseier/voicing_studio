@@ -692,7 +692,7 @@
           </button>
 
           <button id="btnHdToggle" type="button" class="dock-pill active" title="Switch between AI HD / Sharpened and Original video">HD</button>
-          <button id="btnBoardToggle" type="button" class="dock-pill" title="Toggle Clean Board hand highlight">Board</button>
+          <button id="btnBoardToggle" type="button" class="dock-pill" title="Cycle Clean Board (Scene) / Studio Black / OFF">Board</button>
           <button id="btnAiToggle" type="button" class="dock-pill" title="Toggle Kling AI Hand restoration">AI</button>
 
           <button id="btnLoop" type="button" class="dock-icon" aria-label="Loop bar" title="Loop current bar">
@@ -749,6 +749,7 @@
       <button type="button" class="pop-chip on" data-hand="off">OFF</button>
       <button type="button" class="pop-chip" data-hand="spot">Spotlight</button>
       <button type="button" class="pop-chip" data-hand="board">Clean Board</button>
+      <button type="button" class="pop-chip" data-hand="studio">Studio Black</button>
       <button type="button" class="pop-chip" data-hand="neon">Neon</button>
       <button type="button" class="pop-chip" data-hand="false">False Colour</button>
     </div>
@@ -806,7 +807,7 @@
       let savedAiHand = false;
       try {
         const hm = localStorage.getItem("vs_handMode");
-        if (["off", "spot", "board", "neon", "false"].includes(hm)) savedHandMode = hm;
+        if (["off", "spot", "board", "studio", "neon", "false"].includes(hm)) savedHandMode = hm;
         savedAiHand = localStorage.getItem("vs_aiHandOn") === "1";
       } catch {}
 
@@ -1033,63 +1034,281 @@
         c.putImageData(im, 0, 0);
         return fcCanvas;
       }
-      function drawSyntheticBoard(ctx, h, wNut, w12) {
+      function drawSyntheticBoard(ctx, h, wNut, w12, isMono = false) {
         const uOf = f => 1 - Math.pow(2, -f / 12);
         const pl = (u, v) => [u, (v - 0.5) * (wNut + (w12 - wNut) * (u / 0.5))];
         const P = (u, v) => applyH(h, pl(u, v));
-        const quad = (ua, ub, va, vb, fill) => {
+        const traceQuad = (ua, ub, va, vb) => {
           const a = P(ua, va), b = P(ub, va), c = P(ub, vb), d = P(ua, vb);
-          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
+          ctx.beginPath();
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+          ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]);
+          ctx.closePath();
+        };
+        const quad = (ua, ub, va, vb, fill) => {
+          traceQuad(ua, ub, va, vb);
           ctx.fillStyle = fill; ctx.fill();
         };
+        const pal = isMono ? {
+          neckSide: "rgb(18,15,12)",
+          wood: ["rgb(28,24,19)", "rgb(49,42,33)", "rgb(41,35,27)", "rgb(23,20,16)"],
+          grainDark: "rgba(10,8,6,0.24)",
+          grainWarm: "rgba(92,82,66,0.11)",
+          wearGlow: "rgba(122,110,92,0.11)",
+          bindTop: "rgb(179,166,142)",
+          bindBot: "rgb(128,117,99)",
+          purfling: "rgba(10,8,6,0.6)",
+          fretGroove: "rgba(8,6,4,0.62)",
+          fretEdge: "rgb(104,98,88)",
+          fretMid: "rgb(176,168,152)",
+          fretGlint: "rgb(214,205,186)",
+          fret12Glint: "rgb(224,214,194)",
+          nut: ["rgb(162,150,130)", "rgb(206,194,172)", "rgb(142,130,112)"],
+          nutNotch: "rgba(16,12,8,0.72)",
+          inlayFill: "rgba(196,186,164,0.72)",
+          inlayRim: "rgba(34,28,22,0.45)",
+          bassStr: "rgba(182,172,154,0.90)",
+          trebStr: "rgba(202,193,176,0.90)",
+          strGlint: "rgba(242,234,218,0.30)",
+        } : {
+          neckSide: "rgb(22,14,10)",
+          wood: ["rgb(35,23,17)", "rgb(59,39,28)", "rgb(50,32,23)", "rgb(29,18,13)"],
+          grainDark: "rgba(12,7,4,0.24)",
+          grainWarm: "rgba(110,78,52,0.11)",
+          wearGlow: "rgba(140,108,78,0.11)",
+          bindTop: "rgb(200,184,155)",
+          bindBot: "rgb(150,135,111)",
+          purfling: "rgba(10,6,4,0.6)",
+          fretGroove: "rgba(8,5,3,0.62)",
+          fretEdge: "rgb(112,108,102)",
+          fretMid: "rgb(186,184,178)",
+          fretGlint: "rgb(226,222,212)",
+          fret12Glint: "rgb(236,230,214)",
+          nut: ["rgb(176,164,142)", "rgb(226,216,196)", "rgb(156,144,124)"],
+          nutNotch: "rgba(18,12,8,0.72)",
+          inlayFill: "rgba(218,208,186,0.78)",
+          inlayRim: "rgba(40,30,20,0.45)",
+          bassStr: "rgba(196,162,126,0.92)",
+          trebStr: "rgba(216,210,200,0.92)",
+          strGlint: "rgba(255,246,230,0.32)",
+        };
+
         const uEnd = uOf(20.4);
-        quad(-0.025, uOf(20.6), -0.14, 1.18, "rgba(10,12,14,0.88)"); // suppress real 3D neck side-wall / outer binding
-        quad(-0.015, uEnd, -0.075, 1.075, "rgb(40,31,25)");           // fingerboard
-        quad(-0.015, uEnd, -0.075, 0.0, "rgb(228,218,198)");          // bass-side binding
-        quad(-0.015, uEnd, 1.0, 1.075, "rgb(228,218,198)");           // treble-side binding
-        for (let f = 1; f <= 20; f++) {                               // frets (true perspective width)
-          const u = uOf(f), fw = 0.0016 + 0.0009 * (1 - u);
-          quad(u - fw, u + fw, 0.0, 1.0, f === 12 ? "rgb(240,236,226)" : "rgb(204,206,204)");
+
+        // 1. Natural compact mahogany neck-side silhouette + soft drop shadow
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.72)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 3;
+        quad(-0.018, uOf(20.5), -0.068, 1.082, pal.neckSide);
+        ctx.restore();
+
+        // 2. Cylindrical rosewood radius shading + organic wood grain + playing-wear patina
+        const gTop = P(0.32, 0.0), gBot = P(0.32, 1.0);
+        let woodFill = pal.wood[2];
+        if (Math.hypot(gBot[0] - gTop[0], gBot[1] - gTop[1]) > 0.5) {
+          const wg = ctx.createLinearGradient(gTop[0], gTop[1], gBot[0], gBot[1]);
+          wg.addColorStop(0.0, pal.wood[0]);
+          wg.addColorStop(0.34, pal.wood[1]);
+          wg.addColorStop(0.65, pal.wood[2]);
+          wg.addColorStop(1.0, pal.wood[3]);
+          woodFill = wg;
         }
-        quad(-0.015, 0.0028, -0.075, 1.075, "rgb(246,238,220)");      // nut
-        for (const n of [3, 5, 7, 9, 12, 15, 17]) {                   // inlays (no dot at 19)
-          const uc = 0.5 * (uOf(n - 1) + uOf(n)), half = 0.11 * (uOf(n) - uOf(n - 1));
-          for (const vc of (n === 12 ? [0.22, 0.78] : [0.5])) quad(uc - half, uc + half, vc - 0.068, vc + 0.068, "rgb(214,204,184)");
-        }
-        ctx.lineCap = "round";
-        for (let s = 0; s < 6; s++) {                                 // strings, bass (v=0) to treble
-          const vs = u => { const ins = 0.092 + (0.076 - 0.092) * Math.min(1, Math.max(0, u / 0.5)); return ins + (s / 5) * (1 - 2 * ins); };
+        quad(-0.014, uEnd, 0.0, 1.0, woodFill);
+
+        ctx.save();
+        traceQuad(-0.014, uEnd, 0.0, 1.0);
+        ctx.clip();
+        // ~20 deterministic lengthwise organic grain streaks
+        for (let g = 0; g < 20; g++) {
+          const vBase = (g + 0.5) / 20 + Math.sin(g * 3.7) * 0.016;
+          const phase = g * 1.9;
+          const amp = 0.012 + (g % 3) * 0.005;
           ctx.beginPath();
-          for (let i = 0; i <= 8; i++) { const u = uEnd * i / 8, p = P(u, vs(u)); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
-          ctx.strokeStyle = s < 3 ? "rgba(214,190,160,0.95)" : "rgba(232,226,218,0.95)";
-          ctx.lineWidth = 2.2 - s * 0.25;
+          for (let i = 0; i <= 14; i++) {
+            const u = -0.014 + (uEnd + 0.014) * (i / 14);
+            const v = vBase + Math.sin(u * 13.0 + phase) * amp + Math.sin(u * 31.0 + phase * 0.7) * 0.004;
+            const pt = P(u, v);
+            i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
+          }
+          ctx.strokeStyle = (g % 4 === 1) ? pal.grainWarm : pal.grainDark;
+          ctx.lineWidth = (g % 3 === 0) ? 1.15 : 0.7;
+          ctx.stroke();
+        }
+        // Subtle warm playing-wear polish glow across frets 1..9
+        const wA = P(0.02, 0.5), wB = P(0.50, 0.5);
+        if (Math.hypot(wB[0] - wA[0], wB[1] - wA[1]) > 0.5) {
+          const pw = ctx.createLinearGradient(wA[0], wA[1], wB[0], wB[1]);
+          pw.addColorStop(0.0, "rgba(0,0,0,0)");
+          pw.addColorStop(0.45, pal.wearGlow);
+          pw.addColorStop(1.0, "rgba(0,0,0,0)");
+          quad(-0.014, uEnd, 0.0, 1.0, pw);
+        }
+        ctx.restore();
+
+        // 3. Slim beveled aged bindings + purfling seam along v=0 and v=1
+        quad(-0.014, uEnd, -0.048, 0.0, pal.bindTop);
+        quad(-0.014, uEnd, 1.0, 1.048, pal.bindBot);
+        ctx.lineCap = "butt";
+        for (const vv of [0.0, 1.0]) {
+          const p0 = P(-0.014, vv), p1 = P(uEnd, vv);
+          ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+          ctx.strokeStyle = pal.purfling;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+
+        // 4. 3D metallic fret wires (f=1..20) + bridge-side shadow groove
+        for (let f = 1; f <= 20; f++) {
+          const u = uOf(f), fw = 0.00115 + 0.00055 * (1 - u);
+          quad(u + fw, u + fw * 2.1, 0.0, 1.0, pal.fretGroove);
+          const fT = P(u, 0.0), fB = P(u, 1.0);
+          let fFill = pal.fretMid;
+          if (Math.hypot(fB[0] - fT[0], fB[1] - fT[1]) > 0.5) {
+            const fg = ctx.createLinearGradient(fT[0], fT[1], fB[0], fB[1]);
+            fg.addColorStop(0.0, pal.fretEdge);
+            fg.addColorStop(0.35, f === 12 ? pal.fret12Glint : pal.fretGlint);
+            fg.addColorStop(0.75, pal.fretMid);
+            fg.addColorStop(1.0, pal.fretEdge);
+            fFill = fg;
+          }
+          quad(u - fw, u + fw, 0.0, 1.0, fFill);
+        }
+
+        // 5. Realistic aged bone nut with bridge-side shadow + tiny string slots
+        const nT = P(-0.005, 0.0), nB = P(-0.005, 1.0);
+        let nutFill = pal.nut[1];
+        if (Math.hypot(nB[0] - nT[0], nB[1] - nT[1]) > 0.5) {
+          const ng = ctx.createLinearGradient(nT[0], nT[1], nB[0], nB[1]);
+          ng.addColorStop(0.0, pal.nut[0]);
+          ng.addColorStop(0.35, pal.nut[1]);
+          ng.addColorStop(1.0, pal.nut[2]);
+          nutFill = ng;
+        }
+        quad(0.0024, 0.0052, -0.048, 1.048, pal.fretGroove);
+        quad(-0.013, 0.0024, -0.048, 1.048, nutFill);
+        for (let s = 0; s < 6; s++) {
+          const vs0 = 0.092 + (s / 5) * (1 - 2 * 0.092);
+          const sa = P(-0.008, vs0), sb = P(0.0024, vs0);
+          ctx.beginPath(); ctx.moveTo(sa[0], sa[1]); ctx.lineTo(sb[0], sb[1]);
+          ctx.strokeStyle = pal.nutNotch;
+          ctx.lineWidth = 1.2 - s * 0.1;
+          ctx.stroke();
+        }
+
+        // 6. Perspective-mapped vintage pearloid dot/oval inlays (3,5,7,9,12 double,15,17)
+        for (const n of [3, 5, 7, 9, 12, 15, 17]) {
+          const u0 = uOf(n - 1), u1 = uOf(n), uc = 0.5 * (u0 + u1);
+          const rx = 0.095 * (u1 - u0), ry = 0.072;
+          for (const vc of (n === 12 ? [0.22, 0.78] : [0.5])) {
+            ctx.beginPath();
+            for (let k = 0; k < 14; k++) {
+              const ang = (k / 14) * Math.PI * 2;
+              const pt = P(uc + rx * Math.cos(ang), vc + ry * Math.sin(ang));
+              k ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
+            }
+            ctx.closePath();
+            ctx.fillStyle = pal.inlayFill;
+            ctx.fill();
+            ctx.strokeStyle = pal.inlayRim;
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          }
+        }
+
+        // 7. 3D strings: cast wood shadow pass -> tapered bronze/steel strings -> wound bass glint
+        const vs = (s, u) => {
+          const ins = 0.092 + (0.076 - 0.092) * Math.min(1, Math.max(0, u / 0.5));
+          return ins + (s / 5) * (1 - 2 * ins);
+        };
+        const gauges = [1.85, 1.55, 1.30, 1.00, 0.82, 0.68];
+        ctx.lineCap = "round";
+        for (let s = 0; s < 6; s++) {
+          ctx.beginPath();
+          for (let i = 0; i <= 8; i++) { const u = uEnd * i / 8, pt = P(u, vs(s, u) + 0.028); i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]); }
+          ctx.strokeStyle = "rgba(6,4,2,0.52)";
+          ctx.lineWidth = gauges[s] + 0.7;
+          ctx.stroke();
+        }
+        for (let s = 0; s < 6; s++) {
+          ctx.beginPath();
+          for (let i = 0; i <= 8; i++) { const u = uEnd * i / 8, pt = P(u, vs(s, u)); i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]); }
+          ctx.strokeStyle = s < 3 ? pal.bassStr : pal.trebStr;
+          ctx.lineWidth = gauges[s];
+          ctx.stroke();
+        }
+        for (let s = 0; s < 3; s++) {
+          ctx.beginPath();
+          for (let i = 0; i <= 8; i++) { const u = uEnd * i / 8, pt = P(u, vs(s, u) - 0.007); i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]); }
+          ctx.strokeStyle = pal.strGlint;
+          ctx.lineWidth = 0.55;
           ctx.stroke();
         }
       }
       // Draws the HD frame (in clip pixel space, ctx already transformed) with the active hand-highlight mode.
       // Returns false if the mode can't run for this frame (caller then draws the plain frame).
-      function drawHandHighlight(ctx, hd, hw, hh, clip, hdBt, ht) {
+      function drawHandHighlight(ctx, hd, hw, hh, clip, hdBt, ht, isMono = false) {
         if (handMode === "off" || !clip.hand) return false;
         const m = handMasks[clip.hand];
         if (!m) { loadHandMask(clip.hand); return false; }
         if (typeof m !== "object") return false;
         const rx = hw / (clip.w || hw), ry = hh / (clip.h || hh);
+        const cw = clip.w || hw, ch = clip.h || hh;
         const path = handPath(clip, ht);
         const pose = sampleBoardPose(hdBt, ht);
         ctx.drawImage(hd, 0, 0, hw, hh);
         ctx.save();
         ctx.scale(rx, ry);
-        const dim = handMode === "board" ? 1.0 : 0.74;
+        const dim = handMode === "studio" ? 1.0 : (handMode === "board" ? 0.38 : 0.74);
         ctx.fillStyle = `rgba(0,0,0,${dim})`;
-        ctx.fillRect(0, 0, clip.w || hw, clip.h || hh);
-        let drewBoard = false;
-        if ((handMode === "board" || handMode === "neon" || handMode === "false") && pose && pose.pts && pose.conf >= 0.35) {
-          const wNut = hdBt.wNut || 0.067, w12 = hdBt.w12 || 0.083;
-          const pl = (u, v) => [u, (v - 0.5) * (wNut + (w12 - wNut) * (u / 0.5))];
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Feather rotated gimbal frame boundaries smoothly into black when scene is visible
+        if (dim < 1.0) {
+          const edgeX = 110, edgeY = 75;
+          const grads = [
+            [0, 0, 0, edgeY, 0, 0, cw, edgeY],
+            [0, ch, 0, ch - edgeY, 0, ch - edgeY, cw, edgeY],
+            [0, 0, edgeX, 0, 0, 0, edgeX, ch],
+            [cw, 0, cw - edgeX, 0, cw - edgeX, 0, edgeX, ch],
+          ];
+          for (const [gx0, gy0, gx1, gy1, rx0, ry0, rw0, rh0] of grads) {
+            const g = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
+            g.addColorStop(0.0, "rgba(0,0,0,1)");
+            g.addColorStop(0.45, "rgba(0,0,0,0.62)");
+            g.addColorStop(1.0, "rgba(0,0,0,0)");
+            ctx.fillStyle = g;
+            ctx.fillRect(rx0, ry0, rw0, rh0);
+          }
+        }
+
+        let drewBoard = false, boardH = null, boardWn = 0.067, boardW12 = 0.083;
+        if ((handMode === "board" || handMode === "studio" || handMode === "neon" || handMode === "false") && pose && pose.pts && pose.conf >= 0.35) {
+          boardWn = hdBt.wNut || 0.067; boardW12 = hdBt.w12 || 0.083;
+          const pl = (u, v) => [u, (v - 0.5) * (boardWn + (boardW12 - boardWn) * (u / 0.5))];
           const q = pose.pts;
           const h = homog4([pl(0, 0), pl(0, 1), pl(0.5, 0), pl(0.5, 1)], [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]]);
-          if (h) { drawSyntheticBoard(ctx, h, wNut, w12); drewBoard = true; }
+          if (h) { drawSyntheticBoard(ctx, h, boardWn, boardW12, isMono); drewBoard = true; boardH = h; }
         }
+
+        // Soft cast shadow from the hand onto the synthetic fretboard (kept clipped inside the board)
+        if (path && drewBoard && boardH && (handMode === "board" || handMode === "studio")) {
+          const uEnd = 1 - Math.pow(2, -20.4 / 12);
+          const bp = (u, v) => applyH(boardH, [u, (v - 0.5) * (boardWn + (boardW12 - boardWn) * (u / 0.5))]);
+          const a = bp(-0.014, -0.048), b = bp(uEnd, -0.048), c = bp(uEnd, 1.048), d = bp(-0.014, 1.048);
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
+          ctx.clip();
+          ctx.shadowColor = "rgba(0,0,0,0.48)";
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetX = 2;
+          ctx.shadowOffsetY = 5;
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          ctx.fill(path, "evenodd");
+          ctx.restore();
+        }
+
         if (path) {
           ctx.save();
           ctx.clip(path, "evenodd");
@@ -1561,7 +1780,7 @@
           ctx.translate(-srcX, -srcY);
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
-          if (!drawHandHighlight(ctx, hd, hw, hh, hdClip, hdBt, ht)) ctx.drawImage(hd, 0, 0, hw, hh);
+          if (!drawHandHighlight(ctx, hd, hw, hh, hdClip, hdBt, ht, Boolean(rec.id && rec.id.startsWith("tom_")))) ctx.drawImage(hd, 0, 0, hw, hh);
           ctx.restore();
           if (hasFrets) {
             const cosR = Math.cos(rot), sinR = Math.sin(rot);
@@ -2375,7 +2594,11 @@
       });
       function syncHandAndAiUI() {
         document.querySelectorAll("[data-hand]").forEach(b => b.classList.toggle("on", b.dataset.hand === handMode));
-        if ($("btnBoardToggle")) $("btnBoardToggle").classList.toggle("active", handMode === "board");
+        const bBtn = $("btnBoardToggle");
+        if (bBtn) {
+          bBtn.classList.toggle("active", handMode === "board" || handMode === "studio");
+          bBtn.textContent = handMode === "studio" ? "Black" : "Board";
+        }
         if ($("popAiHandToggle")) {
           $("popAiHandToggle").classList.toggle("on", aiHandOn);
           $("popAiHandToggle").lastElementChild.textContent = aiHandOn ? "ON" : "OFF";
@@ -2396,8 +2619,9 @@
       });
       if ($("btnBoardToggle")) {
         $("btnBoardToggle").addEventListener("click", () => {
-          const next = handMode === "board" ? "off" : "board";
-          setHandMode(next, next === "board" ? "Clean Board" : "OFF");
+          const next = handMode === "board" ? "studio" : (handMode === "studio" ? "off" : "board");
+          const lbl = next === "board" ? "Clean Board (Scene)" : (next === "studio" ? "Studio Black" : "OFF");
+          setHandMode(next, lbl);
         });
       }
       function toggleSharpenHd() {
