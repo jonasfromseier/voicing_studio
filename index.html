@@ -734,6 +734,16 @@
       <button type="button" class="pop-chip" data-xray="hd">FlashVSR</button>
     </div>
     <div class="pop-sep"></div>
+    <div class="pop-title">Hand Highlight</div>
+    <div class="pop-row" style="flex-wrap:wrap">
+      <button type="button" class="pop-chip on" data-hand="off">OFF</button>
+      <button type="button" class="pop-chip" data-hand="spot">Spotlight</button>
+      <button type="button" class="pop-chip" data-hand="board">Clean Board</button>
+      <button type="button" class="pop-chip" data-hand="neon">Neon</button>
+      <button type="button" class="pop-chip" data-hand="false">False Colour</button>
+    </div>
+    <div class="pop-hint">HD close-ups only (HD on, Neck or Hand zoom)</div>
+    <div class="pop-sep"></div>
     <div class="pop-title">Frame Step</div>
     <div class="pop-row">
       <button type="button" id="btnStepBack" class="pop-chip mono">-1 frame</button>
@@ -773,7 +783,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796680222"></script>
+  <script src="data/recordings.js?v=1796695000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -927,12 +937,175 @@
         return [(h[0] * u + h[1] * v + h[2]) / w, (h[3] * u + h[4] * v + h[5]) / w];
       }
 
+      // Pose row lookup. Per-frame tracks (bt.step) snap to the frame on screen (no half-frame lead from interpolation).
+      function poseIndex(bt, t) {
+        const n = bt.p.length;
+        if (bt.step) {
+          const i = Math.max(0, Math.min(n - 1, Math.floor(t * (bt.fps || 25) + 0.1)));
+          return [i, i, 0];
+        }
+        const fPos = Math.max(0, Math.min(n - 1, t * (bt.fps || 25)));
+        const i0 = Math.floor(fPos);
+        return [i0, Math.min(n - 1, i0 + 1), fPos - i0];
+      }
+
+      // --- Hand Highlight: SAM2 hand polygons (data/hands/*.json) + ECC-tracked board pose ---
+      let handMode = "off"; // "off" | "spot" | "board" | "neon" | "false"
+      const handMasks = {};  // tag -> {fps, f:[...]} | "loading" | "error"
+      function loadHandMask(tag) {
+        if (!tag || handMasks[tag]) return;
+        handMasks[tag] = "loading";
+        fetch(`data/hands/${tag}.json?v=1`).then(r => r.json()).then(j => { handMasks[tag] = j; drawStage(curTime); })
+          .catch(() => { handMasks[tag] = "error"; });
+      }
+      function handPath(clip, t) {
+        const m = handMasks[clip.hand];
+        if (!m || typeof m !== "object") return null;
+        const k = Math.max(0, Math.min(m.f.length - 1, Math.floor(t * (m.fps || 25) + 0.1)));
+        const polys = m.f[k];
+        if (!polys) return null;
+        const path = new Path2D();
+        for (const d of polys) {
+          let x = d[0], y = d[1];
+          path.moveTo(x, y);
+          for (let i = 2; i < d.length; i += 2) { x += d[i]; y += d[i + 1]; path.lineTo(x, y); }
+          path.closePath();
+        }
+        return path;
+      }
+      const TURBO = (() => {  // 256-entry turbo colormap LUT (Google polynomial approximation)
+        const lut = new Uint8ClampedArray(256 * 3);
+        for (let i = 0; i < 256; i++) {
+          const x = i / 255;
+          const r = 0.13572138 + x * (4.61539260 + x * (-42.66032258 + x * (132.13108234 + x * (-152.94239396 + x * 59.28637943))));
+          const g = 0.09140261 + x * (2.19418839 + x * (4.84296658 + x * (-14.18503333 + x * (4.27729857 + x * 2.82956604))));
+          const b = 0.10667330 + x * (12.64194608 + x * (-60.58204836 + x * (110.36276771 + x * (-89.90310912 + x * 27.34824973))));
+          lut[i * 3] = r * 255; lut[i * 3 + 1] = g * 255; lut[i * 3 + 2] = b * 255;
+        }
+        return lut;
+      })();
+      let fcCanvas = null;
+      function falseColourHand(srcImg, path, bbox) {
+        const [x0, y0, bw, bh] = bbox;
+        if (bw < 4 || bh < 4) return null;
+        if (!fcCanvas) fcCanvas = document.createElement("canvas");
+        if (fcCanvas.width !== bw || fcCanvas.height !== bh) { fcCanvas.width = bw; fcCanvas.height = bh; }
+        const c = fcCanvas.getContext("2d", { willReadFrequently: true });
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.clearRect(0, 0, bw, bh);
+        c.save(); c.translate(-x0, -y0); c.clip(path, "evenodd"); c.drawImage(srcImg, 0, 0); c.restore();
+        const im = c.getImageData(0, 0, bw, bh), px = im.data;
+        const hist = new Uint32Array(256); let cnt = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] < 128) continue;
+          const l = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8; hist[l]++; cnt++;
+        }
+        if (!cnt) return null;
+        // equalise inside the hand: each luma level -> its CDF rank, so subtle shading spreads over the whole colormap
+        const cdf = new Uint8ClampedArray(256); let acc = 0;
+        for (let i = 0; i < 256; i++) { acc += hist[i]; cdf[i] = Math.round(255 * (acc - hist[i] * 0.5) / cnt); }
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] < 128) { px[i + 3] = 0; continue; }
+          const l = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+          const q = cdf[l] * 3;
+          px[i] = TURBO[q]; px[i + 1] = TURBO[q + 1]; px[i + 2] = TURBO[q + 2]; px[i + 3] = 255;
+        }
+        c.putImageData(im, 0, 0);
+        return fcCanvas;
+      }
+      function drawSyntheticBoard(ctx, h, wNut, w12) {
+        const uOf = f => 1 - Math.pow(2, -f / 12);
+        const pl = (u, v) => [u, (v - 0.5) * (wNut + (w12 - wNut) * (u / 0.5))];
+        const P = (u, v) => applyH(h, pl(u, v));
+        const quad = (ua, ub, va, vb, fill) => {
+          const a = P(ua, va), b = P(ub, va), c = P(ub, vb), d = P(ua, vb);
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
+          ctx.fillStyle = fill; ctx.fill();
+        };
+        const uEnd = uOf(20.3);
+        quad(-0.014, uEnd, -0.04, 1.04, "rgb(40,31,25)");           // fingerboard
+        quad(-0.014, uEnd, -0.045, 0.0, "rgb(228,218,198)");        // bass-side binding
+        quad(-0.014, uEnd, 1.0, 1.045, "rgb(228,218,198)");         // treble-side binding
+        for (let f = 1; f <= 20; f++) {                               // frets (true perspective width)
+          const u = uOf(f), fw = 0.0016 + 0.0009 * (1 - u);
+          quad(u - fw, u + fw, 0.0, 1.0, f === 12 ? "rgb(240,236,226)" : "rgb(204,206,204)");
+        }
+        quad(-0.014, 0.0025, -0.045, 1.045, "rgb(246,238,220)");    // nut
+        for (const n of [3, 5, 7, 9, 12, 15, 17, 19]) {              // inlays
+          const uc = 0.5 * (uOf(n - 1) + uOf(n)), half = 0.11 * (uOf(n) - uOf(n - 1));
+          for (const vc of (n === 12 ? [0.3, 0.7] : [0.5])) quad(uc - half, uc + half, vc - 0.07, vc + 0.07, "rgb(214,204,184)");
+        }
+        ctx.lineCap = "round";
+        for (let s = 0; s < 6; s++) {                                 // strings, bass (v=0) to treble
+          const vs = u => { const ins = 0.092 + (0.076 - 0.092) * Math.min(1, Math.max(0, u / 0.5)); return ins + (s / 5) * (1 - 2 * ins); };
+          ctx.beginPath();
+          for (let i = 0; i <= 8; i++) { const u = uEnd * i / 8, p = P(u, vs(u)); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+          ctx.strokeStyle = s < 3 ? "rgba(214,190,160,0.95)" : "rgba(232,226,218,0.95)";
+          ctx.lineWidth = 2.2 - s * 0.25;
+          ctx.stroke();
+        }
+      }
+      // Draws the HD frame (in clip pixel space, ctx already transformed) with the active hand-highlight mode.
+      // Returns false if the mode can't run for this frame (caller then draws the plain frame).
+      function drawHandHighlight(ctx, hd, hw, hh, clip, hdBt, ht) {
+        if (handMode === "off" || !clip.hand) return false;
+        const m = handMasks[clip.hand];
+        if (!m) { loadHandMask(clip.hand); return false; }
+        if (typeof m !== "object") return false;
+        const rx = hw / (clip.w || hw), ry = hh / (clip.h || hh);
+        const path = handPath(clip, ht);
+        const pose = sampleBoardPose(hdBt, ht);
+        ctx.drawImage(hd, 0, 0, hw, hh);
+        ctx.save();
+        ctx.scale(rx, ry);
+        const dim = 0.74;
+        ctx.fillStyle = `rgba(0,0,0,${dim})`;
+        ctx.fillRect(0, 0, clip.w || hw, clip.h || hh);
+        let drewBoard = false;
+        if ((handMode === "board" || handMode === "neon" || handMode === "false") && pose && pose.pts && pose.conf >= 0.35) {
+          const wNut = hdBt.wNut || 0.067, w12 = hdBt.w12 || 0.083;
+          const pl = (u, v) => [u, (v - 0.5) * (wNut + (w12 - wNut) * (u / 0.5))];
+          const q = pose.pts;
+          const h = homog4([pl(0, 0), pl(0, 1), pl(0.5, 0), pl(0.5, 1)], [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]]);
+          if (h) { drawSyntheticBoard(ctx, h, wNut, w12); drewBoard = true; }
+        }
+        if (path) {
+          ctx.save();
+          ctx.clip(path, "evenodd");
+          ctx.scale(1 / rx, 1 / ry);
+          if (handMode === "false") {
+            // bounding box of the hand (clip coords) -> false-colour only that region
+            const mm = handMasks[clip.hand], k = Math.max(0, Math.min(mm.f.length - 1, Math.floor(ht * (mm.fps || 25) + 0.1)));
+            let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            for (const d of mm.f[k] || []) { let x = d[0], y = d[1]; for (let i = 0; i < d.length; i += 2) { if (i) { x += d[i]; y += d[i + 1]; } x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }
+            const bx = Math.max(0, Math.floor(x0 * rx)), by = Math.max(0, Math.floor(y0 * ry));
+            const bw = Math.min(hw, Math.ceil(x1 * rx) + 1) - bx, bh = Math.min(hh, Math.ceil(y1 * ry) + 1) - by;
+            const scaledPath = new Path2D(); scaledPath.addPath(path, new DOMMatrix([rx, 0, 0, ry, 0, 0]));
+            const fc = falseColourHand(hd, scaledPath, [bx, by, bw, bh]);
+            if (fc) ctx.drawImage(fc, bx, by); else ctx.drawImage(hd, 0, 0, hw, hh);
+          } else if (handMode === "neon") {
+            ctx.globalAlpha = drewBoard ? 0.30 : 0.85;
+            ctx.drawImage(hd, 0, 0, hw, hh);
+          } else {
+            ctx.drawImage(hd, 0, 0, hw, hh);
+          }
+          ctx.restore();
+          if (handMode === "neon") {
+            ctx.save();
+            ctx.lineJoin = "round";
+            ctx.shadowColor = "rgba(0,255,230,0.9)"; ctx.shadowBlur = 10;
+            ctx.strokeStyle = "rgba(110,255,240,0.95)"; ctx.lineWidth = 2;
+            ctx.stroke(path);
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+        return true;
+      }
+
       function drawBoardFretsOnCtx(ctx, bt, vt, mapPt, fontPx = 12) {
         if (!bt || !bt.p || !bt.p.length) return;
-        const fPos = Math.max(0, Math.min(bt.p.length - 1, vt * (bt.fps || 25)));
-        const i0 = Math.floor(fPos);
-        const i1 = Math.min(bt.p.length - 1, i0 + 1);
-        const a = fPos - i0;
+        const [i0, i1, a] = poseIndex(bt, vt);
         const r0 = bt.p[i0], r1 = bt.p[i1];
         if (!Array.isArray(r0) && !Array.isArray(r1)) return;
         const a0 = Array.isArray(r0) ? r0 : r1;
@@ -1070,10 +1243,7 @@
 
       function sampleBoardPose(bt, t) {
         if (!bt || !bt.p || !bt.p.length) return null;
-        const fps = bt.fps || 25;
-        const fPos = Math.max(0, Math.min(bt.p.length - 1, t * fps));
-        const i0 = Math.floor(fPos), i1 = Math.min(bt.p.length - 1, i0 + 1);
-        const a = fPos - i0;
+        const [i0, i1, a] = poseIndex(bt, t);
         const r0 = bt.p[i0], r1 = bt.p[i1];
         if (!Array.isArray(r0) && !Array.isArray(r1)) return { conf: 0, pts: null };
         const a0 = Array.isArray(r0) ? r0 : r1;
@@ -1308,7 +1478,7 @@
           const hw = hd.videoWidth || hdClip.w || 960;
           const hh = hd.videoHeight || hdClip.h || 540;
           const ht = (isPlaying && hdMediaTime !== null) ? hdMediaTime : hd.currentTime;
-          const hdBt = { fps: hdClip.fps, w: hdClip.w, h: hdClip.h, wNut: bt.wNut, w12: bt.w12, p: hdClip.p };
+          const hdBt = { fps: hdClip.fps, w: hdClip.w, h: hdClip.h, wNut: bt.wNut, w12: bt.w12, p: hdClip.p, step: hdClip.step };
           const baseSc = Math.min(w / hw, h / hh);
           let sc = baseSc, srcX = hw * 0.5, srcY = hh * 0.5, outX = w * 0.5, outY = h * 0.5;
           if (viewMode === "hand") {
@@ -1333,7 +1503,7 @@
           ctx.translate(-srcX, -srcY);
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
-          ctx.drawImage(hd, 0, 0, hw, hh);
+          if (!drawHandHighlight(ctx, hd, hw, hh, hdClip, hdBt, ht)) ctx.drawImage(hd, 0, 0, hw, hh);
           ctx.restore();
           if (hasFrets) {
             const mapPt = ([nx, ny]) => [
@@ -2021,6 +2191,7 @@
           hd.pause();
           hdMediaTime = null;
           if (!rec.audioOnly && rec.hdClips?.length) {
+            if (handMode !== "off") rec.hdClips.forEach(c => loadHandMask(c.hand));
             activeHdSrc = rec.hdClips[0].src;
             hd.src = activeHdSrc;
             hd.load();
@@ -2134,6 +2305,17 @@
           const lbl = xrayMode === "hd" ? "FlashVSR" : (xrayMode === "classic" ? "Classic" : "OFF");
           drawStage(curTime); drawPip(curTime);
           showToast(`Finger X-Ray: ${lbl}`);
+        });
+      });
+      document.querySelectorAll("[data-hand]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          handMode = btn.dataset.hand;
+          document.querySelectorAll("[data-hand]").forEach(b => b.classList.toggle("on", b === btn));
+          if (handMode !== "off") (currentRec()?.hdClips || []).forEach(c => loadHandMask(c.hand));
+          const lbl = btn.textContent;
+          drawStage(curTime);
+          const needs = handMode !== "off" && (!sharpenOn || viewMode === "full") ? " (needs HD + Neck/Hand zoom)" : "";
+          showToast(`Hand highlight: ${lbl}${needs}`);
         });
       });
       function toggleSharpenHd() {
