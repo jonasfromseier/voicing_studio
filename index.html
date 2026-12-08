@@ -794,7 +794,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796766000"></script>
+  <script src="data/recordings.js?v=1796770000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -1288,16 +1288,32 @@
         }
 
         let drewBoard = false, boardH = null, boardWn = 0.067, boardW12 = 0.083;
+        const useKlingNeck = Boolean(aiHandOn && clip.aiSrc && clip.aiFullNeck && (handMode === "board" || handMode === "studio"));
         if ((handMode === "board" || handMode === "studio" || handMode === "neon" || handMode === "false") && pose && pose.pts && pose.conf >= 0.35) {
           boardWn = hdBt.wNut || 0.067; boardW12 = hdBt.w12 || 0.083;
           const pl = (u, v) => [u, (v - 0.5) * (boardWn + (boardW12 - boardWn) * (u / 0.5))];
           const q = pose.pts;
           const h = homog4([pl(0, 0), pl(0, 1), pl(0.5, 0), pl(0.5, 1)], [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]]);
-          if (h) { drawSyntheticBoard(ctx, h, boardWn, boardW12, isMono); drewBoard = true; boardH = h; }
+          if (h) {
+            if (useKlingNeck) {
+              const uEnd = 1 - Math.pow(2, -20.5 / 12);
+              const bp = (u, v) => applyH(h, pl(u, v));
+              const a = bp(-0.016, -0.105), b = bp(uEnd, -0.105), c = bp(uEnd, 1.165), d = bp(-0.016, 1.165);
+              ctx.save();
+              ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
+              ctx.clip();
+              ctx.scale(1 / rx, 1 / ry);
+              ctx.drawImage(hd, 0, 0, hw, hh);
+              ctx.restore();
+            } else {
+              drawSyntheticBoard(ctx, h, boardWn, boardW12, isMono);
+            }
+            drewBoard = true; boardH = h;
+          }
         }
 
         // Soft cast shadow from the hand onto the synthetic fretboard (kept clipped inside the board)
-        if (path && drewBoard && boardH && (handMode === "board" || handMode === "studio")) {
+        if (path && drewBoard && boardH && !useKlingNeck && (handMode === "board" || handMode === "studio")) {
           const uEnd = 1 - Math.pow(2, -20.4 / 12);
           const bp = (u, v) => applyH(boardH, [u, (v - 0.5) * (boardWn + (boardW12 - boardWn) * (u / 0.5))]);
           const a = bp(-0.0105, -0.064), b = bp(uEnd, -0.064), c = bp(uEnd, 1.062), d = bp(-0.0105, 1.062);
