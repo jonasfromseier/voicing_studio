@@ -725,8 +725,6 @@
     <div class="pop-list">
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Numbers</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
-      <button type="button" id="popStringsToggle" class="pop-item"><span>String Lines</span><span>OFF</span></button>
-      <button type="button" id="popBestFrameToggle" class="pop-item"><span>Sharpest Frame on Pause</span><span>OFF</span></button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Finger X-Ray</div>
@@ -775,7 +773,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796684226"></script>
+  <script src="data/recordings.js?v=1796680222"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -790,10 +788,6 @@
       let fretsOn = true;
       let xrayMode = "off"; // "off" | "classic" | "hd"
       let sharpenOn = true;
-      let stringsOn = false;   // 6 string guide lines (E A D G B e) through the same fretboard homography
-      let bestFrameOn = false; // when paused in an HD close-up, show the sharpest frame within the current sub-beat
-      let bestFrameOffset = 0; // seconds the displayed HD frame differs from the playhead (for the badge)
-      let pendingStep = false, stepLock = false; // -1/+1 frame stepping shows exact frames (no snapping)
       let pipOn = false;
       const cleanNeckImgs = {
         willieClassic: new Image(),
@@ -1017,43 +1011,6 @@
             const rb = mapPt(applyH(h, pl(uOf(15), vRail)));
             ctx.beginPath(); ctx.moveTo(ra[0], ra[1]); ctx.lineTo(rb[0], rb[1]); ctx.stroke();
           }
-        }
-
-        if (stringsOn) {
-          // v=0 rail = bass side (thumb side, upper edge on these camera angles), v=1 = treble side.
-          // Real guitar: outer strings sit ~9% in from each edge at the nut, ~7.5% at the 12th fret.
-          const names = ["E", "A", "D", "G", "B", "e"];
-          const vOf = (s, u) => {
-            const inset = 0.092 + (0.076 - 0.092) * Math.min(1, u / 0.5);
-            return inset + (s / 5) * (1 - 2 * inset);
-          };
-          const fEnd = 15, segs = 16;
-          for (let s = 0; s < 6; s++) {
-            ctx.beginPath();
-            for (let k = 0; k <= segs; k++) {
-              const u = uOf((k / segs) * fEnd);
-              const p = mapPt(applyH(h, pl(u, vOf(s, u))));
-              if (k === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
-            }
-            ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
-            ctx.lineWidth = 2.2;
-            ctx.stroke();
-            ctx.strokeStyle = s === 0 ? "rgba(125, 211, 252, 0.95)" : "rgba(125, 211, 252, 0.70)";
-            ctx.lineWidth = s === 0 ? 1.4 : 1.0;
-            ctx.stroke();
-          }
-          // String names just past the nut (headstock side)
-          ctx.save();
-          ctx.font = `700 ${Math.max(9, fontPx - 3)}px ui-monospace, monospace`;
-          for (let s = 0; s < 6; s++) {
-            const uL = -0.022;
-            const p = mapPt(applyH(h, pl(uL, vOf(s, 0))));
-            ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
-            ctx.fillText(names[s], p[0] + 1, p[1] + 1);
-            ctx.fillStyle = "#7dd3fc";
-            ctx.fillText(names[s], p[0], p[1]);
-          }
-          ctx.restore();
         }
 
         if (fretsOn) {
@@ -1319,7 +1276,7 @@
 
         const bt = rec.boardTracks;
         const hasTrack = Boolean(bt?.p?.length || bt?.wide?.length);
-        const hasFrets = Boolean((fretsOn || stringsOn || (xrayMode !== "off" && sharpenOn)) && bt?.p?.length);
+        const hasFrets = Boolean((fretsOn || (xrayMode !== "off" && sharpenOn)) && bt?.p?.length);
         const isGimbal = (viewMode === "follow" || viewMode === "macro" || viewMode === "hand") && hasTrack;
         const showCanvas = isGimbal || hasFrets;
         canvas.classList.toggle("hidden", !showCanvas);
@@ -1384,19 +1341,6 @@
               outY + (ny * (hh / hdClip.h) - srcY) * sc,
             ];
             drawBoardFretsOnCtx(ctx, hdBt, ht, mapPt, viewMode === "hand" ? 15 : 13);
-          }
-          if (bestFrameOn && !isPlaying && !stepLock) {
-            const off = Math.round(bestFrameOffset * 1000);
-            const txt = off === 0 ? "★ sharpest frame" : `★ sharpest frame (${off > 0 ? "+" : ""}${off} ms)`;
-            ctx.save();
-            ctx.font = "700 12px ui-monospace, monospace";
-            const tw2 = ctx.measureText(txt).width;
-            ctx.fillStyle = "rgba(0,0,0,0.6)";
-            ctx.fillRect(8, 8, tw2 + 14, 22);
-            ctx.fillStyle = "#fde047";
-            ctx.textAlign = "left"; ctx.textBaseline = "middle";
-            ctx.fillText(txt, 15, 19.5);
-            ctx.restore();
           }
           return;
         }
@@ -1858,29 +1802,6 @@
         try { video.currentTime = t; } catch {}
       }
 
-      // Sharpest frame within the current boom+chik pair (chords change on the boom), capped at ±300 ms.
-      function bestFrameTarget(clip, t, target) {
-        const qf = clip.qfps || 25;
-        let a = t - 0.3, b = t + 0.3;
-        const bi0 = flatBeats.findIndex(bt => t >= bt.t - 0.005 && t < bt.end);
-        if (bi0 >= 0) {
-          let s = bi0, e = bi0;
-          if (flatBeats[bi0].role === "chik" && bi0 > 0 && flatBeats[bi0 - 1].role === "boom") s = bi0 - 1;
-          if (flatBeats[bi0].role === "boom" && flatBeats[bi0 + 1]?.role === "chik") e = bi0 + 1;
-          a = Math.max(a, flatBeats[s].t + 0.02);
-          b = Math.min(b, flatBeats[e].end - 0.02);
-        }
-        const iA = Math.max(0, Math.ceil((a - clip.t0) * qf));
-        const iB = Math.min(clip.q.length - 1, Math.floor((b - clip.t0) * qf));
-        const iT = Math.round(target * qf);
-        let bi = Math.max(0, Math.min(clip.q.length - 1, iT)), bq = -1;
-        for (let i = iA; i <= iB; i++) {
-          const q = clip.q[i] - 0.4 * Math.abs(i - iT); // tiny tie-break toward the playhead
-          if (q > bq) { bq = q; bi = i; }
-        }
-        return Math.max(0, Math.min(clip.t1 - clip.t0, (bi + 0.5) / qf));
-      }
-
       function syncHdPlayer(rec, t, playing, forceSeek = false) {
         const hd = $("hdPlayer");
         if (!sharpenOn || !hd || !rec || rec.audioOnly || !rec.hdClips?.length) {
@@ -1898,13 +1819,7 @@
           hd.load();
           hdMediaTime = Math.max(0, t - clip.t0);
         }
-        let target = Math.max(0, Math.min(clip.t1 - clip.t0, t - clip.t0));
-        bestFrameOffset = 0;
-        if (!playing && bestFrameOn && !stepLock && clip.q?.length) {
-          const best = bestFrameTarget(clip, t, target);
-          bestFrameOffset = best - target;
-          target = best;
-        }
+        const target = Math.max(0, Math.min(clip.t1 - clip.t0, t - clip.t0));
         const now = performance.now();
         if (hd.readyState >= 1) {
           if (forceSeek || (!hd.seeking && Math.abs((hd.currentTime || 0) - target) > 0.35 && now - lastHdSeekMs > 650)) {
@@ -1930,7 +1845,6 @@
         const rec = currentRec();
         const dur = rec?.timeline?.duration || 30;
         curTime = Math.max(0, Math.min(dur, t));
-        stepLock = pendingStep; pendingStep = false;
         const audio = $("audioPlayer"), video = $("videoPlayer");
         if (audio && audio.readyState >= 1 && !isScrubbing) audio.currentTime = curTime;
         if (video && !rec?.audioOnly) safeSeekVideo(video, curTime, !isScrubbing);
@@ -1978,8 +1892,6 @@
           if (video && !rec.audioOnly) video.pause();
           if (hd) hd.pause();
           setPlayUI(false);
-          stepLock = false;
-          if (bestFrameOn) { syncHdPlayer(rec, curTime, false, true); drawStage(curTime); }
         } else {
           isPlaying = true;
           setPlayUI(true);
@@ -2238,25 +2150,10 @@
         showToast(sharpenOn ? "AI HD / Sharpened view" : "Original unsharpened video");
       }
       $("popSharpenToggle").addEventListener("click", toggleSharpenHd);
-      $("popStringsToggle").addEventListener("click", () => {
-        stringsOn = !stringsOn;
-        $("popStringsToggle").classList.toggle("on", stringsOn);
-        $("popStringsToggle").lastElementChild.textContent = stringsOn ? "ON" : "OFF";
-        drawStage(curTime); drawPip(curTime);
-        showToast(stringsOn ? "String lines: E A D G B e" : "String lines off");
-      });
-      $("popBestFrameToggle").addEventListener("click", () => {
-        bestFrameOn = !bestFrameOn;
-        $("popBestFrameToggle").classList.toggle("on", bestFrameOn);
-        $("popBestFrameToggle").lastElementChild.textContent = bestFrameOn ? "ON" : "OFF";
-        if (!isPlaying) syncHdPlayer(currentRec(), curTime, false, true);
-        drawStage(curTime);
-        showToast(bestFrameOn ? "Paused HD close-ups snap to the sharpest frame in the stroke" : "Sharpest frame off");
-      });
       if ($("btnHdToggle")) $("btnHdToggle").addEventListener("click", toggleSharpenHd);
 
-      $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); pendingStep = true; seekTo(curTime - 0.04); });
-      $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); pendingStep = true; seekTo(curTime + 0.04); });
+      $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
+      $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
 
       document.querySelectorAll("[data-bars]").forEach(btn => {
         btn.addEventListener("click", () => {
