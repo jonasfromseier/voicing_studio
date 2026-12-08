@@ -1197,15 +1197,16 @@
           ctx.stroke();
         }
 
-        // 6. Perspective-mapped vintage pearloid dot/oval inlays (3,5,7,9,12 double,15,17)
+        // 6. True physical 6mm round vintage pearloid dot inlays (3,5,7,9,12 double,15,17)
+        const dotR = 0.0046; // ~6mm diameter on 650mm scale -> identical physical circles on every fret
         for (const n of [3, 5, 7, 9, 12, 15, 17]) {
-          const u0 = uOf(n - 1), u1 = uOf(n), uc = 0.5 * (u0 + u1);
-          const rx = 0.095 * (u1 - u0), ry = 0.072;
+          const uc = 0.5 * (uOf(n - 1) + uOf(n));
           for (const vc of (n === 12 ? [0.22, 0.78] : [0.5])) {
+            const [cx, cy] = pl(uc, vc);
             ctx.beginPath();
-            for (let k = 0; k < 14; k++) {
-              const ang = (k / 14) * Math.PI * 2;
-              const pt = P(uc + rx * Math.cos(ang), vc + ry * Math.sin(ang));
+            for (let k = 0; k < 18; k++) {
+              const ang = (k / 18) * Math.PI * 2;
+              const pt = applyH(h, [cx + dotR * Math.cos(ang), cy + dotR * Math.sin(ang)]);
               k ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
             }
             ctx.closePath();
