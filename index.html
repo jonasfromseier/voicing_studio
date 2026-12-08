@@ -506,6 +506,13 @@
     }
     .dock-icon:hover { background: rgba(255, 255, 255, 0.08); }
     .dock-icon.active { color: var(--orange); }
+    @media (max-width: 480px) {
+      .transport-row { padding: 0 6px; gap: 4px; }
+      .play-circle { width: 30px; height: 30px; }
+      .dock-controls { gap: 3px; min-width: 0; }
+      .dock-pill { height: 28px; padding: 0 5px; font-size: 11px; gap: 2px; }
+      .dock-icon { width: 28px; height: 28px; }
+    }
 
     /* Clean Floating Dark Popovers (anchored above bottom dock) */
     .popover {
@@ -685,6 +692,8 @@
           </button>
 
           <button id="btnHdToggle" type="button" class="dock-pill active" title="Switch between AI HD / Sharpened and Original video">HD</button>
+          <button id="btnBoardToggle" type="button" class="dock-pill" title="Toggle Clean Board hand highlight">Board</button>
+          <button id="btnAiToggle" type="button" class="dock-pill" title="Toggle Kling AI Hand restoration">AI</button>
 
           <button id="btnLoop" type="button" class="dock-icon" aria-label="Loop bar" title="Loop current bar">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
@@ -784,7 +793,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796750000"></script>
+  <script src="data/recordings.js?v=1796760000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -793,13 +802,21 @@
       const PLAY_SVG = '<polygon points="6 3 20 12 6 21 6 3"/>';
       const PAUSE_SVG = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
 
+      let savedHandMode = "off";
+      let savedAiHand = false;
+      try {
+        const hm = localStorage.getItem("vs_handMode");
+        if (["off", "spot", "board", "neon", "false"].includes(hm)) savedHandMode = hm;
+        savedAiHand = localStorage.getItem("vs_aiHandOn") === "1";
+      } catch {}
+
       let recIdx = 0;
       let viewMode = "follow";
       let fretStyle = "numbers"; // "numbers" (default) | "grid" | "off"
       let fretsOn = true;
       let xrayMode = "off"; // "off" | "classic" | "hd"
       let sharpenOn = true;
-      let aiHandOn = false;
+      let aiHandOn = savedAiHand;
       const getClipSrc = clip => (aiHandOn && clip && clip.aiSrc) ? clip.aiSrc : (clip ? clip.src : "");
       let pipOn = false;
       const cleanNeckImgs = {
@@ -953,7 +970,7 @@
       }
 
       // --- Hand Highlight: SAM2 hand polygons (data/hands/*.json) + ECC-tracked board pose ---
-      let handMode = "off"; // "off" | "spot" | "board" | "neon" | "false"
+      let handMode = savedHandMode; // "off" | "spot" | "board" | "neon" | "false"
       const handMasks = {};  // tag -> {fps, f:[...]} | "loading" | "error"
       function loadHandMask(tag) {
         if (!tag || handMasks[tag]) return;
@@ -2356,17 +2373,33 @@
           showToast(`Finger X-Ray: ${lbl}`);
         });
       });
+      function syncHandAndAiUI() {
+        document.querySelectorAll("[data-hand]").forEach(b => b.classList.toggle("on", b.dataset.hand === handMode));
+        if ($("btnBoardToggle")) $("btnBoardToggle").classList.toggle("active", handMode === "board");
+        if ($("popAiHandToggle")) {
+          $("popAiHandToggle").classList.toggle("on", aiHandOn);
+          $("popAiHandToggle").lastElementChild.textContent = aiHandOn ? "ON" : "OFF";
+        }
+        if ($("btnAiToggle")) $("btnAiToggle").classList.toggle("active", aiHandOn);
+      }
+      function setHandMode(mode, toastLabel) {
+        handMode = mode;
+        try { localStorage.setItem("vs_handMode", handMode); } catch {}
+        syncHandAndAiUI();
+        if (handMode !== "off") (currentRec()?.hdClips || []).forEach(c => loadHandMask(c.hand));
+        drawStage(curTime);
+        const needs = handMode !== "off" && (!sharpenOn || viewMode === "full") ? " (needs HD + Neck/Hand zoom)" : "";
+        showToast(`Hand highlight: ${toastLabel}${needs}`);
+      }
       document.querySelectorAll("[data-hand]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          handMode = btn.dataset.hand;
-          document.querySelectorAll("[data-hand]").forEach(b => b.classList.toggle("on", b === btn));
-          if (handMode !== "off") (currentRec()?.hdClips || []).forEach(c => loadHandMask(c.hand));
-          const lbl = btn.textContent;
-          drawStage(curTime);
-          const needs = handMode !== "off" && (!sharpenOn || viewMode === "full") ? " (needs HD + Neck/Hand zoom)" : "";
-          showToast(`Hand highlight: ${lbl}${needs}`);
-        });
+        btn.addEventListener("click", () => setHandMode(btn.dataset.hand, btn.textContent));
       });
+      if ($("btnBoardToggle")) {
+        $("btnBoardToggle").addEventListener("click", () => {
+          const next = handMode === "board" ? "off" : "board";
+          setHandMode(next, next === "board" ? "Clean Board" : "OFF");
+        });
+      }
       function toggleSharpenHd() {
         sharpenOn = !sharpenOn;
         $("popSharpenToggle").classList.toggle("on", sharpenOn);
@@ -2382,25 +2415,26 @@
       }
       $("popSharpenToggle").addEventListener("click", toggleSharpenHd);
       if ($("btnHdToggle")) $("btnHdToggle").addEventListener("click", toggleSharpenHd);
-      if ($("popAiHandToggle")) {
-        $("popAiHandToggle").addEventListener("click", () => {
-          aiHandOn = !aiHandOn;
-          $("popAiHandToggle").classList.toggle("on", aiHandOn);
-          $("popAiHandToggle").lastElementChild.textContent = aiHandOn ? "ON" : "OFF";
-          if (aiHandOn && !sharpenOn) {
-            sharpenOn = true;
-            $("popSharpenToggle").classList.toggle("on", true);
-            $("popSharpenToggle").lastElementChild.textContent = "ON";
-            const hdBtn = $("btnHdToggle");
-            if (hdBtn) { hdBtn.classList.add("active"); hdBtn.textContent = "HD"; }
-          }
-          const rec = currentRec();
-          syncHdPlayer(rec, curTime, isPlaying, true);
-          drawStage(curTime);
-          const hasAi = Boolean(rec?.hdClips?.some(c => c.aiSrc));
-          showToast(aiHandOn ? (hasAi ? "AI Hand (Kling): ON" : "AI Hand (Kling): ON (currently on Margaret #1 0:57–1:24)") : "AI Hand (Kling): OFF (real pixels)");
-        });
+      function toggleAiHand() {
+        aiHandOn = !aiHandOn;
+        try { localStorage.setItem("vs_aiHandOn", aiHandOn ? "1" : "0"); } catch {}
+        if (aiHandOn && !sharpenOn) {
+          sharpenOn = true;
+          $("popSharpenToggle").classList.toggle("on", true);
+          $("popSharpenToggle").lastElementChild.textContent = "ON";
+          const hdBtn = $("btnHdToggle");
+          if (hdBtn) { hdBtn.classList.add("active"); hdBtn.textContent = "HD"; }
+        }
+        syncHandAndAiUI();
+        const rec = currentRec();
+        syncHdPlayer(rec, curTime, isPlaying, true);
+        drawStage(curTime);
+        const hasAi = Boolean(rec?.hdClips?.some(c => c.aiSrc));
+        showToast(aiHandOn ? (hasAi ? "AI Hand (Kling): ON" : "AI Hand (Kling): ON (Tom Anderson 0:09–0:26, 0:46–0:55 & Skinner MSR 0:57–1:24)") : "AI Hand (Kling): OFF (real pixels)");
       }
+      if ($("popAiHandToggle")) $("popAiHandToggle").addEventListener("click", toggleAiHand);
+      if ($("btnAiToggle")) $("btnAiToggle").addEventListener("click", toggleAiHand);
+      syncHandAndAiUI();
 
       $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
       $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
