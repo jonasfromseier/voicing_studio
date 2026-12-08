@@ -725,6 +725,7 @@
     <div class="pop-list">
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Numbers</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
+      <button type="button" id="popAiHandToggle" class="pop-item"><span>AI Hand (Kling)</span><span>OFF</span></button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Finger X-Ray</div>
@@ -783,7 +784,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796700000"></script>
+  <script src="data/recordings.js?v=1796750000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -798,6 +799,8 @@
       let fretsOn = true;
       let xrayMode = "off"; // "off" | "classic" | "hd"
       let sharpenOn = true;
+      let aiHandOn = false;
+      const getClipSrc = clip => (aiHandOn && clip && clip.aiSrc) ? clip.aiSrc : (clip ? clip.src : "");
       let pipOn = false;
       const cleanNeckImgs = {
         willieClassic: new Image(),
@@ -1474,7 +1477,7 @@
         // Seamless Real-ESRGAN 4x HD close-up playback when enabled, available & synced!
         const hdClip = (isGimbal && sharpenOn) ? findHdClip(rec, vt) : null;
         const hdTargetT = hdClip ? Math.max(0, Math.min(hdClip.t1 - hdClip.t0, vt - hdClip.t0)) : 0;
-        const hdSynced = Boolean(hdClip && hd && hd.readyState >= 2 && activeHdSrc === hdClip.src && Math.abs((hd.currentTime || 0) - hdTargetT) < 0.65);
+        const hdSynced = Boolean(hdClip && hd && hd.readyState >= 2 && activeHdSrc === getClipSrc(hdClip) && Math.abs((hd.currentTime || 0) - hdTargetT) < 0.65);
         if (hdSynced) {
           const hw = hd.videoWidth || hdClip.w || 960;
           const hh = hd.videoHeight || hdClip.h || 540;
@@ -1984,9 +1987,10 @@
           if (!hd.paused) hd.pause();
           return;
         }
-        if (activeHdSrc !== clip.src) {
-          activeHdSrc = clip.src;
-          hd.src = clip.src;
+        const wantedSrc = getClipSrc(clip);
+        if (activeHdSrc !== wantedSrc) {
+          activeHdSrc = wantedSrc;
+          hd.src = wantedSrc;
           hd.load();
           hdMediaTime = Math.max(0, t - clip.t0);
         }
@@ -2193,15 +2197,16 @@
           hdMediaTime = null;
           if (!rec.audioOnly && rec.hdClips?.length) {
             if (handMode !== "off") rec.hdClips.forEach(c => loadHandMask(c.hand));
-            activeHdSrc = rec.hdClips[0].src;
+            activeHdSrc = getClipSrc(rec.hdClips[0]);
             hd.src = activeHdSrc;
             hd.load();
             hd.onloadeddata = () => {
               const c = findHdClip(currentRec(), curTime);
-              if (c && activeHdSrc === c.src) {
+              if (c && activeHdSrc === getClipSrc(c)) {
                 const target = Math.max(0, Math.min(c.t1 - c.t0, curTime - c.t0));
                 try { hd.currentTime = target; } catch {}
                 hdMediaTime = target;
+                if (isPlaying) syncHdPlayer(currentRec(), curTime, true, false);
               }
               drawStage(curTime);
             };
@@ -2334,6 +2339,25 @@
       }
       $("popSharpenToggle").addEventListener("click", toggleSharpenHd);
       if ($("btnHdToggle")) $("btnHdToggle").addEventListener("click", toggleSharpenHd);
+      if ($("popAiHandToggle")) {
+        $("popAiHandToggle").addEventListener("click", () => {
+          aiHandOn = !aiHandOn;
+          $("popAiHandToggle").classList.toggle("on", aiHandOn);
+          $("popAiHandToggle").lastElementChild.textContent = aiHandOn ? "ON" : "OFF";
+          if (aiHandOn && !sharpenOn) {
+            sharpenOn = true;
+            $("popSharpenToggle").classList.toggle("on", true);
+            $("popSharpenToggle").lastElementChild.textContent = "ON";
+            const hdBtn = $("btnHdToggle");
+            if (hdBtn) { hdBtn.classList.add("active"); hdBtn.textContent = "HD"; }
+          }
+          const rec = currentRec();
+          syncHdPlayer(rec, curTime, isPlaying, true);
+          drawStage(curTime);
+          const hasAi = Boolean(rec?.hdClips?.some(c => c.aiSrc));
+          showToast(aiHandOn ? (hasAi ? "AI Hand (Kling): ON" : "AI Hand (Kling): ON (currently on Margaret #1 0:57–1:24)") : "AI Hand (Kling): OFF (real pixels)");
+        });
+      }
 
       $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
       $("btnStepFwd").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime + 0.04); });
