@@ -783,7 +783,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796695000"></script>
+  <script src="data/recordings.js?v=1796700000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -1022,18 +1022,19 @@
           ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
           ctx.fillStyle = fill; ctx.fill();
         };
-        const uEnd = uOf(20.3);
-        quad(-0.014, uEnd, -0.04, 1.04, "rgb(40,31,25)");           // fingerboard
-        quad(-0.014, uEnd, -0.045, 0.0, "rgb(228,218,198)");        // bass-side binding
-        quad(-0.014, uEnd, 1.0, 1.045, "rgb(228,218,198)");         // treble-side binding
+        const uEnd = uOf(20.4);
+        quad(-0.025, uOf(20.6), -0.14, 1.18, "rgba(10,12,14,0.88)"); // suppress real 3D neck side-wall / outer binding
+        quad(-0.015, uEnd, -0.075, 1.075, "rgb(40,31,25)");           // fingerboard
+        quad(-0.015, uEnd, -0.075, 0.0, "rgb(228,218,198)");          // bass-side binding
+        quad(-0.015, uEnd, 1.0, 1.075, "rgb(228,218,198)");           // treble-side binding
         for (let f = 1; f <= 20; f++) {                               // frets (true perspective width)
           const u = uOf(f), fw = 0.0016 + 0.0009 * (1 - u);
           quad(u - fw, u + fw, 0.0, 1.0, f === 12 ? "rgb(240,236,226)" : "rgb(204,206,204)");
         }
-        quad(-0.014, 0.0025, -0.045, 1.045, "rgb(246,238,220)");    // nut
-        for (const n of [3, 5, 7, 9, 12, 15, 17, 19]) {              // inlays
+        quad(-0.015, 0.0028, -0.075, 1.075, "rgb(246,238,220)");      // nut
+        for (const n of [3, 5, 7, 9, 12, 15, 17]) {                   // inlays (no dot at 19)
           const uc = 0.5 * (uOf(n - 1) + uOf(n)), half = 0.11 * (uOf(n) - uOf(n - 1));
-          for (const vc of (n === 12 ? [0.3, 0.7] : [0.5])) quad(uc - half, uc + half, vc - 0.07, vc + 0.07, "rgb(214,204,184)");
+          for (const vc of (n === 12 ? [0.22, 0.78] : [0.5])) quad(uc - half, uc + half, vc - 0.068, vc + 0.068, "rgb(214,204,184)");
         }
         ctx.lineCap = "round";
         for (let s = 0; s < 6; s++) {                                 // strings, bass (v=0) to treble
@@ -1181,16 +1182,16 @@
           ctx.lineWidth = 1;
           for (const vRail of [0, 1]) {
             const ra = mapPt(applyH(h, pl(uOf(0), vRail)));
-            const rb = mapPt(applyH(h, pl(uOf(15), vRail)));
+            const rb = mapPt(applyH(h, pl(uOf(20.4), vRail)));
             ctx.beginPath(); ctx.moveTo(ra[0], ra[1]); ctx.lineTo(rb[0], rb[1]); ctx.stroke();
           }
         }
 
         if (fretsOn) {
-          for (let f = 0; f <= 15; f++) {
+          for (let f = 0; f <= 20; f++) {
             const u = uOf(f);
             const isNut = f === 0;
-            const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 14;
+            const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 15 || f === 17;
             if (showGrid) {
               const fa = mapPt(applyH(h, pl(u, -0.02)));
               const fb = mapPt(applyH(h, pl(u, 1.02)));
@@ -1199,8 +1200,8 @@
               ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
             }
 
-            if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12) {
-              // In numbers-only mode, center fret numbers right above each fret space (0 on nut, 3/5/7/9/12 centered in their fret space) with zero lines over the fingers!
+            if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 15 || f === 17) {
+              // In numbers-only mode, center fret numbers right above each fret space (0 on nut, 3/5/7/9/12/15/17 centered in their fret space) with zero lines over the fingers!
               const uNum = (!showGrid && f > 0) ? 0.5 * (uOf(f - 1) + u) : (u - 0.004);
               const pt = mapPt(applyH(h, pl(uNum, -0.45)));
               ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
