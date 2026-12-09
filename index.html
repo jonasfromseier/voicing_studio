@@ -794,7 +794,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796790000"></script>
+  <script src="data/recordings.js?v=1796800000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -979,7 +979,7 @@
       function loadHandMask(tag) {
         if (!tag || handMasks[tag]) return;
         handMasks[tag] = "loading";
-        fetch(`data/hands/${tag}.json?v=2`).then(r => r.json()).then(j => { handMasks[tag] = j; drawStage(curTime); })
+        fetch(`data/hands/${tag}.json?v=3`).then(r => r.json()).then(j => { handMasks[tag] = j; drawStage(curTime); })
           .catch(() => { handMasks[tag] = "error"; });
       }
       function handPath(clip, t) {
@@ -1258,12 +1258,13 @@
       function drawHandHighlight(ctx, hd, hw, hh, clip, hdBt, ht, isMono = false) {
         const hTag = activeHandTag(clip);
         if (handMode === "off" || !hTag) return false;
+        const useKlingNeck = Boolean(aiHandOn && clip.aiSrc && clip.aiFullNeck && (handMode === "board" || handMode === "studio"));
         const m = handMasks[hTag];
-        if (!m) { loadHandMask(hTag); return false; }
-        if (typeof m !== "object") return false;
+        if (!m) { loadHandMask(hTag); if (!useKlingNeck) return false; }
+        if (typeof m !== "object" && !useKlingNeck) return false;
         const rx = hw / (clip.w || hw), ry = hh / (clip.h || hh);
         const cw = clip.w || hw, ch = clip.h || hh;
-        const path = handPath(clip, ht);
+        const path = (typeof m === "object") ? handPath(clip, ht) : null;
         const pose = sampleBoardPose(hdBt, ht);
         ctx.drawImage(hd, 0, 0, hw, hh);
         ctx.save();
@@ -1292,7 +1293,6 @@
         }
 
         let drewBoard = false, boardH = null, boardWn = 0.067, boardW12 = 0.083;
-        const useKlingNeck = Boolean(aiHandOn && clip.aiSrc && clip.aiFullNeck && (handMode === "board" || handMode === "studio"));
         if ((handMode === "board" || handMode === "studio" || handMode === "neon" || handMode === "false") && pose && pose.pts && pose.conf >= 0.35) {
           boardWn = hdBt.wNut || 0.067; boardW12 = hdBt.w12 || 0.083;
           const pl = (u, v) => [u, (v - 0.5) * (boardWn + (boardW12 - boardWn) * (u / 0.5))];
@@ -1698,7 +1698,8 @@
       function findHdClip(rec, t) {
         if (!rec || !rec.hdClips || !rec.hdClips.length) return null;
         for (const c of rec.hdClips) {
-          if (t >= c.t0 + 0.04 && t <= c.t1 - 0.04) return c;
+          const t0Eff = (aiHandOn && c.aiSrc && Number.isFinite(c.aiT0)) ? c.aiT0 : c.t0;
+          if (t >= t0Eff + 0.04 && t <= c.t1 - 0.04) return c;
         }
         return null;
       }
@@ -1734,15 +1735,26 @@
           ? videoMediaTime
           : (Number.isFinite(video.currentTime) ? video.currentTime : tHint);
 
-        // Seamless Real-ESRGAN 4x HD close-up playback when enabled, available & synced!
+        // Seamless Real-ESRGAN 4x / Canonical Kling AI HD close-up playback when enabled, available & synced!
         const hdClip = (isGimbal && sharpenOn) ? findHdClip(rec, vt) : null;
         const hdTargetT = hdClip ? Math.max(0, Math.min(hdClip.t1 - hdClip.t0, vt - hdClip.t0)) : 0;
-        const hdSynced = Boolean(hdClip && hd && hd.readyState >= 2 && activeHdSrc === getClipSrc(hdClip) && Math.abs((hd.currentTime || 0) - hdTargetT) < 0.65);
+        const hdDiff = hdClip && hd ? Math.abs((hd.currentTime || 0) - hdTargetT) : 999;
+        // Sticky sync: once HD video has decoded a frame (videoWidth > 0), tolerate brief 5G buffering hiccups
+        // without flashing back to the blurry base video ("going in and out").
+        const hdSynced = Boolean(
+          hdClip && hd && activeHdSrc === getClipSrc(hdClip) && hd.videoWidth > 0 &&
+          ((hd.readyState >= 2 && hdDiff < 0.90) || (hd.readyState >= 1 && hdDiff < 1.35))
+        );
         if (hdSynced) {
           const hw = hd.videoWidth || hdClip.w || 960;
           const hh = hd.videoHeight || hdClip.h || 540;
           const ht = (isPlaying && hdMediaTime !== null) ? hdMediaTime : hd.currentTime;
-          const hdBt = { fps: hdClip.fps, w: hdClip.w, h: hdClip.h, wNut: bt.wNut, w12: bt.w12, p: hdClip.p, step: true };
+          const useAiCanon = Boolean(aiHandOn && hdClip.aiSrc && Array.isArray(hdClip.aiCanonPose));
+          const hdBt = {
+            fps: hdClip.fps, w: hdClip.w, h: hdClip.h, wNut: bt.wNut, w12: bt.w12,
+            p: useAiCanon ? [hdClip.aiCanonPose] : hdClip.p,
+            step: true,
+          };
           const baseSc = Math.min(w / hw, h / hh);
           let sc = baseSc, rot = 0, srcX = hw * 0.5, srcY = hh * 0.5, outX = w * 0.5, outY = h * 0.5;
 
