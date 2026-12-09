@@ -794,7 +794,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796780000"></script>
+  <script src="data/recordings.js?v=1796790000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -973,6 +973,9 @@
       // --- Hand Highlight: SAM2 hand polygons (data/hands/*.json) + ECC-tracked board pose ---
       let handMode = savedHandMode; // "off" | "spot" | "board" | "neon" | "false"
       const handMasks = {};  // tag -> {fps, f:[...]} | "loading" | "error"
+      function activeHandTag(clip) {
+        return (aiHandOn && clip && clip.aiSrc && clip.aiHand) ? clip.aiHand : (clip && clip.hand);
+      }
       function loadHandMask(tag) {
         if (!tag || handMasks[tag]) return;
         handMasks[tag] = "loading";
@@ -980,7 +983,7 @@
           .catch(() => { handMasks[tag] = "error"; });
       }
       function handPath(clip, t) {
-        const m = handMasks[clip.hand];
+        const m = handMasks[activeHandTag(clip)];
         if (!m || typeof m !== "object") return null;
         const k = Math.max(0, Math.min(m.f.length - 1, Math.floor(t * (m.fps || 25) + 0.1)));
         const polys = m.f[k];
@@ -1253,9 +1256,10 @@
       // Draws the HD frame (in clip pixel space, ctx already transformed) with the active hand-highlight mode.
       // Returns false if the mode can't run for this frame (caller then draws the plain frame).
       function drawHandHighlight(ctx, hd, hw, hh, clip, hdBt, ht, isMono = false) {
-        if (handMode === "off" || !clip.hand) return false;
-        const m = handMasks[clip.hand];
-        if (!m) { loadHandMask(clip.hand); return false; }
+        const hTag = activeHandTag(clip);
+        if (handMode === "off" || !hTag) return false;
+        const m = handMasks[hTag];
+        if (!m) { loadHandMask(hTag); return false; }
         if (typeof m !== "object") return false;
         const rx = hw / (clip.w || hw), ry = hh / (clip.h || hh);
         const cw = clip.w || hw, ch = clip.h || hh;
@@ -1335,7 +1339,7 @@
           ctx.scale(1 / rx, 1 / ry);
           if (handMode === "false") {
             // bounding box of the hand (clip coords) -> false-colour only that region
-            const mm = handMasks[clip.hand], k = Math.max(0, Math.min(mm.f.length - 1, Math.floor(ht * (mm.fps || 25) + 0.1)));
+            const mm = handMasks[hTag], k = Math.max(0, Math.min(mm.f.length - 1, Math.floor(ht * (mm.fps || 25) + 0.1)));
             let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
             for (const d of mm.f[k] || []) { let x = d[0], y = d[1]; for (let i = 0; i < d.length; i += 2) { if (i) { x += d[i]; y += d[i + 1]; } x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }
             const bx = Math.max(0, Math.floor(x0 * rx)), by = Math.max(0, Math.floor(y0 * ry));
@@ -2495,7 +2499,7 @@
           hd.pause();
           hdMediaTime = null;
           if (!rec.audioOnly && rec.hdClips?.length) {
-            if (handMode !== "off") rec.hdClips.forEach(c => loadHandMask(c.hand));
+            if (handMode !== "off") rec.hdClips.forEach(c => loadHandMask(activeHandTag(c)));
             activeHdSrc = getClipSrc(rec.hdClips[0]);
             hd.src = activeHdSrc;
             hd.load();
@@ -2629,7 +2633,7 @@
         handMode = mode;
         try { localStorage.setItem("vs_handMode", handMode); } catch {}
         syncHandAndAiUI();
-        if (handMode !== "off") (currentRec()?.hdClips || []).forEach(c => loadHandMask(c.hand));
+        if (handMode !== "off") (currentRec()?.hdClips || []).forEach(c => loadHandMask(activeHandTag(c)));
         drawStage(curTime);
         const needs = handMode !== "off" && (!sharpenOn || viewMode === "full") ? " (needs HD + Neck/Hand zoom)" : "";
         showToast(`Hand highlight: ${toastLabel}${needs}`);
@@ -2671,6 +2675,7 @@
         }
         syncHandAndAiUI();
         const rec = currentRec();
+        if (handMode !== "off") (rec?.hdClips || []).forEach(c => loadHandMask(activeHandTag(c)));
         syncHdPlayer(rec, curTime, isPlaying, true);
         drawStage(curTime);
         const hasAi = Boolean(rec?.hdClips?.some(c => c.aiSrc));
