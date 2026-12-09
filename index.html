@@ -186,30 +186,6 @@
       z-index: 6;
       pointer-events: none;
     }
-    #povCanvas {
-      position: absolute;
-      left: 10px;
-      bottom: 10px;
-      width: 42%;
-      max-width: 248px;
-      aspect-ratio: 248 / 126;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78);
-      background: rgba(14, 16, 21, 0.88);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      z-index: 7;
-      pointer-events: none;
-    }
-    @media (max-width: 520px) {
-      #povCanvas {
-        left: 6px;
-        bottom: 6px;
-        width: 46%;
-        max-width: 190px;
-      }
-    }
     .seam-handle {
       position: absolute;
       left: 50%;
@@ -677,7 +653,6 @@
         <video id="hdPlayer" playsinline webkit-playsinline muted preload="auto" style="display:none"></video>
         <canvas id="stageCanvas"></canvas>
         <canvas id="pipCanvas" class="hidden"></canvas>
-        <canvas id="povCanvas" class="hidden"></canvas>
       </div>
       <button id="btnSeamView" type="button" class="seam-handle" title="Tap to cycle zoom (Neck / Tight / Full)">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
@@ -719,7 +694,6 @@
           <button id="btnHdToggle" type="button" class="dock-pill active" title="Switch between AI HD / Sharpened and Original video">HD</button>
           <button id="btnBoardToggle" type="button" class="dock-pill" title="Cycle Clean Board (Scene) / Studio Black / OFF">Board</button>
           <button id="btnAiToggle" type="button" class="dock-pill" title="Toggle Kling AI Hand restoration">AI</button>
-          <button id="btnVoicingToggle" type="button" class="dock-pill" title="Cycle Beat-Locked Fret Probability Dots + Player's-Eye POV">POV</button>
 
           <button id="btnLoop" type="button" class="dock-icon" aria-label="Loop bar" title="Loop current bar">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
@@ -761,7 +735,6 @@
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Numbers</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
       <button type="button" id="popAiHandToggle" class="pop-item"><span>AI Hand (Kling)</span><span>OFF</span></button>
-      <button type="button" id="popVoicingToggle" class="pop-item on"><span>Fret Dots &amp; POV</span><span>POV</span></button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Finger X-Ray</div>
@@ -832,13 +805,10 @@
 
       let savedHandMode = "off";
       let savedAiHand = false;
-      let savedVoicingMode = "pov";
       try {
         const hm = localStorage.getItem("vs_handMode");
         if (["off", "spot", "board", "studio", "neon", "false"].includes(hm)) savedHandMode = hm;
         savedAiHand = localStorage.getItem("vs_aiHandOn") === "1";
-        const vm = localStorage.getItem("vs_voicingMode");
-        if (["off", "dots", "pov"].includes(vm)) savedVoicingMode = vm;
       } catch {}
 
       let recIdx = 0;
@@ -848,7 +818,6 @@
       let xrayMode = "off"; // "off" | "classic" | "hd"
       let sharpenOn = true;
       let aiHandOn = savedAiHand;
-      let voicingMode = savedVoicingMode; // "pov" (Dots + Player's-Eye POV) | "dots" (Dots only) | "off"
       const getClipSrc = clip => (aiHandOn && clip && clip.aiSrc) ? clip.aiSrc : (clip ? clip.src : "");
       let pipOn = false;
       const cleanNeckImgs = {
@@ -1027,246 +996,6 @@
           path.closePath();
         }
         return path;
-      }
-
-      // --- Beat-Locked Bayesian Fret Probability Dots + Player's-Eye POV (data/voicings/*.json) ---
-      const voicingData = {}; // clip.hand -> {tag, tuningCents, events:[...]} | "loading" | "error"
-      const VOICING_OPEN_MIDI = [40, 45, 50, 55, 59, 64]; // E2 A2 D3 G3 B3 E4
-      const VOICING_STR_NAMES = ["E", "A", "D", "G", "B", "e"];
-      const VOICING_NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-      function loadVoicing(tag) {
-        if (!tag || voicingData[tag]) return;
-        voicingData[tag] = "loading";
-        fetch(`data/voicings/${tag}.json?v=1`).then(r => {
-          if (!r.ok) throw new Error(r.status);
-          return r.json();
-        }).then(j => { voicingData[tag] = j; drawStage(curTime); })
-          .catch(() => { voicingData[tag] = "error"; });
-      }
-      function findVoicingEvent(clip, absTime) {
-        if (!clip || !clip.hand) return null;
-        const vd = voicingData[clip.hand];
-        if (!vd) { loadVoicing(clip.hand); return null; }
-        if (typeof vd !== "object" || !vd.events || !vd.events.length) return null;
-        const evs = vd.events;
-        let lo = 0, hi = evs.length - 1, idx = -1;
-        while (lo <= hi) {
-          const mid = (lo + hi) >> 1;
-          if (evs[mid].t <= absTime + 0.012) { idx = mid; lo = mid + 1; }
-          else hi = mid - 1;
-        }
-        if (idx < 0) return null;
-        const ev = evs[idx];
-        // Hold through the musical beat slot (+ tiny 0.08s grace so dots never blink between consecutive beats)
-        if (absTime > ev.e + 0.08) return null;
-        return ev;
-      }
-      function drawVoicingDotsOnCtx(ctx, bt, poseTime, mapPt, clip, absTime) {
-        if (voicingMode === "off" || !clip || !bt || !bt.p || !bt.p.length) return;
-        const ev = findVoicingEvent(clip, absTime);
-        if (!ev || !ev.d || !ev.d.length) return;
-        const [i0, i1, a] = poseIndex(bt, poseTime);
-        const r0 = bt.p[i0], r1 = bt.p[i1];
-        if (!Array.isArray(r0) && !Array.isArray(r1)) return;
-        const a0 = Array.isArray(r0) ? r0 : r1;
-        const a1 = Array.isArray(r1) ? r1 : r0;
-        const P4 = [
-          [a0[0] * (1 - a) + a1[0] * a, a0[1] * (1 - a) + a1[1] * a],
-          [a0[2] * (1 - a) + a1[2] * a, a0[3] * (1 - a) + a1[3] * a],
-          [a0[4] * (1 - a) + a1[4] * a, a0[5] * (1 - a) + a1[5] * a],
-          [a0[6] * (1 - a) + a1[6] * a, a0[7] * (1 - a) + a1[7] * a],
-        ];
-        const wNut = bt.wNut || 0.067, w12 = bt.w12 || 0.083;
-        const uOf = f => 1 - Math.pow(2, -f / 12);
-        const pl = (u, v) => [u, (v - 0.5) * (wNut + (w12 - wNut) * (u / 0.5))];
-        const h = homog4([pl(0, 0), pl(0, 1), pl(0.5, 0), pl(0.5, 1)], P4);
-        if (!h) return;
-
-        const isBoom = ev.r === "b";
-        const age = Math.max(0, absTime - ev.t);
-        const pulse = Math.exp(-age / 0.14);
-        const rgb = isBoom ? "251, 191, 36" : "52, 211, 153"; // Warm gold on BOOM, electric mint on CHIK
-
-        ctx.save();
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        for (const [s, f, p, finger, isPrim] of ev.d) {
-          if (p < 0.22) continue;
-          const uDot = f === 0 ? 0.0 : (f === 1 ? 0.5 * uOf(1) : uOf(f - 0.35));
-          const vDot = 0.08 + 0.84 * (s / 5);
-          const [px, py] = mapPt(applyH(h, pl(uDot, vDot)));
-          const rCore = (isPrim ? 4.5 : 3.5) + 6.5 * p + 1.8 * pulse * p;
-
-          // Outer probability intensity glow
-          const grad = ctx.createRadialGradient(px, py, rCore * 0.25, px, py, rCore * 2.15);
-          grad.addColorStop(0, `rgba(${rgb}, ${(0.42 * p * (1 + 0.25 * pulse)).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(${rgb}, 0)`);
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(px, py, rCore * 2.15, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (f === 0) {
-            // Open string: crisp hollow ring at the nut
-            ctx.strokeStyle = `rgba(${rgb}, ${Math.min(0.98, 0.28 + 0.72 * p).toFixed(3)})`;
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(px, py, rCore * 0.85, 0, Math.PI * 2);
-            ctx.stroke();
-          } else {
-            ctx.fillStyle = `rgba(${rgb}, ${Math.min(0.96, 0.20 + 0.78 * p).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(px, py, rCore, 0, Math.PI * 2);
-            ctx.fill();
-            if (isPrim && p >= 0.52) {
-              ctx.strokeStyle = `rgba(255, 255, 255, ${(0.25 + 0.55 * p).toFixed(3)})`;
-              ctx.lineWidth = 1.2;
-              ctx.stroke();
-            }
-          }
-          if (finger && isPrim && p >= 0.38 && f > 0) {
-            ctx.font = `800 ${Math.round(Math.max(9, rCore * 1.15))}px ui-sans-serif, system-ui, sans-serif`;
-            ctx.fillStyle = "rgba(12, 14, 18, 0.94)";
-            ctx.fillText(finger, px, py + 0.5);
-          }
-        }
-        ctx.restore();
-      }
-      function drawPlayersEyePov(clip, absTime) {
-        const cvs = $("povCanvas");
-        if (!cvs) return;
-        const ev = (voicingMode === "pov" && clip) ? findVoicingEvent(clip, absTime) : null;
-        if (!ev || !ev.d || !ev.d.length) {
-          cvs.classList.add("hidden");
-          return;
-        }
-        cvs.classList.remove("hidden");
-        const w = cvs.clientWidth || 248, h = cvs.clientHeight || 126;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const tw = Math.round(w * dpr), th = Math.round(h * dpr);
-        if (cvs.width !== tw || cvs.height !== th) { cvs.width = tw; cvs.height = th; }
-        const ctx = cvs.getContext("2d");
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
-
-        const isBoom = ev.r === "b";
-        const age = Math.max(0, absTime - ev.t);
-        const pulse = Math.exp(-age / 0.14);
-        const rgb = isBoom ? "251, 191, 36" : "52, 211, 153";
-
-        // Determine compact fret window centered on active fretted notes (nut on LEFT = Player's-Eye POV!)
-        const activeFs = ev.d.filter(d => d[1] > 0 && d[2] >= 0.22).map(d => d[1]);
-        const fLo = (!activeFs.length || Math.min(...activeFs) <= 3) ? 0 : Math.max(1, Math.min(...activeFs) - 1);
-        const fHi = Math.min(17, Math.max(fLo + 6, activeFs.length ? Math.max(...activeFs) + 1 : 6));
-        const nFrets = Math.max(1, fHi - fLo);
-
-        // Header bar: POV + Chord name + Notes + BOOM/CHIK badge
-        ctx.font = "700 11px ui-sans-serif, system-ui, sans-serif";
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgba(165, 173, 190, 0.85)";
-        ctx.fillText("POV", 8, 12);
-        ctx.font = "800 12px ui-sans-serif, system-ui, sans-serif";
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillText(ev.ch || "—", 36, 12);
-
-        // Role badge pill (top right)
-        const roleTxt = ev.g && ev.g !== "8" ? (isBoom ? "BOOM·16" : "CHIK·16") : (isBoom ? "BOOM" : "CHIK");
-        ctx.font = "800 9px ui-monospace, monospace";
-        const bw = ctx.measureText(roleTxt).width + 10;
-        ctx.fillStyle = `rgba(${rgb}, ${(0.18 + 0.24 * pulse).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.roundRect(w - bw - 7, 5, bw, 14, 4);
-        ctx.fill();
-        ctx.fillStyle = `rgb(${rgb})`;
-        ctx.textAlign = "center";
-        ctx.fillText(roleTxt, w - bw / 2 - 7, 12.5);
-
-        // Fretboard geometry (3D perspective taper: slightly wider on left/nut toward player)
-        const xL = 24, xR = w - 10, yT = 24, yB = h - 18;
-        const fx = fVal => xL + ((fVal - fLo) / nFrets) * (xR - xL);
-        const sy = (s, x) => {
-          const t = (x - xL) / Math.max(1, xR - xL);
-          const yt = yT + 2.5 * t, yb = yB - 2.5 * t;
-          return yt + (0.08 + 0.84 * (s / 5)) * (yb - yt);
-        };
-
-        // Rosewood neck fill
-        ctx.fillStyle = "rgba(44, 34, 28, 0.92)";
-        ctx.beginPath();
-        ctx.moveTo(xL, yT); ctx.lineTo(xR, yT + 2.5); ctx.lineTo(xR, yB - 2.5); ctx.lineTo(xL, yB);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = "rgba(218, 200, 170, 0.45)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        // Fret wires & inlay dots
-        for (let f = fLo; f <= fHi; f++) {
-          const x = fx(f);
-          const t = (x - xL) / Math.max(1, xR - xL);
-          const yt = yT + 2.5 * t, yb = yB - 2.5 * t;
-          ctx.strokeStyle = f === 0 ? "rgba(248, 244, 232, 0.95)" : "rgba(170, 178, 192, 0.42)";
-          ctx.lineWidth = f === 0 ? 2.6 : 1;
-          ctx.beginPath(); ctx.moveTo(x, yt); ctx.lineTo(x, yb); ctx.stroke();
-          if (f > fLo) {
-            const xm = 0.5 * (fx(f - 1) + x);
-            if ([3, 5, 7, 9, 12, 15].includes(f)) {
-              ctx.fillStyle = "rgba(235, 228, 205, 0.35)";
-              ctx.beginPath();
-              ctx.arc(xm, 0.5 * (yt + yb), 2.3, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            ctx.font = "600 9px ui-monospace, monospace";
-            ctx.fillStyle = "rgba(165, 173, 190, 0.8)";
-            ctx.textAlign = "center";
-            ctx.fillText(String(f), xm, h - 7);
-          }
-        }
-
-        // 6 strings (Low E6 on top -> High e1 on bottom)
-        ctx.font = "700 8.5px ui-monospace, monospace";
-        ctx.textAlign = "center";
-        for (let s = 0; s < 6; s++) {
-          ctx.strokeStyle = s < 2 ? "rgba(218, 195, 160, 0.55)" : "rgba(205, 214, 228, 0.45)";
-          ctx.lineWidth = s < 2 ? 1.5 : 0.9;
-          ctx.beginPath();
-          ctx.moveTo(xL, sy(s, xL));
-          ctx.lineTo(xR, sy(s, xR));
-          ctx.stroke();
-          ctx.fillStyle = "rgba(170, 178, 195, 0.78)";
-          ctx.fillText(VOICING_STR_NAMES[s], 11, sy(s, xL) + 0.5);
-        }
-
-        // Glowing probability intensity dots + finger badges!
-        for (const [s, f, p, finger, isPrim] of ev.d) {
-          if (p < 0.22) continue;
-          if (f === 0) {
-            const px = xL - 5, py = sy(s, xL);
-            const r = 3.2 + 2.4 * p;
-            ctx.strokeStyle = `rgba(${rgb}, ${Math.min(0.98, 0.30 + 0.70 * p).toFixed(3)})`;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
-          } else if (f > fLo && f <= fHi) {
-            const px = 0.5 * (fx(f - 1) + fx(f));
-            const py = sy(s, px);
-            const r = (isPrim ? 3.8 : 3.0) + 4.2 * p + 1.1 * pulse * p;
-            const g = ctx.createRadialGradient(px, py, r * 0.2, px, py, r * 2.1);
-            g.addColorStop(0, `rgba(${rgb}, ${(0.45 * p).toFixed(3)})`);
-            g.addColorStop(1, `rgba(${rgb}, 0)`);
-            ctx.fillStyle = g;
-            ctx.beginPath(); ctx.arc(px, py, r * 2.1, 0, Math.PI * 2); ctx.fill();
-
-            ctx.fillStyle = `rgba(${rgb}, ${Math.min(0.98, 0.22 + 0.78 * p).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-            if (finger && isPrim && p >= 0.38) {
-              ctx.font = `800 ${Math.round(Math.max(8, r * 1.18))}px ui-sans-serif, system-ui, sans-serif`;
-              ctx.fillStyle = "#0b0d11";
-              ctx.textAlign = "center";
-              ctx.fillText(finger, px, py + 0.5);
-            }
-          }
-        }
       }
       const TURBO = (() => {  // 256-entry turbo colormap LUT (Google polynomial approximation)
         const lut = new Uint8ClampedArray(256 * 3);
@@ -1978,15 +1707,15 @@
       function drawStage(tHint = curTime) {
         const rec = currentRec();
         const canvas = $("stageCanvas"), video = $("videoPlayer"), hd = $("hdPlayer"), stage = $("videoStage");
-        if (!rec || rec.audioOnly || !canvas || !stage) { $("povCanvas")?.classList.add("hidden"); return; }
+        if (!rec || rec.audioOnly || !canvas || !stage) return;
 
         const bt = rec.boardTracks;
         const hasTrack = Boolean(bt?.p?.length || bt?.wide?.length);
         const hasFrets = Boolean((fretsOn || (xrayMode !== "off" && sharpenOn)) && bt?.p?.length);
         const isGimbal = (viewMode === "follow" || viewMode === "macro" || viewMode === "hand") && hasTrack;
-        const showCanvas = isGimbal || hasFrets || (voicingMode !== "off" && Boolean(rec.hdClips?.length));
+        const showCanvas = isGimbal || hasFrets;
         canvas.classList.toggle("hidden", !showCanvas);
-        if (!showCanvas) { $("povCanvas")?.classList.add("hidden"); return; }
+        if (!showCanvas) return;
 
         const w = stage.clientWidth, h = stage.clientHeight;
         if (!w || !h) return;
@@ -2089,7 +1818,7 @@
           ctx.imageSmoothingQuality = "high";
           if (!drawHandHighlight(ctx, hd, hw, hh, hdClip, hdBt, ht, Boolean(rec.id && rec.id.startsWith("tom_")))) ctx.drawImage(hd, 0, 0, hw, hh);
           ctx.restore();
-          if (hasFrets || voicingMode !== "off") {
+          if (hasFrets) {
             const cosR = Math.cos(rot), sinR = Math.sin(rot);
             const rxH = hw / hdClip.w, ryH = hh / hdClip.h;
             const mapPt = ([nx, ny]) => {
@@ -2100,14 +1829,11 @@
                 outY + (vx * sinR + vy * cosR) * sc,
               ];
             };
-            if (hasFrets) drawBoardFretsOnCtx(ctx, hdBt, ht, mapPt, viewMode === "hand" ? 15 : 13);
-            if (voicingMode !== "off") drawVoicingDotsOnCtx(ctx, hdBt, ht, mapPt, hdClip, vt);
+            drawBoardFretsOnCtx(ctx, hdBt, ht, mapPt, viewMode === "hand" ? 15 : 13);
           }
-          drawPlayersEyePov(hdClip, vt);
           return;
         }
 
-        const vClipFallback = findHdClip(rec, vt);
         if (isGimbal) {
           const g = computeGimbalTransform(bt, vt, viewMode, w, h, vw, vh);
           ctx.fillStyle = "#000";
@@ -2124,7 +1850,7 @@
           ctx.filter = "none";
           ctx.restore();
 
-          if (hasFrets || (voicingMode !== "off" && vClipFallback)) {
+          if (hasFrets) {
             const cosR = Math.cos(g.rot), sinR = Math.sin(g.rot);
             const mapPt = ([nx, ny]) => {
               const vx = nx * (vw / bw) - g.srcX;
@@ -2134,20 +1860,15 @@
                 g.outY + (vx * sinR + vy * cosR) * g.sc,
               ];
             };
-            if (hasFrets) drawBoardFretsOnCtx(ctx, bt, vt, mapPt, viewMode === "follow" ? 13 : 15);
-            if (voicingMode !== "off" && vClipFallback) drawVoicingDotsOnCtx(ctx, bt, vt, mapPt, vClipFallback, vt);
+            drawBoardFretsOnCtx(ctx, bt, vt, mapPt, viewMode === "follow" ? 13 : 15);
           }
-          drawPlayersEyePov(vClipFallback, vt);
           return;
         }
 
         const sc = Math.min(w / vw, h / vh);
         const ox = (w - vw * sc) * 0.5, oy = (h - vh * sc) * 0.5;
         const sxR = (vw / bw) * sc, syR = (vh / bh) * sc;
-        const mapFull = ([nx, ny]) => [ox + nx * sxR, oy + ny * syR];
-        if (hasFrets) drawBoardFretsOnCtx(ctx, bt, vt, mapFull, 11);
-        if (voicingMode !== "off" && vClipFallback) drawVoicingDotsOnCtx(ctx, bt, vt, mapFull, vClipFallback, vt);
-        drawPlayersEyePov(vClipFallback, vt);
+        if (hasFrets) drawBoardFretsOnCtx(ctx, bt, vt, ([nx, ny]) => [ox + nx * sxR, oy + ny * syR], 11);
       }
 
       function drawPip(tHint = curTime) {
@@ -2919,25 +2640,6 @@
           $("popAiHandToggle").lastElementChild.textContent = aiHandOn ? "ON" : "OFF";
         }
         if ($("btnAiToggle")) $("btnAiToggle").classList.toggle("active", aiHandOn);
-        const vBtn = $("btnVoicingToggle");
-        if (vBtn) {
-          vBtn.classList.toggle("active", voicingMode !== "off");
-          vBtn.textContent = voicingMode === "pov" ? "POV" : "Dots";
-        }
-        if ($("popVoicingToggle")) {
-          $("popVoicingToggle").classList.toggle("on", voicingMode !== "off");
-          $("popVoicingToggle").lastElementChild.textContent = voicingMode === "pov" ? "POV" : (voicingMode === "dots" ? "Dots" : "OFF");
-        }
-      }
-      function cycleVoicingMode() {
-        const order = ["pov", "dots", "off"];
-        voicingMode = order[(order.indexOf(voicingMode) + 1) % order.length];
-        try { localStorage.setItem("vs_voicingMode", voicingMode); } catch {}
-        syncHandAndAiUI();
-        if (voicingMode !== "off") (currentRec()?.hdClips || []).forEach(c => loadVoicing(c.hand));
-        drawStage(curTime);
-        const lbl = voicingMode === "pov" ? "Fret Probability Dots + Player's-Eye POV" : (voicingMode === "dots" ? "Fret Probability Dots Only" : "OFF");
-        showToast(`Voicing Overlay: ${lbl}`);
       }
       function setHandMode(mode, toastLabel) {
         handMode = mode;
@@ -2993,8 +2695,6 @@
       }
       if ($("popAiHandToggle")) $("popAiHandToggle").addEventListener("click", toggleAiHand);
       if ($("btnAiToggle")) $("btnAiToggle").addEventListener("click", toggleAiHand);
-      if ($("popVoicingToggle")) $("popVoicingToggle").addEventListener("click", cycleVoicingMode);
-      if ($("btnVoicingToggle")) $("btnVoicingToggle").addEventListener("click", cycleVoicingMode);
       syncHandAndAiUI();
 
       $("btnStepBack").addEventListener("click", () => { if (isPlaying) togglePlay(); seekTo(curTime - 0.04); });
