@@ -794,7 +794,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796770000"></script>
+  <script src="data/recordings.js?v=1796780000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -976,7 +976,7 @@
       function loadHandMask(tag) {
         if (!tag || handMasks[tag]) return;
         handMasks[tag] = "loading";
-        fetch(`data/hands/${tag}.json?v=1`).then(r => r.json()).then(j => { handMasks[tag] = j; drawStage(curTime); })
+        fetch(`data/hands/${tag}.json?v=2`).then(r => r.json()).then(j => { handMasks[tag] = j; drawStage(curTime); })
           .catch(() => { handMasks[tag] = "error"; });
       }
       function handPath(clip, t) {
@@ -2674,7 +2674,7 @@
         syncHdPlayer(rec, curTime, isPlaying, true);
         drawStage(curTime);
         const hasAi = Boolean(rec?.hdClips?.some(c => c.aiSrc));
-        showToast(aiHandOn ? (hasAi ? "AI Hand (Kling): ON" : "AI Hand (Kling): ON (Tom Anderson 0:09–0:26, 0:46–0:55 & Skinner MSR 0:57–1:24)") : "AI Hand (Kling): OFF (real pixels)");
+        showToast(aiHandOn ? (hasAi ? "AI Hand (Kling): ON" : "AI Hand (Kling): ON (all 9 HD close-up windows)") : "AI Hand (Kling): OFF (real pixels)");
       }
       if ($("popAiHandToggle")) $("popAiHandToggle").addEventListener("click", toggleAiHand);
       if ($("btnAiToggle")) $("btnAiToggle").addEventListener("click", toggleAiHand);
