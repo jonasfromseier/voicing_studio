@@ -92,13 +92,13 @@ def in_windows(t: float, windows: list) -> bool:
     return any(w0 <= t <= w1 for w0, w1 in windows)
 
 
-def detect_boom_chik_measures(gtr_audio: Path, start_bpm: float = 108.0, sections: list[tuple[float, float]] | None = None):
+def detect_boom_chik_measures(gtr_audio: Path, start_bpm: float = 108.0, sections: list | None = None):
     """
     CHIK-First Metronome Bar Builder:
-      - Tracks 700..4500 Hz CHIK strums via librosa.beat.beat_track
+      - Tracks 700..4500 Hz CHIK strums via librosa.beat.beat_track(..., trim=False)
       - Micro-snaps each CHIK (±55ms) to flux_chik and places each BOOM halfway before CHIK snapped to 75..210 Hz flux_bass
       - Drops any leading pickup CHIK so 100% of bars start on Beat 1 = BOOM
-      - Emits crisp 4-beat (8 eighth-note) measures for engraved 5-line rhythm staff notation
+      - Groups every 4 BOOM-CHIK pairs into a 4/4 measure (8 eighth-note slots) independently per section
     """
     y, sr = librosa.load(str(gtr_audio), sr=22050, mono=True)
     dur = len(y) / sr
@@ -117,10 +117,14 @@ def detect_boom_chik_measures(gtr_audio: Path, start_bpm: float = 108.0, section
     flux_chik /= np.percentile(flux_chik, 98) + 1e-6
 
     if not sections:
-        sections = [(0.0, dur)]
+        sections = [(0.0, dur, start_bpm)]
 
-    pairs = []
-    for s0, s1 in sections:
+    SUBS = ["1", "1&", "2", "2&", "3", "3&", "4", "4&"]
+    measures = []
+    intra_dts = []
+    for s_idx, sec in enumerate(sections):
+        s0, s1 = float(sec[0]), float(sec[1])
+        sec_bpm = float(sec[2]) if len(sec) >= 3 else float(start_bpm)
         i0 = int(np.searchsorted(times, s0))
         i1 = int(np.searchsorted(times, s1))
         if i1 - i0 < 40:
@@ -128,7 +132,7 @@ def detect_boom_chik_measures(gtr_audio: Path, start_bpm: float = 108.0, section
         fc_seg = flux_chik[i0:i1]
         _, chik_rel = librosa.beat.beat_track(
             onset_envelope=fc_seg, sr=sr, hop_length=hop,
-            start_bpm=start_bpm, tightness=115, units="frames"
+            start_bpm=sec_bpm, tightness=115, trim=False, units="frames"
         )
         chik_frames = [i0 + int(f) for f in chik_rel]
         if len(chik_frames) < 4:
@@ -145,6 +149,7 @@ def detect_boom_chik_measures(gtr_audio: Path, start_bpm: float = 108.0, section
         if chik_ts[0] - 0.5 * med_dt < s0 + 0.05:
             chik_ts = chik_ts[1:]
 
+        sec_pairs = []
         for k, ct in enumerate(chik_ts):
             dt_prev = (ct - chik_ts[k - 1]) if k > 0 else med_dt
             dt_prev = float(np.clip(dt_prev, 0.65 * med_dt, 1.45 * med_dt))
@@ -158,29 +163,48 @@ def detect_boom_chik_measures(gtr_audio: Path, start_bpm: float = 108.0, section
             dt_next = (chik_ts[k + 1] - ct) if (k + 1) < len(chik_ts) else med_dt
             dt_next = float(np.clip(dt_next, 0.65 * med_dt, 1.45 * med_dt))
             end_t = min(s1, ct + 0.5 * dt_next)
-            pairs.append((bt, ct, end_t))
+            sec_pairs.append((bt, ct, end_t))
 
-    # Group every 4 BOOM-CHIK pairs into a 4/4 measure (8 eighth-note slots)
-    SUBS = ["1", "1&", "2", "2&", "3", "3&", "4", "4&"]
-    measures = []
-    for m_idx in range(0, len(pairs), 4):
-        chunk = pairs[m_idx : m_idx + 4]
-        if not chunk:
-            continue
-        beats = []
-        for bi, (bt, ct, et) in enumerate(chunk):
-            next_bt = chunk[bi + 1][0] if (bi + 1) < len(chunk) else et
-            beats.append({"sub": SUBS[2 * bi],     "role": "boom", "t": round(bt, 3), "end": round(ct, 3)})
-            beats.append({"sub": SUBS[2 * bi + 1], "role": "chik", "t": round(ct, 3), "end": round(max(ct + 0.08, next_bt), 3)})
-        measures.append({
-            "num": len(measures) + 1,
-            "start": beats[0]["t"],
-            "end": beats[-1]["end"],
-            "beats": beats,
-        })
+        if s_idx == len(sections) - 1:
+            while sec_pairs:
+                b0, _, b1 = sec_pairs[-1]
+                s_a, s_b = max(0, int(b0 * sr)), min(len(y), int(b1 * sr))
+                seg_rms = float(np.sqrt(np.mean(y[s_a:s_b] ** 2))) if s_b > s_a else 0.0
+                if seg_rms < 0.008:
+                    sec_pairs.pop()
+                else:
+                    break
 
-    boom_ts = [p[0] for p in pairs]
-    bpm = int(round(60.0 / float(np.median(np.diff(boom_ts))))) if len(boom_ts) >= 4 else int(round(start_bpm))
+        if len(sec_pairs) >= 2:
+            intra_dts.extend(np.diff([p[0] for p in sec_pairs]).tolist())
+
+        # Group every 4 BOOM-CHIK pairs into a 4/4 measure (8 eighth-note slots) within this section
+        for m_idx in range(0, len(sec_pairs), 4):
+            chunk = sec_pairs[m_idx : m_idx + 4]
+            if not chunk:
+                continue
+            beats = []
+            for bi, (bt, ct, et) in enumerate(chunk):
+                next_bt = chunk[bi + 1][0] if (bi + 1) < len(chunk) else et
+                beats.append({"sub": SUBS[2 * bi],     "role": "boom", "t": round(bt, 3), "end": round(ct, 3)})
+                beats.append({"sub": SUBS[2 * bi + 1], "role": "chik", "t": round(ct, 3), "end": round(max(ct + 0.08, next_bt), 3)})
+            measures.append({
+                "num": len(measures) + 1,
+                "start": beats[0]["t"],
+                "end": beats[-1]["end"],
+                "beats": beats,
+            })
+
+    # Clamp any tiny seam overlap so consecutive measures remain monotonic
+    for i in range(len(measures) - 1):
+        if measures[i]["end"] > measures[i + 1]["start"]:
+            measures[i]["end"] = measures[i + 1]["start"]
+            measures[i]["beats"][-1]["end"] = max(
+                round(measures[i]["beats"][-1]["t"] + 0.05, 3),
+                measures[i + 1]["start"],
+            )
+
+    bpm = int(round(60.0 / float(np.median(intra_dts)))) if len(intra_dts) >= 4 else int(round(start_bpm))
 
     # Compact waveform for timeline scrub bar (180 bins)
     n_bins = 180
@@ -400,14 +424,17 @@ def main():
     print(f"[tom] {len(tom_m)} bars, {tom_bpm} BPM, dur={tom_dur}s", flush=True)
 
     # --- 2. Margaret Set 1 (184.5s, March / Strathspey / Reel) ---
-    m1_sections = [(0.0, 62.0), (62.0, 125.0), (125.0, 184.5)]
+    m1_sections = [(0.0, 78.65, 103.0), (78.60, 144.20, 120.0), (144.00, 184.5, 104.0)]
     sec_file = Path("/home/antigravity/data/sections.json")
-    if sec_file.exists():
+    if not m1_sections and sec_file.exists():
         try:
             sd = json.loads(sec_file.read_text())
-            secs = sd.get("sections") or []
+            secs = sd if isinstance(sd, list) else (sd.get("sections") or [])
             if len(secs) >= 2:
-                m1_sections = [(max(0.0, s["start"] - 11.0), min(184.5, s["end"] - 11.0)) for s in secs if s["end"] > 11.0]
+                m1_sections = [
+                    (max(0.0, s["start"] - 11.0), min(184.5, s["end"] - 11.0), float(s.get("start_bpm", 105.0)))
+                    for s in secs if s["end"] > 11.0
+                ]
         except Exception:
             pass
     m1_m, m1_bpm, m1_dur, m1_wave = detect_boom_chik_measures(MEDIA / "margaret1_guitar.mp3", start_bpm=105.0, sections=m1_sections)

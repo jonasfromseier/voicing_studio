@@ -298,7 +298,75 @@
       color: #6b7280;
     }
 
-    /* Engraved Rhythm Staff Container (pure white) */
+    /* Compact Chord Diagram Strip Above Engraved Rhythm+TAB Staff */
+    .bar-chord-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 3.5px;
+      overflow-x: auto;
+      padding: 2px 2px 5px;
+      scrollbar-width: none;
+    }
+    .bar-chord-strip::-webkit-scrollbar { display: none; }
+    .chord-card {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      padding: 2px 4px 3px;
+      border-radius: 6px;
+      border: 1px solid #e2e5ec;
+      background: #fafbfc;
+      color: #181a1f;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .chord-card:hover {
+      background: #fff5f0;
+      border-color: #f4a482;
+    }
+    .chord-card.active {
+      background: #fff3ed;
+      border-color: #e85d26;
+      box-shadow: 0 0 0 1px rgba(232, 93, 38, 0.25);
+    }
+    .chord-card.edited {
+      background: #ecfdf5;
+      border-color: #10b981;
+    }
+    .chord-card.edited.active {
+      background: #fff3ed;
+      border-color: #e85d26;
+    }
+    .chord-card-top {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      font-size: 11px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .chord-card-sub {
+      font-size: 9.5px;
+      color: #6b7280;
+      font-weight: 600;
+    }
+    .chord-card-nm {
+      font-weight: 700;
+      font-size: 11.5px;
+      color: #181a1f;
+    }
+    .chord-card-caret {
+      font-size: 9px;
+      color: #9ca3af;
+    }
+    .chord-card.edited .chord-card-caret {
+      color: #059669;
+      font-weight: 700;
+    }
+
+    /* Engraved Rhythm Staff Container (pure white; grows when 6-line TAB is attached) */
     .wave-frame {
       position: relative;
       height: 82px;
@@ -308,6 +376,9 @@
       user-select: none;
       -webkit-user-select: none;
       cursor: text;
+    }
+    .wave-frame.has-tab {
+      height: 158px;
     }
     .bar-block.in-loop .wave-frame {
       background: var(--orange-soft);
@@ -609,6 +680,169 @@
       transition: opacity 0.16s;
     }
     .toast.show { opacity: 1; }
+
+    /* Voicing Dropdown + Interactive Chord Editor Popover */
+    .popover.vp-pop {
+      width: min(368px, calc(100vw - 24px));
+      right: 12px;
+      left: auto;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      padding: 10px;
+    }
+    @media (max-width: 520px) {
+      .popover.vp-pop {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+      }
+    }
+    .vp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .vp-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f3f4f6;
+    }
+    .vp-head-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .vp-mini-btn {
+      border: 1px solid #3b404d;
+      background: #15171c;
+      color: #e5e7eb;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .vp-mini-btn:hover { background: #262932; }
+    .vp-mini-btn.save { background: #059669; border-color: #059669; color: #fff; }
+    .vp-mini-btn.save:hover { background: #10b981; }
+    .vp-beat-strip {
+      display: flex;
+      gap: 3px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #2f333d;
+      scrollbar-width: none;
+    }
+    .vp-beat-strip::-webkit-scrollbar { display: none; }
+    .vp-beat-pill {
+      flex: 1;
+      min-width: 34px;
+      border: 1px solid #353944;
+      background: #15171c;
+      color: #9ca3af;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 3px;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .vp-beat-pill.on {
+      background: rgba(232, 93, 38, 0.24);
+      border-color: var(--orange);
+      color: #ff9a72;
+    }
+    .vp-beat-pill.edited {
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+    .vp-select {
+      width: 100%;
+      border: 1px solid #3b404d;
+      background: #14171d;
+      color: #f3f4f6;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11.5px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .vp-cand-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 6px;
+    }
+    .vp-cand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      border: 1px solid #313540;
+      background: #161920;
+      color: #d1d5db;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .vp-cand-row:hover { background: #222630; }
+    .vp-cand-row.on {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.16);
+      color: #ecfdf5;
+    }
+    .vp-peaks {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 10px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vp-svg-wrap {
+      background: #141821;
+      border: 1px solid #353944;
+      border-radius: 7px;
+      padding: 3px;
+      margin-bottom: 6px;
+    }
+    .vp-svg-cell { cursor: pointer; fill: transparent; }
+    .vp-svg-cell:hover { fill: rgba(52, 211, 153, 0.24); }
+    .vp-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .vp-name-inp {
+      width: 78px;
+      border: 1px solid #3b404d;
+      background: #14171d;
+      color: #f9fafb;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 5px;
+    }
+    .vp-tab-ro {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      color: #9ca3af;
+      margin-right: auto;
+    }
   </style>
 </head>
 <body>
@@ -733,6 +967,7 @@
     <div class="pop-sep"></div>
     <div class="pop-list">
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Numbers</span></button>
+      <button type="button" id="popTabToggle" class="pop-item on"><span>TAB &amp; Chords</span><span>ON</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
       <button type="button" id="popAiHandToggle" class="pop-item"><span>AI Hand (Kling)</span><span>OFF</span></button>
     </div>
@@ -791,10 +1026,12 @@
     <div id="recList" class="pop-list"></div>
   </div>
 
+  <div id="popVoicing" class="popover vp-pop hidden"></div>
+
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1796800000"></script>
+  <script src="data/recordings.js?v=1796900000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -915,6 +1152,142 @@
         const clean = (text || "").trim();
         if (clean) notes[mNum] = clean; else delete notes[mNum];
         try { localStorage.setItem(noteKey(recId), JSON.stringify(notes)); } catch {}
+      }
+
+      // --- Voicing Data, TAB & Mini Chord Diagrams, Dropdown + Editor ---
+      const VOICING_FILES = { margaret_robertson_set1: "data/voicings/sk1.json?v=1" };
+      const voicingCache = {};
+      let showTabChords = true;
+      try { if (localStorage.getItem("vs_showTabChords") === "0") showTabChords = false; } catch {}
+      let vpState = null;
+      let beatStopTimer = null;
+
+      const V_OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+      const V_NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+      const V_A_MAJ_PCS = [9, 2, 4, 11, 6, 1, 8, 7, 5, 10, 0, 3];
+      const V_FORMULAS = [
+        ["",     [0, 4, 7],     [0, 4, 7]],
+        ["m",    [0, 3, 7],     [0, 3, 7]],
+        ["7",    [0, 4, 10],    [0, 4, 7, 10]],
+        ["maj7", [0, 4, 11],    [0, 4, 7, 11]],
+        ["m7",   [0, 3, 10],    [0, 3, 7, 10]],
+        ["6",    [0, 4, 9],     [0, 4, 7, 9]],
+        ["m6",   [0, 3, 9],     [0, 3, 7, 9]],
+        ["m7b5", [0, 3, 6, 10], [0, 3, 6, 10]],
+        ["dim7", [0, 3, 6, 9],  [0, 3, 6, 9]],
+        ["9",    [0, 2, 4, 10], [0, 2, 4, 7, 10]],
+        ["13",   [0, 4, 9, 10], [0, 4, 7, 9, 10]],
+        ["6/9",  [0, 2, 4, 9],  [0, 2, 4, 7, 9]],
+        ["sus4", [0, 5, 7],     [0, 5, 7]],
+        ["sus2", [0, 2, 7],     [0, 2, 7]],
+        ["5",    [0, 7],        [0, 7]],
+      ];
+
+      function fretsToTab(frets) {
+        return frets.map(f => (f < 0 ? "x" : String(f))).join("-");
+      }
+
+      function computeWinLoForFrets(frets) {
+        const pos = frets.filter(f => f > 0);
+        if (!pos.length || Math.min(...pos) <= 3) return 0;
+        return Math.max(1, Math.min(10, Math.min(...pos) - 1));
+      }
+
+      function identifyChordFromFrets(frets) {
+        const sounding = [];
+        for (let s = 0; s < 6; s++) {
+          if (frets[s] >= 0) sounding.push(V_OPEN_MIDI[s] + frets[s]);
+        }
+        if (!sounding.length) return "";
+        const bassPc = Math.min(...sounding) % 12;
+        const pcs = new Set(sounding.map(m => m % 12));
+        if (pcs.size === 1) return V_NOTE_NAMES[bassPc];
+        const candRoots = [bassPc];
+        for (const pc of V_A_MAJ_PCS) { if (pcs.has(pc) && pc !== bassPc) candRoots.push(pc); }
+        let best = null;
+        for (const r of candRoots) {
+          const ivs = new Set([...pcs].map(p => (p - r + 12) % 12));
+          for (const [qual, req, allowed] of V_FORMULAS) {
+            const alSet = new Set(allowed);
+            if (!req.every(x => ivs.has(x)) || ![...ivs].every(x => alSet.has(x))) continue;
+            const score = (r === bassPc ? 10 : 0) + (qual === "dim7" ? 1 : req.length * 2) - (qual === "5" ? 2 : 0);
+            if (!best || score > best.score) {
+              const slash = (r !== bassPc && qual !== "dim7") ? "/" + V_NOTE_NAMES[bassPc] : "";
+              best = { score, name: V_NOTE_NAMES[r] + qual + slash };
+            }
+          }
+        }
+        return best ? best.name : V_NOTE_NAMES[bassPc] + " ?";
+      }
+
+      function voicingEditKey(recId) { return `vs_voicing_edits_v1_${recId}`; }
+      function loadVoicingEdits(recId) {
+        try { return JSON.parse(localStorage.getItem(voicingEditKey(recId)) || "{}") || {}; } catch { return {}; }
+      }
+      function saveVoicingEdits(recId, obj) {
+        try { localStorage.setItem(voicingEditKey(recId), JSON.stringify(obj)); } catch {}
+      }
+
+      function getBeatVoicing(recId, mNum, bi) {
+        const vd = voicingCache[recId];
+        if (!vd || typeof vd !== "object" || !vd.beats) return null;
+        const key = `${mNum}:${bi}`;
+        const raw = vd.beats[key];
+        if (!raw || !raw.cands || !raw.cands.length) return null;
+        const edits = loadVoicingEdits(recId);
+        const ed = edits[key] || null;
+        return { raw, active: ed || raw.cands[0], cands: raw.cands, edited: Boolean(ed), key };
+      }
+
+      function loadVoicingData(recId) {
+        const url = VOICING_FILES[recId];
+        if (!url || voicingCache[recId]) return;
+        voicingCache[recId] = "loading";
+        fetch(url).then(r => r.json()).then(j => {
+          voicingCache[recId] = j;
+          if (currentRec()?.id === recId) {
+            renderSheet();
+            if (vpState && vpState.recId === recId && !$("popVoicing").classList.contains("hidden")) renderVoicingPopover();
+          }
+        }).catch(() => { voicingCache[recId] = "error"; });
+      }
+
+      function renderMiniChordSvg(frets, isEdited, isActive) {
+        const W = 66, H = 41, xL = 13, xR = 62, yT = 4, yB = 31;
+        const pos = frets.filter(f => f > 0);
+        const minF = pos.length ? Math.min(...pos) : 1;
+        const maxF = pos.length ? Math.max(...pos) : 4;
+        const fLo = (minF <= 3 && maxF <= 5) ? 0 : Math.max(1, minF - 1);
+        const fHi = Math.min(15, Math.max(fLo + 4, maxF));
+        const nF = Math.max(1, fHi - fLo);
+        const fx = fv => xL + ((fv - fLo) / nF) * (xR - xL);
+        const sy = s => yT + ((5 - s) / 5) * (yB - yT); // High e1 TOP -> Low E6 BOTTOM
+        const dotCol = isActive ? "#e85d26" : (isEdited ? "#059669" : "#181a1f");
+
+        let svg = `<svg width="54" height="33" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+        svg += `<rect x="${xL}" y="${yT}" width="${xR - xL}" height="${yB - yT}" fill="#ffffff" rx="1"/>`;
+        for (let f = fLo; f <= fHi; f++) {
+          const x = fx(f).toFixed(1);
+          const isNut = f === 0;
+          svg += `<line x1="${x}" y1="${yT}" x2="${x}" y2="${yB}" stroke="${isNut ? "#181a1f" : "#cbd5e1"}" stroke-width="${isNut ? 2.2 : 0.9}"/>`;
+        }
+        for (let s = 0; s < 6; s++) {
+          const y = sy(s).toFixed(1);
+          svg += `<line x1="${xL}" y1="${y}" x2="${xR}" y2="${y}" stroke="${s <= 1 ? "#64748b" : "#94a3b8"}" stroke-width="${s <= 1 ? 1.2 : 0.8}"/>`;
+          const fv = frets[s];
+          if (fv < 0) {
+            svg += `<text x="5.5" y="${(Number(y) + 2.5).toFixed(1)}" text-anchor="middle" font-size="7" font-family="ui-monospace, monospace" fill="#9ca3af">×</text>`;
+          } else if (fv === 0) {
+            svg += `<circle cx="6" cy="${y}" r="2.1" fill="none" stroke="${dotCol}" stroke-width="1.1"/>`;
+          } else if (fv > fLo && fv <= fHi) {
+            const px = (0.5 * (fx(fv - 1) + fx(fv))).toFixed(1);
+            svg += `<circle cx="${px}" cy="${y}" r="2.35" fill="${dotCol}"/>`;
+          }
+        }
+        if (fLo > 0) {
+          svg += `<text x="${xL + 1}" y="40" font-size="7.5" font-weight="700" font-family="ui-monospace, monospace" fill="#6b7280">${fLo + 1}fr</text>`;
+        }
+        return svg + "</svg>";
       }
 
       // --- Homography & Tapered Fretboard Overlay ---
@@ -1907,7 +2280,7 @@
         }
       }
 
-      // --- Render Engraved 5-Line Rhythm Staff with Beamed Boom (●) & Chik (×) Noteheads ---
+      // --- Render Engraved 5-Line Rhythm Staff (+ optional 6-line TAB) ---
       function drawBarWaveform(mi) {
         const rec = currentRec();
         const m = measures[mi];
@@ -1922,16 +2295,20 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
+        const hasTab = showTabChords && canvas.parentElement.classList.contains("has-tab");
         const span = Math.max(0.1, m.end - m.start);
-        const staffTop = 27;
-        const lineGap = 8;
-        const staffBottom = staffTop + 4 * lineGap; // 59
-        const staffMid = staffTop + 2 * lineGap;    // 43
-        const yBoom = staffTop + 3.5 * lineGap;     // bottom space (55)
-        const yChik = staffMid;                     // middle line (43)
-        const beamY = 10;
+        const staffTop = hasTab ? 24 : 27;
+        const lineGap = hasTab ? 7.5 : 8;
+        const staffBottom = staffTop + 4 * lineGap;
+        const staffMid = staffTop + 2 * lineGap;
+        const yBoom = staffTop + 3.5 * lineGap;
+        const yChik = staffMid;
+        const beamY = hasTab ? 8 : 10;
+        const tabTop = 78;
+        const tabGap = 12;
+        const tabBottom = tabTop + 5 * tabGap; // 138
 
-        // 1. Five crisp engraved horizontal staff lines + exact staff-height barlines
+        // 1. Five crisp engraved horizontal staff lines (+ 6 TAB string lines when enabled)
         ctx.strokeStyle = "#b9bec8";
         ctx.lineWidth = 1;
         for (let l = 0; l < 5; l++) {
@@ -1947,15 +2324,38 @@
           ctx.fillRect(w - 1.5, staffTop, 1.5, staffBottom - staffTop + 1);
         }
 
+        if (hasTab) {
+          ctx.strokeStyle = "#c7ccd6";
+          ctx.lineWidth = 1;
+          for (let l = 0; l < 6; l++) {
+            const y = tabTop + l * tabGap + 0.5;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+          ctx.fillStyle = "#4b5563";
+          ctx.fillRect(0, tabTop, 1.5, tabBottom - tabTop + 1);
+          if (mi === measures.length - 1) {
+            ctx.fillRect(w - 6.5, tabTop, 1.2, tabBottom - tabTop + 1);
+            ctx.fillRect(w - 3.2, tabTop, 3.2, tabBottom - tabTop + 1);
+          } else {
+            ctx.fillRect(w - 1.5, tabTop, 1.5, tabBottom - tabTop + 1);
+          }
+          const strLbls = ["e", "B", "G", "D", "A", "E"];
+          ctx.font = "600 8.5px ui-monospace, Menlo, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#9ca3af";
+          for (let l = 0; l < 6; l++) {
+            ctx.fillText(strLbls[l], 7.5, tabTop + l * tabGap + 0.5);
+          }
+        }
+
         // 2. Neutral rhythm clef + 4/4 time signature on Bar 1
-        let padL = 16;
+        let padL = hasTab ? 22 : 16;
         const padR = 14;
         if (mi === 0) {
-          // Neutral percussion / rhythm clef (two thick vertical bars)
           ctx.fillStyle = "#181a1f";
           ctx.fillRect(10, staffTop + lineGap - 1, 2.6, 2 * lineGap + 2);
           ctx.fillRect(15.5, staffTop + lineGap - 1, 2.6, 2 * lineGap + 2);
-          // 4/4 time signature
           ctx.font = "700 15px Georgia, 'Times New Roman', serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -1998,12 +2398,12 @@
         const pts = beats.map(b => ({
           x: xOfTime(b.t),
           y: b.role === "chik" ? yChik : yBoom,
+          t: b.t,
           role: b.role,
           sub: b.sub,
           active: curTime >= b.t - 0.015 && curTime < b.end - 0.015,
         }));
 
-        // Pair consecutive beats into 8th-note beams: (0,1), (2,3), (4,5), (6,7)
         ctx.lineCap = "round";
         for (let i = 0; i < pts.length; i += 2) {
           const a = pts[i];
@@ -2029,10 +2429,11 @@
           }
         }
 
-        // Draw noteheads (solid tilted oval for Boom, crisp ×-notehead for Chik) + subtle beat labels
+        // Draw noteheads + beat labels
         ctx.font = "500 9.5px -apple-system, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "alphabetic";
+        const subY = hasTab ? 66 : (h - 6);
         for (const p of pts) {
           const col = p.active ? "#e85d26" : "#181a1f";
           if (p.role === "chik") {
@@ -2053,7 +2454,51 @@
             ctx.restore();
           }
           ctx.fillStyle = p.active ? "#e85d26" : "#9ca3af";
-          ctx.fillText(p.sub, p.x, h - 6);
+          ctx.fillText(p.sub, p.x, subY);
+        }
+
+        // 3b. Draw 6-line Guitar TAB fret numbers aligned to each beat
+        if (hasTab) {
+          let minDx = 999;
+          for (let i = 1; i < pts.length; i++) minDx = Math.min(minDx, pts[i].x - pts[i - 1].x);
+          const compact = minDx < 18;
+          ctx.font = compact ? "700 9px ui-monospace, Menlo, monospace" : "700 10.5px ui-monospace, Menlo, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const inBarLoop = loopOn && customLoopA === null && mi >= loopStartM && mi <= loopEndM;
+
+          for (let bi = 0; bi < pts.length; bi++) {
+            const bv = getBeatVoicing(rec.id, m.num, bi);
+            if (!bv) continue;
+            const p = pts[bi];
+            const inCustom = lr && p.t >= lr[0] - 0.005 && p.t <= lr[1] + 0.005;
+            const koFill = (inBarLoop || inCustom) ? "#fff1ea" : "#ffffff";
+            const txtCol = p.active ? "#e85d26" : (bv.edited ? "#059669" : "#181a1f");
+            const frets = bv.active.frets;
+            for (let s = 0; s < 6; s++) {
+              const f = frets[s];
+              if (f < 0) continue;
+              const strTxt = String(f);
+              const py = tabTop + (5 - s) * tabGap + 0.5;
+              const kw = (strTxt.length > 1 ? 11.5 : 7.2) + (compact ? 0.5 : 2.2);
+              ctx.fillStyle = koFill;
+              ctx.fillRect(p.x - kw * 0.5, py - 5.2, kw, 10.4);
+              ctx.fillStyle = txtCol;
+              ctx.fillText(strTxt, p.x, py + 0.4);
+            }
+          }
+
+          // Zero-DOM-rebuild O(1) active chord-card highlight sync
+          const strip = canvas.parentElement.previousElementSibling;
+          if (strip && strip.classList.contains("bar-chord-strip")) {
+            const actBi = pts.findIndex(pt => pt.active);
+            const cards = strip.children;
+            for (let ci = 0; ci < cards.length; ci++) {
+              const card = cards[ci];
+              const want = actBi >= 0 && card._bisSet && card._bisSet.has(actBi);
+              if (card.classList.contains("active") !== want) card.classList.toggle("active", want);
+            }
+          }
         }
 
         // 4. Crisp vertical Soundslice orange playhead needle
@@ -2125,7 +2570,8 @@
       function timeFromBarClientX(mi, rect, clientX, snapEighth = true) {
         const m = measures[mi];
         if (!m || !rect || !rect.width) return 0;
-        const padL = mi === 0 ? 48 : 16;
+        const wfEl = document.querySelector(`.bar-block[data-mi="${mi}"] .wave-frame`);
+        const padL = mi === 0 ? 48 : (wfEl && wfEl.classList.contains("has-tab") ? 22 : 16);
         const padR = 14;
         const usableW = Math.max(20, rect.width - padL - padR);
         let frac = Math.max(0, Math.min(1, (clientX - rect.left - padL) / usableW));
@@ -2137,7 +2583,6 @@
         const el = document.elementFromPoint(clientX, clientY);
         let wf = el && el.closest ? el.closest(".wave-frame") : null;
         if (!wf) {
-          // Fallback: find nearest .wave-frame when dragging across row/column gaps
           let bestDist = Infinity;
           document.querySelectorAll(".wave-frame").forEach(cand => {
             const r = cand.getBoundingClientRect();
@@ -2154,6 +2599,364 @@
         return { mi, t: timeFromBarClientX(mi, wf.getBoundingClientRect(), clientX, snapEighth) };
       }
 
+      // --- Chord Strip Builder, Refresh Helper, and Dropdown + Fretboard Editor (#popVoicing) ---
+      function renderChordStrip(stripEl, m, mi, recId) {
+        stripEl.innerHTML = "";
+        const groups = [];
+        (m.beats || []).forEach((b, bi) => {
+          const bv = getBeatVoicing(recId, m.num, bi);
+          if (!bv) return;
+          const prev = groups[groups.length - 1];
+          if (prev && prev.tab === bv.active.tab && prev.edited === bv.edited && prev.lastBi === bi - 1) {
+            prev.bis.push(bi);
+            prev.lastBi = bi;
+            prev.lastSub = b.sub;
+          } else {
+            groups.push({
+              bis: [bi],
+              lastBi: bi,
+              firstSub: b.sub,
+              lastSub: b.sub,
+              tab: bv.active.tab,
+              name: bv.active.name,
+              frets: bv.active.frets,
+              edited: bv.edited,
+            });
+          }
+        });
+        for (const g of groups) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chord-card" + (g.edited ? " edited" : "");
+          btn.dataset.mi = String(mi);
+          btn.dataset.bi = String(g.bis[0]);
+          btn.dataset.bis = g.bis.join(",");
+          btn._bisSet = new Set(g.bis);
+          const subLbl = g.bis.length > 1 ? `${g.firstSub}–${g.lastSub}` : g.firstSub;
+          btn.title = `${subLbl}: ${g.name} (${g.tab}) — click to change/edit`;
+          btn.innerHTML = `
+            <div class="chord-card-top">
+              <span class="chord-card-sub">${subLbl}</span>
+              <span class="chord-card-nm">${g.name}</span>
+              <span class="chord-card-caret">${g.edited ? "✓" : "▾"}</span>
+            </div>
+            ${renderMiniChordSvg(g.frets, g.edited, false)}
+          `;
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            const bi = g.bis[0];
+            const b = m.beats[bi];
+            if (b) {
+              if (loopOn && customLoopA === null && (mi < loopStartM || mi > loopEndM)) {
+                loopStartM = mi;
+                loopEndM = Math.min(measures.length - 1, mi + loopSpanBars - 1);
+              }
+              seekTo(b.t);
+            }
+            openVoicingPopover(mi, bi);
+          });
+          stripEl.appendChild(btn);
+        }
+      }
+
+      function refreshMeasureBar(mi) {
+        const rec = currentRec(), m = measures[mi];
+        if (!rec || !m) return;
+        const blk = document.querySelector(`.bar-block[data-mi="${mi}"]`);
+        if (blk) {
+          const strip = blk.querySelector(".bar-chord-strip");
+          if (strip) renderChordStrip(strip, m, mi, rec.id);
+        }
+        drawBarWaveform(mi);
+      }
+
+      function renderEditorSvg(frets, winLo, fgArr, isEdited) {
+        const W = 320, H = 132, xL = 34, xR = W - 10, yT = 10, yB = H - 20;
+        const fLo = winLo;
+        const fHi = Math.min(15, fLo + (fLo === 0 ? 6 : 5));
+        const nF = Math.max(1, fHi - fLo);
+        const fx = fv => xL + ((fv - fLo) / nF) * (xR - xL);
+        const sy = s => yT + (0.08 + 0.84 * ((5 - s) / 5.0)) * (yB - yT); // High e1 TOP -> Low E6 BOTTOM
+        const dotCol = isEdited ? "#10b981" : "#f59e0b";
+        const strNames = ["E", "A", "D", "G", "B", "e"];
+        const inlaySet = new Set([3, 5, 7, 9, 12, 15]);
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;user-select:none;">`;
+        svg += `<rect x="${xL}" y="${yT}" width="${xR - xL}" height="${yB - yT}" fill="#242c3c" stroke="#64748b" stroke-width="1"/>`;
+        for (let f = fLo; f <= fHi; f++) {
+          const x = fx(f).toFixed(1);
+          svg += `<line x1="${x}" y1="${yT}" x2="${x}" y2="${yB}" stroke="${f === 0 ? "#e2e8f0" : "#737c8c"}" stroke-width="${f === 0 ? 3 : 1}"/>`;
+          if (f > fLo) {
+            const xm = (0.5 * (fx(f - 1) + fx(f))).toFixed(1);
+            if (inlaySet.has(f)) svg += `<circle cx="${xm}" cy="${((yT + yB) / 2).toFixed(1)}" r="2.8" fill="#8b95a8" opacity="0.65"/>`;
+            svg += `<text x="${xm}" y="${H - 5}" text-anchor="middle" font-size="11" font-family="ui-monospace, monospace" fill="#cbd5e1">${f}</text>`;
+          }
+        }
+        for (let s = 0; s < 6; s++) {
+          const y = sy(s);
+          svg += `<line x1="${xL}" y1="${y.toFixed(1)}" x2="${xR}" y2="${y.toFixed(1)}" stroke="#94a3b8" stroke-width="${s <= 1 ? 1.8 : 1.1}"/>`;
+          svg += `<text x="9" y="${(y + 4).toFixed(1)}" font-size="11" font-family="ui-monospace, monospace" fill="#cbd5e1">${strNames[s]}</text>`;
+          const f = frets[s];
+          if (f < 0) {
+            svg += `<text x="${xL - 10}" y="${(y + 4).toFixed(1)}" font-size="11" font-weight="700" font-family="ui-monospace, monospace" fill="#f87171">×</text>`;
+          } else if (f === 0) {
+            svg += `<circle cx="${xL - 8}" cy="${y.toFixed(1)}" r="4.8" fill="none" stroke="${dotCol}" stroke-width="2"/>`;
+          } else if (f > fLo && f <= fHi) {
+            const px = (0.5 * (fx(f - 1) + fx(f))).toFixed(1);
+            svg += `<circle cx="${px}" cy="${y.toFixed(1)}" r="6.8" fill="${dotCol}"/>`;
+            const fg = fgArr && fgArr[s] ? fgArr[s] : "";
+            if (fg) svg += `<text x="${px}" y="${(y + 3.8).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${fg}</text>`;
+          }
+        }
+        const cellH = (0.84 * (yB - yT)) / 5.0;
+        for (let s = 0; s < 6; s++) {
+          const y0 = (sy(s) - 0.5 * cellH).toFixed(1);
+          svg += `<rect data-s="${s}" data-f="nut" x="2" y="${y0}" width="${xL - 2}" height="${cellH.toFixed(1)}" rx="3" class="vp-svg-cell"/>`;
+          for (let f = fLo + 1; f <= fHi; f++) {
+            const xf0 = fx(f - 1);
+            const wf = fx(f) - xf0;
+            svg += `<rect data-s="${s}" data-f="${f}" x="${xf0.toFixed(1)}" y="${y0}" width="${wf.toFixed(1)}" height="${cellH.toFixed(1)}" rx="2" class="vp-svg-cell"/>`;
+          }
+        }
+        return svg + "</svg>";
+      }
+
+      function previewBeatAudio(b) {
+        const rec = currentRec(), audio = $("audioPlayer");
+        if (!rec || !audio || !b) return;
+        clearTimeout(beatStopTimer);
+        if (isPlaying) togglePlay();
+        seekTo(Math.max(0, b.t - 0.02));
+        audio.playbackRate = playbackRate;
+        const stopAt = Math.min(b.end + 0.16, b.t + 0.60);
+        const durMs = Math.max(180, ((stopAt - b.t + 0.04) / Math.max(0.25, playbackRate)) * 1000);
+        isPlaying = true; setPlayUI(true);
+        const video = $("videoPlayer");
+        if (video && !rec.audioOnly) { video.playbackRate = playbackRate; video.play().catch(() => {}); }
+        syncHdPlayer(rec, b.t, true, true);
+        audio.play().catch(() => { isPlaying = false; setPlayUI(false); });
+        beatStopTimer = setTimeout(() => {
+          if (isPlaying) togglePlay();
+        }, durMs);
+      }
+
+      function openVoicingPopover(mi, bi) {
+        const rec = currentRec(), m = measures[mi];
+        if (!rec || !m) return;
+        let useBi = bi;
+        let bv = getBeatVoicing(rec.id, m.num, useBi);
+        if (!bv) {
+          useBi = (m.beats || []).findIndex((_, k) => Boolean(getBeatVoicing(rec.id, m.num, k)));
+          if (useBi < 0) return;
+          bv = getBeatVoicing(rec.id, m.num, useBi);
+        }
+        vpState = {
+          recId: rec.id,
+          mi,
+          mNum: m.num,
+          bi: useBi,
+          draftFrets: bv.active.frets.slice(),
+          draftName: bv.active.name,
+          draftFg: (bv.active.fg || ["", "", "", "", "", ""]).slice(),
+          draftWinLo: computeWinLoForFrets(bv.active.frets),
+        };
+        closePopovers();
+        renderVoicingPopover();
+        $("popVoicing").classList.remove("hidden");
+      }
+
+      function applyVoicingChoice(recId, mNum, bi, choiceObj, msg) {
+        const edits = loadVoicingEdits(recId);
+        edits[`${mNum}:${bi}`] = choiceObj;
+        saveVoicingEdits(recId, edits);
+        if (vpState && vpState.recId === recId && vpState.mNum === mNum && vpState.bi === bi) {
+          vpState.draftFrets = choiceObj.frets.slice();
+          vpState.draftName = choiceObj.name;
+          vpState.draftFg = (choiceObj.fg || ["", "", "", "", "", ""]).slice();
+          vpState.draftWinLo = computeWinLoForFrets(choiceObj.frets);
+        }
+        refreshMeasureBar(vpState ? vpState.mi : activeMeasureIdx);
+        renderVoicingPopover();
+        if (msg) showToast(msg);
+      }
+
+      function renderVoicingPopover() {
+        const pop = $("popVoicing");
+        if (!pop || !vpState) return;
+        const { recId, mi, mNum, bi } = vpState;
+        const m = measures[mi];
+        const bv = getBeatVoicing(recId, mNum, bi);
+        if (!m || !bv) { pop.classList.add("hidden"); return; }
+        const curBeat = m.beats[bi];
+        const curTab = fretsToTab(vpState.draftFrets);
+        const edits = loadVoicingEdits(recId);
+        const matchedCandIdx = bv.edited && !bv.active.custom
+          ? bv.cands.findIndex(c => c.tab === bv.active.tab)
+          : (!bv.edited ? 0 : -1);
+
+        const beatPillsHtml = (m.beats || []).map((b, k) => {
+          const hasV = Boolean(getBeatVoicing(recId, mNum, k));
+          if (!hasV) return "";
+          const isOn = k === bi;
+          const isEd = Boolean(edits[`${mNum}:${k}`]);
+          return `<button type="button" class="vp-beat-pill${isOn ? " on" : ""}${isEd ? " edited" : ""}" data-vbi="${k}">${b.sub}</button>`;
+        }).join("");
+
+        const selectOpts = bv.cands.map((c, ci) =>
+          `<option value="${ci}"${ci === matchedCandIdx ? " selected" : ""}>#${ci + 1} (${Math.round((c.pr || 0) * 100)}%) ${c.name} · ${c.tab}</option>`
+        ).join("") + (matchedCandIdx < 0
+          ? `<option value="custom" selected>Custom: ${bv.active.name} · ${bv.active.tab}</option>`
+          : "");
+
+        const candRows = bv.cands.map((c, ci) => {
+          const isAct = c.tab === bv.active.tab && (bv.edited ? !bv.active.custom : ci === 0);
+          return `<button type="button" class="vp-cand-row${isAct ? " on" : ""}" data-ci="${ci}">
+            <span>#${ci + 1} <b>${Math.round((c.pr || 0) * 100)}%</b> <b>${c.name}</b> ${c.tab}</span>
+            <span>${isAct ? "✓" : "Use"}</span>
+          </button>`;
+        }).join("");
+
+        const nSavedEdits = Object.keys(edits).length;
+        pop.innerHTML = `
+          <div class="vp-head">
+            <span class="vp-title">Bar ${mNum} · Beat ${curBeat?.sub || ""} (${curBeat?.role || ""})</span>
+            <div class="vp-head-btns">
+              <button type="button" id="vpPlayBeat" class="vp-mini-btn">▶ Beat</button>
+              <button type="button" id="vpClose" class="vp-mini-btn" aria-label="Close">✕</button>
+            </div>
+          </div>
+          <div class="vp-beat-strip">${beatPillsHtml}</div>
+          <select id="vpSelect" class="vp-select" aria-label="Choose chord voicing">${selectOpts}</select>
+          <div class="vp-cand-list">${candRows}</div>
+          <div class="vp-peaks">${bv.raw.peaks || ""}</div>
+          <div id="vpSvgWrap" class="vp-svg-wrap">${renderEditorSvg(vpState.draftFrets, vpState.draftWinLo, vpState.draftFg, bv.edited)}</div>
+          <div class="vp-edit-row">
+            <input id="vpChordName" type="text" class="vp-name-inp" value="${vpState.draftName.replace(/"/g, "&quot;")}" aria-label="Chord name" />
+            <span id="vpDraftTab" class="vp-tab-ro">${curTab}</span>
+            <button type="button" id="vpFretPrev" class="vp-mini-btn" title="Shift frets down">◀</button>
+            <button type="button" id="vpFretNext" class="vp-mini-btn" title="Shift frets up">▶</button>
+            <button type="button" id="vpSaveBtn" class="vp-mini-btn save">✓ Save</button>
+            <button type="button" id="vpPairBtn" class="vp-mini-btn" title="Apply to Boom+Chik pair">Pair</button>
+            ${bv.edited ? `<button type="button" id="vpResetBtn" class="vp-mini-btn" title="Reset to AI #1">↺</button>` : ""}
+            ${nSavedEdits > 0 ? `<button type="button" id="vpCopyBtn" class="vp-mini-btn" title="Copy saved edits JSON">📋${nSavedEdits}</button>` : ""}
+          </div>
+        `;
+
+        pop.querySelector("#vpClose").addEventListener("click", () => pop.classList.add("hidden"));
+        pop.querySelector("#vpPlayBeat").addEventListener("click", () => previewBeatAudio(curBeat));
+        pop.querySelectorAll(".vp-beat-pill").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const k = Number(btn.dataset.vbi);
+            if (m.beats[k]) seekTo(m.beats[k].t);
+            openVoicingPopover(mi, k);
+          });
+        });
+
+        pop.querySelector("#vpSelect").addEventListener("change", e => {
+          const val = e.target.value;
+          if (val === "custom") return;
+          const ci = Number(val);
+          const chosen = bv.cands[ci];
+          if (chosen) {
+            applyVoicingChoice(recId, mNum, bi, { ...chosen, custom: false }, `Beat ${curBeat?.sub}: ${chosen.name} (${chosen.tab})`);
+          }
+        });
+
+        pop.querySelectorAll(".vp-cand-row").forEach(row => {
+          row.addEventListener("click", () => {
+            const ci = Number(row.dataset.ci);
+            const chosen = bv.cands[ci];
+            if (chosen) {
+              applyVoicingChoice(recId, mNum, bi, { ...chosen, custom: false }, `Beat ${curBeat?.sub}: ${chosen.name} (${chosen.tab})`);
+            }
+          });
+        });
+
+        pop.querySelectorAll(".vp-svg-cell").forEach(cell => {
+          cell.addEventListener("click", () => {
+            const s = Number(cell.dataset.s);
+            const fAttr = cell.dataset.f;
+            if (fAttr === "nut") {
+              vpState.draftFrets[s] = vpState.draftFrets[s] === 0 ? -1 : 0;
+            } else {
+              const fVal = Number(fAttr);
+              vpState.draftFrets[s] = vpState.draftFrets[s] === fVal ? -1 : fVal;
+            }
+            vpState.draftFg[s] = "";
+            vpState.draftName = identifyChordFromFrets(vpState.draftFrets);
+            renderVoicingPopover();
+          });
+        });
+
+        pop.querySelector("#vpChordName").addEventListener("input", e => { vpState.draftName = e.target.value; });
+        pop.querySelector("#vpFretPrev").addEventListener("click", () => {
+          vpState.draftWinLo = Math.max(0, vpState.draftWinLo - 1);
+          renderVoicingPopover();
+        });
+        pop.querySelector("#vpFretNext").addEventListener("click", () => {
+          vpState.draftWinLo = Math.min(10, vpState.draftWinLo + 1);
+          renderVoicingPopover();
+        });
+
+        const buildDraftObj = () => {
+          const frets = vpState.draftFrets.slice();
+          const name = (pop.querySelector("#vpChordName").value || "").trim() || identifyChordFromFrets(frets) || "Custom";
+          return { name, frets, fg: vpState.draftFg.slice(), tab: fretsToTab(frets), custom: true };
+        };
+
+        pop.querySelector("#vpSaveBtn").addEventListener("click", () => {
+          const obj = buildDraftObj();
+          applyVoicingChoice(recId, mNum, bi, obj, `Saved ${obj.name} (${obj.tab})`);
+        });
+        pop.querySelector("#vpPairBtn").addEventListener("click", () => {
+          const obj = buildDraftObj();
+          const edMap = loadVoicingEdits(recId);
+          edMap[`${mNum}:${bi}`] = obj;
+          const pairBi = (bi % 2 === 0) ? bi + 1 : bi - 1;
+          if (m.beats[pairBi] && getBeatVoicing(recId, mNum, pairBi)) {
+            edMap[`${mNum}:${pairBi}`] = obj;
+          }
+          saveVoicingEdits(recId, edMap);
+          refreshMeasureBar(mi);
+          renderVoicingPopover();
+          showToast(`Saved pair: ${obj.name} (${obj.tab})`);
+        });
+
+        const rst = pop.querySelector("#vpResetBtn");
+        if (rst) {
+          rst.addEventListener("click", () => {
+            const edMap = loadVoicingEdits(recId);
+            delete edMap[`${mNum}:${bi}`];
+            saveVoicingEdits(recId, edMap);
+            const fresh = getBeatVoicing(recId, mNum, bi);
+            vpState.draftFrets = fresh.active.frets.slice();
+            vpState.draftName = fresh.active.name;
+            vpState.draftFg = (fresh.active.fg || ["", "", "", "", "", ""]).slice();
+            vpState.draftWinLo = computeWinLoForFrets(fresh.active.frets);
+            refreshMeasureBar(mi);
+            renderVoicingPopover();
+            showToast(`Reset beat ${curBeat?.sub} to AI #1`);
+          });
+        }
+
+        const cpy = pop.querySelector("#vpCopyBtn");
+        if (cpy) {
+          cpy.addEventListener("click", () => {
+            const curEdits = loadVoicingEdits(recId);
+            const payload = JSON.stringify({ recId, key: voicingCache[recId]?.key || "A Major", edits: curEdits });
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(payload).catch(() => {});
+            } else {
+              const ta = document.createElement("textarea");
+              ta.value = payload; document.body.appendChild(ta); ta.select();
+              try { document.execCommand("copy"); } catch {}
+              document.body.removeChild(ta);
+            }
+            showToast(`Copied ${Object.keys(curEdits).length} voicing edits`);
+          });
+        }
+      }
+
       function renderSheet() {
         const rec = currentRec();
         const grid = $("sheetGrid");
@@ -2166,8 +2969,9 @@
           const block = document.createElement("div");
           block.className = "bar-block";
           block.dataset.mi = mi;
-          const vHtml = (m.voicings && m.voicings.length)
-            ? `<div class="bar-voicings">${m.voicings.map((v, vi) =>
+          const hasVoicings = showTabChords && (m.beats || []).some((_, bi) => Boolean(getBeatVoicing(rec.id, m.num, bi)));
+          const vHtml = !hasVoicings && m.voicings && m.voicings.length
+            ? `<div class="bar-voicings">${m.voicings.map(v =>
                 `<button type="button" class="voicing-chip" data-vb="${v.b ?? 0}" title="Jump to beat ${(v.b ?? 0) + 1} (${v.ch} · ${v.tab})"><span class="voicing-ch">${v.ch}</span><span class="voicing-tab mono">${v.tab}</span></button>`
               ).join("")}</div>`
             : "";
@@ -2176,14 +2980,18 @@
               <span class="bar-num-italic">${m.num}</span>
               <span class="bar-beats-lbl mono">${m.start.toFixed(1)}s</span>
             </div>
-            ${vHtml}
-            <div class="wave-frame"><canvas></canvas></div>
+            ${hasVoicings ? '<div class="bar-chord-strip"></div>' : vHtml}
+            <div class="wave-frame${hasVoicings ? " has-tab" : ""}"><canvas></canvas></div>
             <div class="bar-note-wrap">
               <input type="text" class="bar-note-inp" placeholder="Add note…" value="${(notes[m.num] || "").replace(/"/g, "&quot;")}" />
             </div>
           `;
           const cvs = block.querySelector("canvas");
           barCanvases.push(cvs);
+
+          if (hasVoicings) {
+            renderChordStrip(block.querySelector(".bar-chord-strip"), m, mi, rec.id);
+          }
 
           block.querySelectorAll(".voicing-chip").forEach(chip => {
             chip.addEventListener("click", e => {
@@ -2199,13 +3007,24 @@
             });
           });
 
-          // Tap to seek OR drag horizontally across part of a bar / multiple bars to loop!
+          // Tap to seek, drag horizontally to loop, or double-click TAB staff to edit voicing
           const wf = block.querySelector(".wave-frame");
+          wf.addEventListener("dblclick", e => {
+            if (!hasVoicings) return;
+            e.stopPropagation();
+            const rawT = timeFromBarClientX(mi, wf.getBoundingClientRect(), e.clientX, false);
+            let bestBi = 0, bestDt = 1e9;
+            (m.beats || []).forEach((b, k) => {
+              const dt = Math.abs(b.t - rawT);
+              if (dt < bestDt) { bestDt = dt; bestBi = k; }
+            });
+            openVoicingPopover(mi, bestBi);
+          });
           wf.addEventListener("pointerdown", e => {
             if (e.button !== 0 && e.pointerType === "mouse") return;
             closePopovers();
             const r = wf.getBoundingClientRect();
-            const padL = mi === 0 ? 48 : 16, padR = 14;
+            const padL = mi === 0 ? 48 : (hasVoicings ? 22 : 16), padR = 14;
             const usableW = Math.max(20, r.width - padL - padR);
             const xOf = t => r.left + padL + ((t - m.start) / Math.max(0.1, m.end - m.start)) * usableW;
             const curLR = getLoopRange();
@@ -2374,6 +3193,7 @@
       }
 
       function togglePlay() {
+        clearTimeout(beatStopTimer);
         const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer"), hd = $("hdPlayer");
         if (!rec || !audio) return;
         if (isPlaying) {
@@ -2544,16 +3364,20 @@
           b.lastElementChild.textContent = on ? "✓" : "";
         });
         setStemSrc(false);
+        vpState = null;
+        if ($("popVoicing")) $("popVoicing").classList.add("hidden");
+        loadVoicingData(rec.id);
         renderCloseupMarkers();
         renderSheet();
       }
 
       // --- Event Bindings ---
       document.addEventListener("click", e => {
-        if (!e.target.closest(".popover") && !e.target.closest(".dock-controls") && !e.target.closest("#btnRecMenu") && !e.target.closest("#btnSeamView")) {
+        if (!e.target.closest(".popover") && !e.target.closest(".chord-card") && !e.target.closest(".dock-controls") && !e.target.closest("#btnRecMenu") && !e.target.closest("#btnSeamView")) {
           closePopovers();
         }
       });
+      if ($("popVoicing")) $("popVoicing").addEventListener("click", e => e.stopPropagation());
 
       $("btnPlay").addEventListener("click", togglePlay);
       $("videoStage").addEventListener("click", () => { closePopovers(); togglePlay(); });
@@ -2619,6 +3443,21 @@
         drawStage(curTime); drawPip(curTime);
         showToast(`Fret markers: ${lbl}`);
       });
+
+      if ($("popTabToggle")) {
+        const syncTabUI = () => {
+          $("popTabToggle").classList.toggle("on", showTabChords);
+          $("popTabToggle").lastElementChild.textContent = showTabChords ? "ON" : "OFF";
+        };
+        syncTabUI();
+        $("popTabToggle").addEventListener("click", () => {
+          showTabChords = !showTabChords;
+          try { localStorage.setItem("vs_showTabChords", showTabChords ? "1" : "0"); } catch {}
+          syncTabUI();
+          renderSheet();
+          showToast(showTabChords ? "TAB & Chords: ON" : "TAB & Chords: OFF");
+        });
+      }
       document.querySelectorAll("[data-xray]").forEach(btn => {
         btn.addEventListener("click", () => {
           xrayMode = btn.dataset.xray;
@@ -2856,7 +3695,8 @@
 
       window.addEventListener("resize", drawAllVisibleBars);
       window.addEventListener("keydown", e => {
-        if (document.activeElement?.tagName === "INPUT") return;
+        if (e.key === "Escape") { closePopovers(); return; }
+        if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
         if (e.code === "Space") { e.preventDefault(); togglePlay(); }
         else if (e.code === "ArrowUp" || e.code === "ArrowLeft") { e.preventDefault(); jumpToMeasure(Math.max(0, activeMeasureIdx - 1)); }
         else if (e.code === "ArrowDown" || e.code === "ArrowRight") { e.preventDefault(); jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)); }
