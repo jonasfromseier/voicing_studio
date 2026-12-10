@@ -424,7 +424,7 @@ def main():
     print(f"[tom] {len(tom_m)} bars, {tom_bpm} BPM, dur={tom_dur}s", flush=True)
 
     # --- 2. Margaret Set 1 (184.5s, March / Strathspey / Reel) ---
-    m1_sections = [(0.0, 78.65, 103.0), (78.60, 144.20, 120.0), (144.00, 184.5, 104.0)]
+    m1_sections = [(1.65, 78.65, 103.0), (78.60, 144.20, 120.0), (144.00, 184.5, 104.0)]
     sec_file = Path("/home/antigravity/data/sections.json")
     if not m1_sections and sec_file.exists():
         try:
