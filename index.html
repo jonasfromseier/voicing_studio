@@ -232,12 +232,13 @@
     }
     .sheet-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 26px 0;
+      width: 100%;
     }
     @media (min-width: 720px) {
       .sheet-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       }
     }
 
@@ -245,6 +246,8 @@
       position: relative;
       padding: 0 2px;
       cursor: pointer;
+      min-width: 0;
+      max-width: 100%;
     }
     .bar-head {
       display: flex;
@@ -304,6 +307,8 @@
       align-items: flex-end;
       gap: 3.5px;
       overflow-x: auto;
+      min-width: 0;
+      max-width: 100%;
       padding: 2px 2px 5px;
       scrollbar-width: none;
     }
