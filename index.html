@@ -1036,7 +1036,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1797400000"></script>
+  <script src="data/recordings.js?v=1797410000"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -1360,7 +1360,7 @@
       function loadHandMask(tag) {
         if (!tag || handMasks[tag]) return;
         handMasks[tag] = "loading";
-        fetch(`data/hands/${tag}.json?v=4`).then(r => r.json()).then(j => { handMasks[tag] = j; drawStage(curTime); })
+        fetch(`data/hands/${tag}.json?v=5`).then(r => r.json()).then(j => { handMasks[tag] = j; drawStage(curTime); })
           .catch(() => { handMasks[tag] = "error"; });
       }
       function handPath(clip, t) {
