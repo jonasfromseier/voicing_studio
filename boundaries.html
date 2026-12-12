@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Boom–Chik Boundary Inspector — Voicing Studio</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --card: #171a22;
+      --surface: #1f2430;
+      --border: #2c3344;
+      --fg: #f3f5f8;
+      --muted: #9aa3b2;
+      --accent: #f97316;
+      --accent-fg: #0e1015;
+      --boom: #22c55e;
+      --chik: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px; line-height: 1.4;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .group { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+    .group button {
+      border: 0; border-right: 1px solid var(--border); background: var(--surface); color: var(--fg);
+      padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .group button:last-child { border-right: 0; }
+    .group button.on { background: var(--accent); color: var(--accent-fg); }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+      padding: 7px 11px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .btn.on { border-color: var(--accent); color: var(--accent); }
+    .muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    a.back { color: var(--muted); text-decoration: none; font-size: 12px; }
+    a.back:hover { color: var(--fg); }
+
+    .strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; scrollbar-width: thin; }
+    .strip button {
+      flex: 0 0 auto; border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      padding: 5px 9px; border-radius: 7px; font-size: 12px; font-family: ui-monospace, monospace; cursor: pointer;
+    }
+    .strip button.cur { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
+
+    /* Spectrogram + Envelope Stack */
+    .viz-wrap {
+      position: relative; width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; background: #07090d; touch-action: pan-y;
+    }
+    .spec-box { position: relative; width: 100%; height: 155px; }
+    .spec-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
+    .env-box { position: relative; width: 100%; height: 64px; border-top: 1px solid var(--border); background: #0c0f16; }
+    .env-box canvas { width: 100%; height: 100%; display: block; }
+    .overlay { position: absolute; inset: 0; pointer-events: none; }
+    .cut-band { position: absolute; top: 0; bottom: 0; pointer-events: auto; cursor: pointer; }
+    .cut-band.boom { border-left: 2px solid var(--boom); }
+    .cut-band.chik { border-left: 2px solid var(--chik); }
+    .cut-band.sel.boom { background: rgba(34, 197, 94, 0.25); border-left: 2px solid #4ade80; border-right: 2px dashed #4ade80; }
+    .cut-band.sel.chik { background: rgba(245, 158, 11, 0.25); border-left: 2px solid #fbbf24; border-right: 2px dashed #fbbf24; }
+    .cut-tag {
+      position: absolute; top: 3px; left: 4px; font-size: 11px; font-weight: 800;
+      font-family: ui-monospace, monospace; text-shadow: 0 1px 3px #000;
+      padding: 1px 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.55);
+    }
+    .cut-tag.boom { color: #4ade80; }
+    .cut-tag.chik { color: #fbbf24; }
+    .playhead {
+      position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffff;
+      box-shadow: 0 0 8px #000; pointer-events: none; display: none; z-index: 10;
+    }
+
+    /* Beat selector buttons */
+    .beat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    @media (min-width: 600px) { .beat-grid { grid-template-columns: repeat(8, 1fr); } }
+    .beat-btn {
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+      border-radius: 9px; padding: 8px 4px; text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .beat-btn .bsub { font-weight: 800; font-size: 13px; font-family: ui-monospace, monospace; }
+    .beat-btn .brole { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .beat-btn .bdur { font-size: 10px; color: var(--muted); font-family: ui-monospace, monospace; }
+    .beat-btn.boom .brole { color: var(--boom); }
+    .beat-btn.chik .brole { color: var(--chik); }
+    .beat-btn.sel { border-color: var(--accent); background: rgba(249, 115, 22, 0.14); }
+    .beat-btn.edited { box-shadow: inset 0 0 0 1px #60a5fa; }
+
+    /* Nudge panel */
+    .nudge-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .nudge-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .nudge-btns { display: inline-flex; gap: 4px; }
+    .nudge-btns button {
+      border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+      padding: 6px 8px; border-radius: 7px; font-size: 12px; font-family: ui-monospace, monospace; font-weight: 600; cursor: pointer;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    .verdict { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: ui-monospace, monospace; font-size: 12px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <div class="row">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h1>Boom–Chik Boundary Inspector</h1>
+            <a class="back" href="./ab.html">← A/B Test</a>
+            <a class="back" href="./">← Studio</a>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:2px;">
+            Sample-accurate WebAudio slicing (zero MP3 seek lag). Tap any beat to hear it isolated with a clean pause between loops.
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <div class="group">
+            <button data-song="Skinner" class="song-btn on" type="button">Skinner</button>
+            <button data-song="Tom" class="song-btn" type="button">Tom</button>
+          </div>
+          <button id="btnCopy" class="btn primary" type="button">Copy Notes</button>
+        </div>
+      </div>
+
+      <div id="barStrip" class="strip"></div>
+    </div>
+
+    <div id="loadingBox" class="panel" style="text-align:center;padding:30px;color:var(--muted);">Loading spectrogram data…</div>
+
+    <div id="mainBox" class="panel hidden">
+      <!-- Bar Header + Boundary Mode + Audio Controls -->
+      <div class="row">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong id="barTitle" style="font-size:15px;"></strong>
+          <span id="decodeBadge" class="muted mono" style="font-size:11px;"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btnPrevBar" class="btn" type="button">← Prev Bar</button>
+          <button id="btnNextBar" class="btn" type="button">Next Bar →</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <span class="muted" style="font-size:12px;font-weight:600;">Cuts:</span>
+          <div class="group">
+            <button data-mode="snap" class="mode-btn on" type="button">Spectrogram Snapped</button>
+            <button data-mode="grid" class="mode-btn" type="button">Original Grid</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <div class="group">
+            <button data-stem="guitar" class="stem-btn on" type="button">Guitar</button>
+            <button data-stem="mix" class="stem-btn" type="button">Full Mix</button>
+          </div>
+          <div class="group">
+            <button data-spd="100" class="spd-btn on" type="button">100%</button>
+            <button data-spd="50" class="spd-btn" type="button">50%</button>
+          </div>
+          <button id="btnLoop" class="btn on" type="button">Loop: On</button>
+        </div>
+      </div>
+
+      <!-- Spectrogram + Bass/Strum Energy Visualizer -->
+      <div class="viz-wrap" id="vizWrap">
+        <div class="spec-box">
+          <img id="specImg" alt="Bar spectrogram" />
+          <div id="overlaySpec" class="overlay"></div>
+          <div id="playheadSpec" class="playhead"></div>
+        </div>
+        <div class="env-box">
+          <canvas id="envCanvas"></canvas>
+          <div id="overlayEnv" class="overlay"></div>
+          <div id="playheadEnv" class="playhead"></div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><span class="dot" style="background:var(--boom);"></span>Green line / curve = <strong>BOOM</strong> (bass 65–320 Hz)</span>
+        <span><span class="dot" style="background:var(--chik);"></span>Amber line / curve = <strong>CHIK</strong> (strum 350–3800 Hz)</span>
+        <span>Dashed right edge = where slice stops</span>
+      </div>
+
+      <!-- Playback Bar -->
+      <div class="row">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnPlayBeat" class="btn primary" type="button">▶ Play Selected Beat</button>
+          <button id="btnPlayPair" class="btn" type="button">▶ Boom + Chik Pair</button>
+          <button id="btnPlayBar" class="btn" type="button">▶ Whole Bar</button>
+          <button id="btnStop" class="btn" type="button">■ Stop</button>
+        </div>
+        <span id="selInfo" class="mono muted" style="font-size:12px;"></span>
+      </div>
+
+      <!-- Beat Selector Pills -->
+      <div id="beatGrid" class="beat-grid"></div>
+
+      <!-- Fine Nudge Controls for Selected Beat -->
+      <div class="nudge-box">
+        <div class="nudge-row">
+          <div>
+            <strong id="nudgeTitle" style="font-size:13px;"></strong>
+            <span id="nudgeDiff" class="mono muted" style="font-size:12px;margin-left:6px;"></span>
+          </div>
+          <button id="btnResetBeat" class="btn" type="button" style="padding:4px 8px;font-size:11px;">Reset beat</button>
+        </div>
+        <div class="nudge-row">
+          <span class="mono" style="font-size:12px;">Start: <strong id="lblStart">0ms</strong></span>
+          <div class="nudge-btns">
+            <button data-nudge="s" data-ms="-20" type="button">-20ms</button>
+            <button data-nudge="s" data-ms="-5" type="button">-5ms</button>
+            <button data-nudge="s" data-ms="5" type="button">+5ms</button>
+            <button data-nudge="s" data-ms="20" type="button">+20ms</button>
+          </div>
+        </div>
+        <div class="nudge-row">
+          <span class="mono" style="font-size:12px;">End:&nbsp;&nbsp; <strong id="lblEnd">0ms</strong></span>
+          <div class="nudge-btns">
+            <button data-nudge="e" data-ms="-20" type="button">-20ms</button>
+            <button data-nudge="e" data-ms="-5" type="button">-5ms</button>
+            <button data-nudge="e" data-ms="5" type="button">+5ms</button>
+            <button data-nudge="e" data-ms="20" type="button">+20ms</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="copyBox" class="panel hidden">
+      <div class="row">
+        <strong style="font-size:13px;">Your Boundary Notes (copied — paste back in chat)</strong>
+        <button id="btnCloseCopy" class="btn" type="button">Close</button>
+      </div>
+      <textarea id="copyText" class="verdict" rows="7" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let DATA = { bars: [] };
+    const state = {
+      song: "Skinner",
+      barIdx: 0,
+      beatIdx: 0,
+      mode: "snap", // snap | grid
+      stem: "guitar",
+      speed: 100,
+      loop: true,
+      edits: {}, // key `${bar.id}_${beatIdx}` -> { ds: sec, de: sec }
+    };
+
+    // Sample-accurate WebAudio engine (zero MP3 seek/stop lag!)
+    let ctx = null;
+    const bufferCache = new Map(); // url -> Promise<AudioBuffer>
+    let activeSrc = null;
+    let loopTimer = null;
+    let rafId = null;
+    let playSpec = null; // { relStart, relEnd, scale, startedAt, barDur }
+
+    function ensureCtx() {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+
+    function loadBuffer(url) {
+      if (bufferCache.has(url)) return bufferCache.get(url);
+      $("decodeBadge").textContent = "Loading audio…";
+      const p = fetch(url)
+        .then(r => r.arrayBuffer())
+        .then(ab => ensureCtx().decodeAudioData(ab))
+        .then(buf => { $("decodeBadge").textContent = "WebAudio ready (sample-accurate)"; return buf; })
+        .catch(err => { bufferCache.delete(url); $("decodeBadge").textContent = "Audio load error"; throw err; });
+      bufferCache.set(url, p);
+      return p;
+    }
+
+    function stopAudio() {
+      if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+      if (activeSrc) { try { activeSrc.stop(); } catch (_) {} activeSrc = null; }
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      playSpec = null;
+      $("playheadSpec").style.display = "none";
+      $("playheadEnv").style.display = "none";
+    }
+
+    function getSongBars() {
+      return DATA.bars.filter(b => b.song === state.song);
+    }
+
+    function curBar() {
+      const list = getSongBars();
+      if (!list.length) return null;
+      if (state.barIdx >= list.length) state.barIdx = list.length - 1;
+      if (state.barIdx < 0) state.barIdx = 0;
+      return list[state.barIdx];
+    }
+
+    function getBeatBounds(bar, bi) {
+      const b = bar.beats[bi];
+      const base0 = state.mode === "snap" ? b.s0 : b.g0;
+      const base1 = state.mode === "snap" ? b.s1 : b.g1;
+      const ed = state.edits[`${bar.id}_${bi}`] || { ds: 0, de: 0 };
+      const t0 = Math.max(0, Math.min(bar.dur - 0.05, base0 + ed.ds));
+      const t1 = Math.max(t0 + 0.04, Math.min(bar.dur, base1 + ed.de));
+      return { t0, t1, base0, base1, ds: ed.ds, de: ed.de };
+    }
+
+    async function playSlice(relStart, relEnd, isLooped) {
+      stopAudio();
+      const bar = curBar();
+      if (!bar) return;
+      const c = ensureCtx();
+      const is50 = state.speed === 50;
+      const key = (state.stem === "guitar" ? "g" : "m") + (is50 ? "50" : "100");
+      const url = bar[key];
+      const scale = is50 ? 2.0 : 1.0;
+
+      const buf = await loadBuffer(url);
+      const absStart = Math.max(0, (bar.t0 + relStart) * scale);
+      const dur = Math.max(0.04, (relEnd - relStart) * scale);
+
+      const fireOnce = () => {
+        const src = c.createBufferSource();
+        const gain = c.createGain();
+        src.buffer = buf;
+        const now = c.currentTime + 0.01;
+        const fade = Math.min(0.005, dur * 0.15);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(1.0, now + fade);
+        gain.gain.setValueAtTime(1.0, now + dur - fade);
+        gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+        src.connect(gain);
+        gain.connect(c.destination);
+        src.start(now, absStart, dur);
+        activeSrc = src;
+        playSpec = { relStart, relEnd, scale, startedAt: now, durSec: dur, barDur: bar.dur };
+
+        $("playheadSpec").style.display = "block";
+        $("playheadEnv").style.display = "block";
+        if (rafId) cancelAnimationFrame(rafId);
+        tickPlayhead();
+
+        if (isLooped) {
+          // 170ms silent gap between loops so any start/end bleed jumps out immediately!
+          loopTimer = setTimeout(() => {
+            if (playSpec) fireOnce();
+          }, Math.round((dur + 0.17) * 1000));
+        } else {
+          loopTimer = setTimeout(() => { stopAudio(); }, Math.round((dur + 0.04) * 1000));
+        }
+      };
+      fireOnce();
+    }
+
+    function tickPlayhead() {
+      if (!playSpec || !ctx) return;
+      const elapsed = ctx.currentTime - playSpec.startedAt;
+      if (elapsed >= 0 && elapsed <= playSpec.durSec) {
+        const rel = playSpec.relStart + (elapsed / playSpec.scale);
+        const pct = Math.max(0, Math.min(100, (rel / playSpec.barDur) * 100));
+        $("playheadSpec").style.left = pct.toFixed(2) + "%";
+        $("playheadEnv").style.left = pct.toFixed(2) + "%";
+      }
+      rafId = requestAnimationFrame(tickPlayhead);
+    }
+
+    function playSelectedBeat() {
+      const bar = curBar(); if (!bar) return;
+      const { t0, t1 } = getBeatBounds(bar, state.beatIdx);
+      playSlice(t0, t1, state.loop);
+    }
+
+    function playSelectedPair() {
+      const bar = curBar(); if (!bar) return;
+      const b = bar.beats[state.beatIdx];
+      let i0 = state.beatIdx, i1 = state.beatIdx;
+      if (b.role === "boom" && state.beatIdx + 1 < bar.beats.length) i1 = state.beatIdx + 1;
+      else if (b.role === "chik" && state.beatIdx > 0) i0 = state.beatIdx - 1;
+      const b0 = getBeatBounds(bar, i0);
+      const b1 = getBeatBounds(bar, i1);
+      playSlice(b0.t0, b1.t1, state.loop);
+    }
+
+    function drawEnvelopes(bar) {
+      const canvas = $("envCanvas");
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = Math.max(200, Math.round(rect.width * dpr));
+      const H = Math.max(48, Math.round(rect.height * dpr));
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      const g = canvas.getContext("2d");
+      g.clearRect(0, 0, W, H);
+
+      const drawCurve = (arr, color, fillAlpha) => {
+        if (!arr || !arr.length) return;
+        g.beginPath();
+        for (let i = 0; i < arr.length; i++) {
+          const x = (i / (arr.length - 1)) * W;
+          const y = H - (arr[i] / 100) * (H - 8) - 4;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.strokeStyle = color;
+        g.lineWidth = 1.6 * dpr;
+        g.stroke();
+        g.lineTo(W, H); g.lineTo(0, H); g.closePath();
+        g.fillStyle = fillAlpha;
+        g.fill();
+      };
+      drawCurve(bar.envLow, "#22c55e", "rgba(34,197,94,0.16)");
+      drawCurve(bar.envHi, "#f59e0b", "rgba(245,158,11,0.14)");
+    }
+
+    function setOn(sel, attr, val) {
+      document.querySelectorAll(sel).forEach(b => b.classList.toggle("on", String(b.dataset[attr]) === String(val)));
+    }
+
+    function renderAll() {
+      const bars = getSongBars();
+      const bar = curBar();
+      setOn(".song-btn", "song", state.song);
+      setOn(".mode-btn", "mode", state.mode);
+      setOn(".stem-btn", "stem", state.stem);
+      setOn(".spd-btn", "spd", state.speed);
+      $("btnLoop").textContent = state.loop ? "Loop: On" : "Loop: Off";
+      $("btnLoop").classList.toggle("on", state.loop);
+
+      const bs = $("barStrip");
+      bs.innerHTML = "";
+      bars.forEach((b, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = i === state.barIdx ? "cur" : "";
+        btn.textContent = `Bar ${b.m}`;
+        btn.onclick = () => { stopAudio(); state.barIdx = i; state.beatIdx = 0; renderAll(); };
+        bs.appendChild(btn);
+      });
+
+      if (!bar) return;
+      if (state.beatIdx >= bar.beats.length) state.beatIdx = 0;
+
+      $("barTitle").textContent = `${bar.song} · Bar ${bar.m} (${bar.beats.length} beats)`;
+      $("specImg").src = bar.spec;
+      drawEnvelopes(bar);
+
+      // Draw cut bands over spectrogram AND envelope
+      const mkOverlay = (container, withLabels) => {
+        container.innerHTML = "";
+        bar.beats.forEach((b, bi) => {
+          const { t0, t1 } = getBeatBounds(bar, bi);
+          const lPct = (t0 / bar.dur) * 100;
+          const wPct = Math.max(1.5, ((t1 - t0) / bar.dur) * 100);
+          const div = document.createElement("div");
+          div.className = `cut-band ${b.role}` + (bi === state.beatIdx ? " sel" : "");
+          div.style.left = lPct.toFixed(2) + "%";
+          div.style.width = wPct.toFixed(2) + "%";
+          if (withLabels) {
+            div.innerHTML = `<span class="cut-tag ${b.role}">${b.sub}</span>`;
+          }
+          div.onclick = () => {
+            state.beatIdx = bi;
+            renderAll();
+            playSelectedBeat();
+          };
+          container.appendChild(div);
+        });
+      };
+      mkOverlay($("overlaySpec"), true);
+      mkOverlay($("overlayEnv"), false);
+
+      // Beat pills
+      const bg = $("beatGrid");
+      bg.innerHTML = "";
+      bar.beats.forEach((b, bi) => {
+        const { t0, t1, ds, de } = getBeatBounds(bar, bi);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `beat-btn ${b.role}` + (bi === state.beatIdx ? " sel" : "") + ((ds || de) ? " edited" : "");
+        btn.innerHTML = `
+          <span class="bsub">${b.sub}</span>
+          <span class="brole">${b.role}</span>
+          <span class="bdur">${Math.round((t1 - t0) * 1000)}ms</span>
+        `;
+        btn.onclick = () => {
+          state.beatIdx = bi;
+          renderAll();
+          playSelectedBeat();
+        };
+        bg.appendChild(btn);
+      });
+
+      // Selected beat nudge readout
+      const sb = bar.beats[state.beatIdx];
+      const bn = getBeatBounds(bar, state.beatIdx);
+      const shiftFromGrid = Math.round((bn.t0 - sb.g0) * 1000);
+      $("selInfo").textContent = `Selected: ${sb.sub} (${sb.role.toUpperCase()}) · ${Math.round((bn.t1 - bn.t0) * 1000)}ms`;
+      $("nudgeTitle").textContent = `Nudge Bar ${bar.m} Beat ${sb.sub} (${sb.role.toUpperCase()})`;
+      $("nudgeDiff").textContent = `vs original grid: ${shiftFromGrid >= 0 ? "+" : ""}${shiftFromGrid}ms`;
+      $("lblStart").textContent = `${(bar.t0 + bn.t0).toFixed(3)}s (${bn.ds >= 0 ? "+" : ""}${Math.round(bn.ds * 1000)}ms)`;
+      $("lblEnd").textContent = `${(bar.t0 + bn.t1).toFixed(3)}s (${bn.de >= 0 ? "+" : ""}${Math.round(bn.de * 1000)}ms)`;
+    }
+
+    document.querySelectorAll(".song-btn").forEach(b => b.onclick = () => { stopAudio(); state.song = b.dataset.song; state.barIdx = 0; state.beatIdx = 0; renderAll(); });
+    document.querySelectorAll(".mode-btn").forEach(b => b.onclick = () => { state.mode = b.dataset.mode; renderAll(); playSelectedBeat(); });
+    document.querySelectorAll(".stem-btn").forEach(b => b.onclick = () => { state.stem = b.dataset.stem; renderAll(); if (playSpec) playSelectedBeat(); });
+    document.querySelectorAll(".spd-btn").forEach(b => b.onclick = () => { state.speed = Number(b.dataset.spd); renderAll(); if (playSpec) playSelectedBeat(); });
+    $("btnLoop").onclick = () => { state.loop = !state.loop; renderAll(); };
+    $("btnPrevBar").onclick = () => { const l = getSongBars(); if (!l.length) return; stopAudio(); state.barIdx = (state.barIdx - 1 + l.length) % l.length; state.beatIdx = 0; renderAll(); };
+    $("btnNextBar").onclick = () => { const l = getSongBars(); if (!l.length) return; stopAudio(); state.barIdx = (state.barIdx + 1) % l.length; state.beatIdx = 0; renderAll(); };
+    $("btnPlayBeat").onclick = playSelectedBeat;
+    $("btnPlayPair").onclick = playSelectedPair;
+    $("btnPlayBar").onclick = () => { const bar = curBar(); if (bar) playSlice(0, bar.dur, state.loop); };
+    $("btnStop").onclick = stopAudio;
+
+    document.querySelectorAll("[data-nudge]").forEach(btn => {
+      btn.onclick = () => {
+        const bar = curBar(); if (!bar) return;
+        const k = `${bar.id}_${state.beatIdx}`;
+        const cur = state.edits[k] || { ds: 0, de: 0 };
+        const dSec = Number(btn.dataset.ms) / 1000.0;
+        if (btn.dataset.nudge === "s") cur.ds += dSec; else cur.de += dSec;
+        state.edits[k] = cur;
+        renderAll();
+        playSelectedBeat();
+      };
+    });
+    $("btnResetBeat").onclick = () => {
+      const bar = curBar(); if (!bar) return;
+      delete state.edits[`${bar.id}_${state.beatIdx}`];
+      renderAll();
+      playSelectedBeat();
+    };
+
+    $("btnCopy").onclick = () => {
+      const lines = [`Boundary Inspection Notes (mode=${state.mode}):`];
+      for (const bar of DATA.bars) {
+        bar.beats.forEach((b, bi) => {
+          const ed = state.edits[`${bar.id}_${bi}`];
+          if (ed && (Math.abs(ed.ds) > 1e-4 || Math.abs(ed.de) > 1e-4)) {
+            const bn = getBeatBounds(bar, bi);
+            lines.push(`${bar.song} M${bar.m} ${b.sub} (${b.role}): start ${(bar.t0 + bn.t0).toFixed(3)}s (${Math.round(ed.ds*1000)>=0?"+":""}${Math.round(ed.ds*1000)}ms), end ${(bar.t0 + bn.t1).toFixed(3)}s (${Math.round(ed.de*1000)>=0?"+":""}${Math.round(ed.de*1000)}ms)`);
+          }
+        });
+      }
+      if (lines.length === 1) lines.push("(No manual nudges yet — tap -20ms/-5ms/+5ms/+20ms on any beat if a cut feels off!)");
+      const txt = lines.join("\n");
+      $("copyText").value = txt;
+      $("copyBox").classList.remove("hidden");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+    };
+    $("btnCloseCopy").onclick = () => $("copyBox").classList.add("hidden");
+    window.addEventListener("resize", () => { const b = curBar(); if (b) drawEnvelopes(b); });
+
+    fetch("data/boundaries.json?v=1")
+      .then(r => r.json())
+      .then(data => {
+        DATA = data;
+        $("loadingBox").classList.add("hidden");
+        $("mainBox").classList.remove("hidden");
+        renderAll();
+      })
+      .catch(err => { $("loadingBox").textContent = "Failed to load boundaries: " + err; });
+  </script>
+</body>
+</html>
