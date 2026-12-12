@@ -2,7 +2,9 @@
 
 An interactive Soundslice-style guitar voicing study player and **joint audio + computer-vision transcription pipeline** built to transcribe and study Shetland rhythm guitar pioneer **Peerie Willie Johnson** (and **Django Reinhardt**).
 
+- **Complete Up-to-Date Engineering Chronicle (99 commits, Dec 5–12, 2026):** [**`PROJECT_CHRONICLE.md`**](PROJECT_CHRONICLE.md) *(covers all 6 recordings, BS-RoFormer + Apollo + Bungee neural audio, FlashVSR+ 4× & Kling O1 Pro AI neck-lock video, WiLoR 3D + Neural Guitar-to-MIDI Trio + Fiddle Skeleton voicing solver, UT-Austin 93.5% & GuitarSet 87.7%/93.8% benchmarks, and vertical beat-aligned TAB/diagram UI)*
 - **Live Multi-Recording Player (GitHub Pages):** https://jonasfromseier.github.io/voicing_studio/
+- **Hosted Diagnostic Tools:** [Chord A/B Evaluator (`ab.html`)](https://jonasfromseier.github.io/voicing_studio/ab.html) · [Boom-Chik Boundary Inspector (`boundaries.html`)](https://jonasfromseier.github.io/voicing_studio/boundaries.html)
 - **Live 30-Second Close-Up Lab (Margaret Set 1, `00:57–01:27`, v13):** https://jonasfromseier.github.io/voicing_studio/lab/
 - **Interactive 8-Keyframe Fretboard Labeler:** https://jonasfromseier.github.io/voicing_studio/lab/fret_labeler.html
 
