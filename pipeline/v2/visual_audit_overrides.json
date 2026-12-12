@@ -1,0 +1,273 @@
+{
+  "audit_meta": {
+    "total_beats_inspected": 320,
+    "clips": {
+      "tom1": 67,
+      "tom2": 37,
+      "sk1": 99,
+      "sk2": 117
+    },
+    "policy": "Conservative frontier-vision audit on Kling AI zoomed neck crops with exact fret-wire overlays and MIDI audio peaks. Override #1 only when visual evidence (empty fret, thumb position, finger fret span, full 4-finger grip vs 2-note shell) and audio peaks unmistakably agree; abstain on motion-blurred mid-shift frames."
+  },
+  "tom": {
+    "5:3": {
+      "name": "D7/A",
+      "tab": "5-x-4-5-3-x",
+      "reason": "Index finger clearly pressing fret 3 (thumb 5, mid 4, ring 5); D7/A rather than 3-note Adim7 shell."
+    },
+    "5:6": {
+      "name": "D7/A",
+      "tab": "5-x-4-5-3-x",
+      "reason": "Index finger unmistakably pressing fret 3 (not fret 5 as D9/A requires)."
+    },
+    "5:7": {
+      "name": "D7/A",
+      "tab": "5-x-4-5-3-x",
+      "reason": "Index finger unmistakably pressing fret 3 (held from 5:6)."
+    },
+    "6:4": {
+      "name": "D7",
+      "tab": "x-5-4-5-3-x",
+      "reason": "Breaks 44%/44% tie: index finger clearly fretting fret 3."
+    },
+    "6:5": {
+      "name": "D7",
+      "tab": "x-5-4-5-3-x",
+      "reason": "Breaks 44%/44% tie: index finger clearly fretting fret 3 (held from 6:4)."
+    },
+    "7:7": {
+      "name": "D",
+      "tab": "x-x-12-11-10-x",
+      "reason": "Fret 9 is visibly empty; same 10-11-12 D triad grip held from 7:6 (not Bm x-x-9-11-12-10)."
+    },
+    "9:2": {
+      "name": "Ab",
+      "tab": "4-x-6-5-4-x",
+      "reason": "All 4 fingers clearly fretted on frets 4-5-6; full thumb-over Ab chord instead of 2-note tenth."
+    },
+    "9:3": {
+      "name": "Ab",
+      "tab": "4-x-6-5-4-x",
+      "reason": "All 4 fingers clearly fretted on frets 4-5-6 (held from 9:2)."
+    },
+    "10:4": {
+      "name": "A",
+      "tab": "5-x-7-6-5-x",
+      "reason": "All 4 fingers clearly fretted on frets 5-6-7; full thumb-over A chord instead of 2-note tenth."
+    },
+    "10:5": {
+      "name": "A",
+      "tab": "5-x-7-6-5-x",
+      "reason": "All 4 fingers clearly fretted on frets 5-6-7 (held from 10:4)."
+    },
+    "12:5": {
+      "name": "C",
+      "tab": "x-3-2-0-1-x",
+      "reason": "Open C shape on frets 1-2-3 with C3/E3/C4 audio and no A note for C6."
+    },
+    "12:7": {
+      "name": "D",
+      "tab": "x-5-4-2-3-x",
+      "reason": "Thumb lifted in air and index clearly in fret 2; C-shape D matching 13:0/13:1 (not thumb-on-5 D7/A)."
+    },
+    "13:4": {
+      "name": "A7",
+      "tab": "x-0-2-0-2-0",
+      "reason": "Breaks 28%/27% tie: fingers only on fret 2 with C#4/A3/G4 audio and A skeleton."
+    },
+    "13:5": {
+      "name": "A7",
+      "tab": "x-0-2-0-2-0",
+      "reason": "Breaks 28%/27% tie: pure A7 audio (C#4, A3, G4) and fret-2-only grip."
+    },
+    "24:1": {
+      "name": "D/F#",
+      "tab": "2-x-4-2-3-x",
+      "reason": "Fret 5 is completely empty and thumb is wrapped over E6 fret 2, matching F#3 bass."
+    },
+    "24:3": {
+      "name": "Bm/F#",
+      "tab": "2-x-4-4-3-x",
+      "reason": "Fret 5 is completely empty and thumb is on fret 2, matching pure F#3/B3/D4 audio."
+    },
+    "24:4": {
+      "name": "A",
+      "tab": "5-x-7-6-5-x",
+      "reason": "Fret 4 is completely empty; thumb on 5 and fingers clearly on 5-6-7 (not F#m7 at fret 4)."
+    },
+    "24:5": {
+      "name": "Ab",
+      "tab": "4-x-6-5-4-x",
+      "reason": "All 4 fingers clearly fretted on frets 4-5-6; full thumb-over Ab chord instead of 2-note tenth."
+    },
+    "25:1": {
+      "name": "G",
+      "tab": "3-x-5-4-3-x",
+      "reason": "Identical grip held from 25:0 (thumb 3, index clearly in fret 3, mid 4, ring 5); not G6/9 on fret 5."
+    },
+    "25:2": {
+      "name": "D/F#",
+      "tab": "2-x-4-2-3-x",
+      "reason": "Middle finger is unmistakably in fret 3 (F#m has no fret 3); same D/F# grip as 25:3."
+    },
+    "26:0": {
+      "name": "D",
+      "tab": "x-5-4-2-3-x",
+      "reason": "Index finger is clearly pressing fret 2 (D6 x-5-4-4-3-x has no finger in fret 2); C-shape D."
+    },
+    "26:1": {
+      "name": "D/F#",
+      "tab": "2-x-4-2-3-x",
+      "reason": "Hand shifted down: fret 5 is completely empty and thumb is hooked over fret 2, matching F#3/D4/A3 audio."
+    },
+    "26:7": {
+      "name": "D7",
+      "tab": "x-5-4-5-3-x",
+      "reason": "Breaks 22%/22% tie: thumb is up in air at fret 3, not fretting E6 fret 5."
+    },
+    "27:4": {
+      "name": "C",
+      "tab": "x-3-2-0-1-0",
+      "reason": "Textbook 3-finger open C chord (ring 3, mid 2, index 1) with pure C3/E3 audio and no A note for C6."
+    },
+    "28:1": {
+      "name": "D/F#",
+      "tab": "2-x-4-2-3-x",
+      "reason": "Hand shifted down from 28:0: fret 5 is completely empty and thumb is hooked over fret 2, matching F#3/D4/A3."
+    }
+  },
+  "sk1": {
+    "25:1": {
+      "name": "A",
+      "tab": "5-4-2-2-2-x",
+      "reason": "Fingers clearly in frets 2-4 with pure A major audio (A2/E3/A3/C#4/E4) and no G note for A7."
+    },
+    "25:3": {
+      "name": "D",
+      "tab": "x-5-4-2-3-x",
+      "reason": "Same C-shape D grip held from 25:2 (pinky on fret 5, thumb not on fret 2) with D3/F#3/D4 audio and no B."
+    },
+    "26:1": {
+      "name": "A6",
+      "tab": "5-x-4-6-5-x",
+      "reason": "Thumb sits on fret 4.5-5 (not fret 6) with pure A/C# audio and no Bb for F#7/Bb; walks into 26:2 F#7/Bb."
+    },
+    "27:0": {
+      "name": "A",
+      "tab": "5-x-7-6-5-x",
+      "reason": "Thumb is unmistakably hooked over E6 fret 5; full thumb-over A rather than 3-string treble triad."
+    },
+    "27:3": {
+      "name": "D",
+      "tab": "x-5-4-2-3-x",
+      "reason": "Same C-shape D grip held from 27:2 (pinky on fret 5, thumb back at 3.5, not on fret 2) with D3 bass."
+    },
+    "29:6": {
+      "name": "Bm6",
+      "tab": "7-x-6-7-7-x",
+      "reason": "Breaks 40%/40% tie: ring/pinky clearly pressing B-string fret 7, matching F#4 audio and 29:7 Bm6."
+    },
+    "30:4": {
+      "name": "B7",
+      "tab": "7-x-7-8-7-x",
+      "reason": "Fret 9 is empty; fingers are strictly in frets 7-8 (not 7-9-7-8-7-x)."
+    },
+    "31:0": {
+      "name": "A",
+      "tab": "5-7-7-6-5-x",
+      "reason": "Index finger is squarely pressing treble fret 5 (A6/9 5-7-7-6-7-7 requires barring treble fret 7)."
+    },
+    "31:1": {
+      "name": "A",
+      "tab": "5-7-7-6-5-x",
+      "reason": "Index finger squarely pressing fret 5 (held from 31:0); pure A/C#/E guitar harmony under fiddle F#."
+    },
+    "36:4": {
+      "name": "Abdim7",
+      "tab": "4-x-3-4-3-x",
+      "reason": "Fret 5 is completely empty (G 3-x-5-4-3-x impossible); fingers on 3-4 with Ab audio walking A->Ab->G->F#."
+    },
+    "36:5": {
+      "name": "G6",
+      "tab": "3-x-2-4-3-x",
+      "reason": "Ring finger is unmistakably in fret 4 (G6/9 3-2-2-2-3-x has no finger in fret 4); textbook thumb-3 G6."
+    },
+    "62:6": {
+      "name": "A/C#",
+      "tab": "x-4-2-2-2-x",
+      "reason": "Fret 5 is completely empty and thumb is at fret 2.5, matching C#3(0.80) bass and 62:5 grip."
+    },
+    "63:2": {
+      "name": "D6",
+      "tab": "x-5-4-4-3-x",
+      "copy_from": "63:1",
+      "reason": "Fret 6 is completely empty (Ddim7 x-5-6-4-6-x impossible); same D6 grip held from 63:1 with D3/F#3 audio before sliding to Eb7."
+    },
+    "65:0": {
+      "name": "E/B",
+      "tab": "x-2-2-1-0-0",
+      "reason": "Fret 3 is completely empty (E7 x-x-2-1-3-x impossible); textbook open E/B on frets 1-2."
+    },
+    "65:1": {
+      "name": "E/B",
+      "tab": "x-2-2-1-0-0",
+      "reason": "Fret 3 is completely empty with pure B2/E3/Ab3/B3/E4 audio (zero D note for E7)."
+    },
+    "65:2": {
+      "name": "E/B",
+      "tab": "x-2-2-1-0-0",
+      "copy_from": "65:1",
+      "reason": "Fret 3 is completely empty (same open E/B held from 65:0-65:1) with pure Ab3/B2/E4/B3 audio and zero D note."
+    },
+    "67:3": {
+      "name": "G7",
+      "tab": "x-x-5-7-6-7",
+      "reason": "Fret 8 is completely empty (Gm x-x-5-7-8-6 impossible); fingers on 5-6-7 with G3/D5/B3 major-3rd audio."
+    },
+    "68:4": {
+      "name": "F/C",
+      "tab": "x-3-3-2-1-x",
+      "reason": "Fret 4 is completely empty (F7 x-x-3-2-4-x impossible); textbook 1-2-3 F/C grip matching C3/F3 audio."
+    },
+    "68:5": {
+      "name": "F/C",
+      "tab": "x-3-3-2-1-x",
+      "reason": "Fret 4 is completely empty (same 1-2-3 F/C grip held from 68:4; Eb5 came from fiddle)."
+    },
+    "68:6": {
+      "name": "F",
+      "tab": "x-x-3-2-1-x",
+      "reason": "Fret 4 is completely empty (same 1-2-3 first-position F grip held from 68:4-68:5)."
+    },
+    "70:6": {
+      "name": "F7",
+      "tab": "x-8-7-8-6-x",
+      "reason": "Thumb is at fret 6 (not fret 7 for B7b5) and ring finger is in fret 8; textbook C7-shape F7 on 6-7-8."
+    },
+    "70:7": {
+      "name": "F7",
+      "tab": "x-8-7-8-6-x",
+      "reason": "Thumb at fret 6 (not fret 7) with pure F3(0.70)/Eb4(0.77)/A3(0.39) audio; textbook C7-shape F7."
+    },
+    "71:0": {
+      "name": "F7",
+      "tab": "x-8-7-8-6-x",
+      "reason": "Index finger clearly pressing B-string fret 6 (same full 4-note C7-shape F7 held from 70:6-70:7)."
+    },
+    "73:5": {
+      "name": "A7/C#",
+      "tab": "9-x-7-9-8-x",
+      "reason": "Fret 10 is completely empty (9-10-7-9-x-x impossible); fingers on 7-8-9 matching G3(0.50) in audio."
+    },
+    "73:7": {
+      "name": "Dm",
+      "tab": "10-x-12-10-10-x",
+      "reason": "Fret 13 is completely empty (Bb x-13-12-10-11-x impossible); D3/F3/A4/D4 audio before shifting to 74:0 Dm/F."
+    },
+    "74:6": {
+      "name": "F7/C",
+      "tab": "8-x-7-8-6-x",
+      "reason": "Index finger is clearly planted in fret 6 with C3/F3/A3/C4 audio (Cdim7 lacks F3 and drops fret 6)."
+    }
+  }
+}
