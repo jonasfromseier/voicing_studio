@@ -269,29 +269,40 @@
       color: #6b7280;
     }
 
-    /* Compact Vertical Chord Diagram Strip Above Engraved Rhythm+TAB Staff */
+    /* Beat-Aligned Vertical Chord Diagram Strip Above Engraved Rhythm+TAB Staff */
     .bar-chord-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: stretch;
-      gap: 4px;
+      position: relative;
+      width: 100%;
       min-width: 0;
-      max-width: 100%;
-      padding: 2px 2px 6px;
+      margin-bottom: 2px;
+    }
+    .chord-stem {
+      position: absolute;
+      width: 1.5px;
+      background: #cbd5e1;
+      pointer-events: none;
+      z-index: 1;
+      transform: translateX(-50%);
+      transition: background 0.12s;
+    }
+    .chord-stem.active {
+      background: #e85d26;
+      width: 2px;
     }
     .chord-card {
+      position: absolute;
+      z-index: 2;
       display: inline-flex;
       flex-direction: column;
       align-items: center;
       gap: 1px;
-      min-width: 52px;
-      padding: 3px 4px 3px;
+      min-width: 50px;
+      padding: 2px 3px 3px;
       border-radius: 6px;
       border: 1px solid #e2e5ec;
       background: #fafbfc;
       color: #181a1f;
       cursor: pointer;
-      flex-shrink: 0;
       transition: border-color 0.12s, background 0.12s;
     }
     .chord-card:hover {
@@ -2335,15 +2346,19 @@
             }
           }
 
-          // Zero-DOM-rebuild O(1) active chord-card highlight sync
+          // Zero-DOM-rebuild O(1) active chord-card + stem highlight sync
           const strip = canvas.parentElement.previousElementSibling;
           if (strip && strip.classList.contains("bar-chord-strip")) {
+            if (strip._laidW !== w) layoutChordStrip(strip, m, mi, w);
             const actBi = pts.findIndex(pt => pt.active);
-            const cards = strip.children;
+            const cards = strip._cards || [];
             for (let ci = 0; ci < cards.length; ci++) {
               const card = cards[ci];
               const want = actBi >= 0 && card._bisSet && card._bisSet.has(actBi);
-              if (card.classList.contains("active") !== want) card.classList.toggle("active", want);
+              if (card.classList.contains("active") !== want) {
+                card.classList.toggle("active", want);
+                if (card._stemEl) card._stemEl.classList.toggle("active", want);
+              }
             }
           }
         }
@@ -2446,9 +2461,73 @@
         return { mi, t: timeFromBarClientX(mi, wf.getBoundingClientRect(), clientX, snapEighth) };
       }
 
-      // --- Chord Strip Builder, Refresh Helper, and Dropdown + Fretboard Editor (#popVoicing) ---
+      // --- Beat-Aligned Chord Strip Builder, Layout Engine, and Fretboard Editor (#popVoicing) ---
+      function layoutChordStrip(stripEl, m, mi, forceW) {
+        const cards = stripEl._cards || [];
+        const w = forceW || stripEl.clientWidth || (barCanvases[mi] && barCanvases[mi].clientWidth) || 0;
+        if (!cards.length || !w) return;
+        stripEl._laidW = w;
+
+        // Remove any previous connector stems before recomputing lanes
+        stripEl.querySelectorAll(".chord-stem").forEach(el => el.remove());
+
+        const padL = mi === 0 ? 48 : 22;
+        const padR = 14;
+        const usableW = Math.max(20, w - padL - padR);
+        const span = Math.max(0.1, m.end - m.start);
+        const xOfTime = t => padL + ((t - m.start) / span) * usableW;
+
+        const gapX = 3;
+        const laneEnds = []; // right-most pixel occupied in each lane (lane 0 = bottom, closest to staff)
+        const placed = [];
+        let rowH = 0;
+
+        for (const card of cards) {
+          card._stemEl = null;
+          const t = Number(card.dataset.bt);
+          const beatX = xOfTime(t);
+          const cw = card.offsetWidth || 54;
+          const ch = card.offsetHeight || 78;
+          if (ch > rowH) rowH = ch;
+
+          const left = Math.max(0, Math.min(Math.max(0, w - cw), Math.round(beatX - cw / 2)));
+          let lane = 0;
+          while (lane < laneEnds.length && left < laneEnds[lane] + gapX) {
+            lane++;
+          }
+          laneEnds[lane] = left + cw;
+          placed.push({ card, beatX, left, cw, ch, lane });
+        }
+
+        const maxLane = laneEnds.length - 1;
+        const laneGapY = 6;
+        const topPad = 2;
+        const botPad = 4;
+        const totalH = topPad + (maxLane + 1) * rowH + maxLane * laneGapY + botPad;
+        stripEl.style.height = `${totalH}px`;
+
+        for (const p of placed) {
+          // Lane 0 sits at the bottom (closest to staff); higher lanes stack cleanly above
+          const top = topPad + (maxLane - p.lane) * (rowH + laneGapY) + (rowH - p.ch);
+          p.card.style.left = `${p.left}px`;
+          p.card.style.top = `${top}px`;
+          if (p.lane > 0) {
+            const stem = document.createElement("div");
+            stem.className = "chord-stem" + (p.card.classList.contains("active") ? " active" : "");
+            const stemTop = top + p.ch;
+            stem.style.left = `${Math.round(p.beatX)}px`;
+            stem.style.top = `${stemTop}px`;
+            stem.style.height = `${Math.max(4, totalH - stemTop)}px`;
+            stripEl.appendChild(stem);
+            p.card._stemEl = stem;
+          }
+        }
+      }
+
       function renderChordStrip(stripEl, m, mi, recId) {
         stripEl.innerHTML = "";
+        stripEl._cards = [];
+        stripEl._laidW = 0;
         const groups = [];
         (m.beats || []).forEach((b, bi) => {
           const bv = getBeatVoicing(recId, m.num, bi);
@@ -2462,6 +2541,7 @@
             groups.push({
               bis: [bi],
               lastBi: bi,
+              firstT: b.t,
               firstSub: b.sub,
               lastSub: b.sub,
               tab: bv.active.tab,
@@ -2477,6 +2557,7 @@
           btn.className = "chord-card" + (g.edited ? " edited" : "");
           btn.dataset.mi = String(mi);
           btn.dataset.bi = String(g.bis[0]);
+          btn.dataset.bt = String(g.firstT);
           btn.dataset.bis = g.bis.join(",");
           btn._bisSet = new Set(g.bis);
           const subLbl = g.bis.length > 1 ? `${g.firstSub}–${g.lastSub}` : g.firstSub;
@@ -2503,7 +2584,9 @@
             openVoicingPopover(mi, bi);
           });
           stripEl.appendChild(btn);
+          stripEl._cards.push(btn);
         }
+        requestAnimationFrame(() => layoutChordStrip(stripEl, m, mi));
       }
 
       function refreshMeasureBar(mi) {
