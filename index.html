@@ -295,12 +295,12 @@
       display: inline-flex;
       flex-direction: column;
       align-items: center;
-      gap: 1px;
-      min-width: 50px;
-      padding: 2px 3px 3px;
-      border-radius: 6px;
-      border: 1px solid #e2e5ec;
-      background: #fafbfc;
+      gap: 0px;
+      min-width: 34px;
+      padding: 2px 0;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
       color: #181a1f;
       cursor: pointer;
       transition: border-color 0.12s, background 0.12s;
@@ -322,34 +322,20 @@
       background: #fff3ed;
       border-color: #e85d26;
     }
-    .chord-card-meta {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 3px;
-      line-height: 1;
-    }
-    .chord-card-sub {
-      font-size: 8.5px;
-      color: #6b7280;
-      font-weight: 600;
-      white-space: nowrap;
-    }
     .chord-card-nm {
       font-weight: 700;
-      font-size: 11px;
+      font-size: 10px;
+      letter-spacing: -0.025em;
       line-height: 1.15;
       color: #181a1f;
       white-space: nowrap;
+      text-align: center;
     }
-    .chord-card-caret {
-      font-size: 8.5px;
-      color: #9ca3af;
+    .chord-card.edited .chord-card-nm {
+      color: #047857;
     }
-    .chord-card.edited .chord-card-caret {
-      color: #059669;
-      font-weight: 700;
+    .chord-card.active .chord-card-nm {
+      color: #c2410c;
     }
 
     /* Engraved Rhythm Staff Container (pure white; grows when 6-line TAB is attached) */
@@ -1212,8 +1198,8 @@
       }
 
       function renderMiniChordSvg(frets, isEdited, isActive) {
-        // Classic vertical chord box: Low E6 (left) -> High e1 (right), nut at top, frets going down
-        const W = 56, H = 58, xL = 19, xR = 51, yT = 12, yB = 54;
+        // Symmetric vertical chord box: grid x=11..35 has center 23 === W/2, so grid aligns dead-center over beat!
+        const W = 46, H = 51, xL = 11, xR = 35, yT = 10, yB = 47;
         const pos = frets.filter(f => f > 0);
         const minF = pos.length ? Math.min(...pos) : 1;
         const maxF = pos.length ? Math.max(...pos) : 4;
@@ -1224,7 +1210,7 @@
         const fy = fv => yT + ((fv - fLo) / nF) * (yB - yT);
         const dotCol = isActive ? "#e85d26" : (isEdited ? "#059669" : "#181a1f");
 
-        let svg = `<svg width="45" height="47" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+        let svg = `<svg width="34" height="38" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
         svg += `<rect x="${xL}" y="${yT}" width="${xR - xL}" height="${yB - yT}" fill="#ffffff" rx="1"/>`;
         for (let f = fLo; f <= fHi; f++) {
           const y = fy(f).toFixed(1);
@@ -1233,20 +1219,20 @@
         }
         for (let s = 0; s < 6; s++) {
           const x = sx(s).toFixed(1);
-          svg += `<line x1="${x}" y1="${yT}" x2="${x}" y2="${yB}" stroke="${s <= 1 ? "#64748b" : "#94a3b8"}" stroke-width="${s <= 1 ? 1.15 : 0.8}"/>`;
+          svg += `<line x1="${x}" y1="${yT}" x2="${x}" y2="${yB}" stroke="${s <= 1 ? "#64748b" : "#94a3b8"}" stroke-width="${s <= 1 ? 1.1 : 0.75}"/>`;
           const fv = frets[s];
           if (fv < 0) {
-            svg += `<text x="${x}" y="8.8" text-anchor="middle" font-size="8" font-family="ui-monospace, monospace" fill="#6b7280">×</text>`;
+            svg += `<text x="${x}" y="7.8" text-anchor="middle" font-size="7.5" font-family="ui-monospace, monospace" fill="#6b7280">×</text>`;
           } else if (fv === 0) {
-            svg += `<circle cx="${x}" cy="6.2" r="2.1" fill="none" stroke="${dotCol}" stroke-width="1.1"/>`;
+            svg += `<circle cx="${x}" cy="5.2" r="1.9" fill="none" stroke="${dotCol}" stroke-width="1.1"/>`;
           } else if (fv > fLo && fv <= fHi) {
             const py = (0.5 * (fy(fv - 1) + fy(fv))).toFixed(1);
-            svg += `<circle cx="${x}" cy="${py}" r="2.45" fill="${dotCol}"/>`;
+            svg += `<circle cx="${x}" cy="${py}" r="2.2" fill="${dotCol}"/>`;
           }
         }
         if (fLo > 0) {
-          const fy1 = (0.5 * (fy(fLo) + fy(fLo + 1)) + 2.3).toFixed(1);
-          svg += `<text x="${(xL - 4.2).toFixed(1)}" y="${fy1}" text-anchor="end" font-size="6.6" font-weight="700" font-family="ui-monospace, monospace" fill="#6b7280">${fLo + 1}fr</text>`;
+          const fy1 = (0.5 * (fy(fLo) + fy(fLo + 1)) + 2.4).toFixed(1);
+          svg += `<text x="${(xL - 3.2).toFixed(1)}" y="${fy1}" text-anchor="end" font-size="7.2" font-weight="700" font-family="ui-monospace, monospace" fill="#4b5563">${fLo + 1}</text>`;
         }
         return svg + "</svg>";
       }
@@ -2477,7 +2463,7 @@
         const span = Math.max(0.1, m.end - m.start);
         const xOfTime = t => padL + ((t - m.start) / span) * usableW;
 
-        const gapX = 3;
+        const gapX = 1;
         const laneEnds = []; // right-most pixel occupied in each lane (lane 0 = bottom, closest to staff)
         const placed = [];
         let rowH = 0;
@@ -2486,8 +2472,8 @@
           card._stemEl = null;
           const t = Number(card.dataset.bt);
           const beatX = xOfTime(t);
-          const cw = card.offsetWidth || 54;
-          const ch = card.offsetHeight || 78;
+          const cw = card.offsetWidth || 38;
+          const ch = card.offsetHeight || 58;
           if (ch > rowH) rowH = ch;
 
           const left = Math.max(0, Math.min(Math.max(0, w - cw), Math.round(beatX - cw / 2)));
@@ -2500,9 +2486,9 @@
         }
 
         const maxLane = laneEnds.length - 1;
-        const laneGapY = 6;
-        const topPad = 2;
-        const botPad = 4;
+        const laneGapY = 4;
+        const topPad = 1;
+        const botPad = 2;
         const totalH = topPad + (maxLane + 1) * rowH + maxLane * laneGapY + botPad;
         stripEl.style.height = `${totalH}px`;
 
@@ -2561,12 +2547,8 @@
           btn.dataset.bis = g.bis.join(",");
           btn._bisSet = new Set(g.bis);
           const subLbl = g.bis.length > 1 ? `${g.firstSub}–${g.lastSub}` : g.firstSub;
-          btn.title = `${subLbl}: ${g.name} (${g.tab}) — click to change/edit`;
+          btn.title = `${subLbl}: ${g.name} (${g.tab}) — tap to change/edit`;
           btn.innerHTML = `
-            <div class="chord-card-meta">
-              <span class="chord-card-sub">${subLbl}</span>
-              <span class="chord-card-caret">${g.edited ? "✓" : "▾"}</span>
-            </div>
             <div class="chord-card-nm">${g.name}</div>
             ${renderMiniChordSvg(g.frets, g.edited, false)}
           `;
