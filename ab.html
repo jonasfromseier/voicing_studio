@@ -256,16 +256,29 @@
 
     try { state.votes = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (_) {}
 
-    const audioEl = new Audio();
-    audioEl.preload = "auto";
+    // Sample-accurate WebAudio playback (zero MP3 seek/stop bleed on mobile!)
     let audioCtx = null;
+    const bufferCache = new Map();
+    let activeSrc = null;
+    let loopTimer = null;
     let rafId = null;
-    let currentSrcUrl = "";
-    let playWinStart = 0;
-    let playWinEnd = 1;
-    let barAbsStart = 0;
-    let barDur = 2;
-    let curScale = 1;
+    let playSpec = null;
+
+    function ensureCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function loadBuffer(url) {
+      if (bufferCache.has(url)) return bufferCache.get(url);
+      const p = fetch(url)
+        .then(r => r.arrayBuffer())
+        .then(ab => ensureCtx().decodeAudioData(ab))
+        .catch(err => { bufferCache.delete(url); throw err; });
+      bufferCache.set(url, p);
+      return p;
+    }
 
     function saveVotes() {
       try { localStorage.setItem(LS_KEY, JSON.stringify(state.votes)); } catch (_) {}
@@ -288,9 +301,11 @@
     }
 
     function stopRealAudio() {
-      audioEl.pause();
-      state.playMode = null;
+      if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+      if (activeSrc) { try { activeSrc.stop(); } catch (_) {} activeSrc = null; }
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      playSpec = null;
+      state.playMode = null;
       updatePlayButtons();
     }
 
@@ -307,59 +322,60 @@
       };
     }
 
-    function playReal(mode) {
+    async function playReal(mode, customRelStart = null) {
+      stopRealAudio();
       const item = currentItem();
       if (!item) return;
       const info = getAudioInfo(item);
       if (!info) return;
 
-      const padPre = mode === "beat" ? 0.004 : 0.0;
-      const padPost = 0.0;
-      const relStart = mode === "beat" ? Math.max(0, item.beatStart - padPre) : 0;
-      const relEnd = mode === "beat" ? Math.min(info.dur, item.beatEnd + padPost) : info.dur;
+      const relStart = customRelStart !== null ? customRelStart : (mode === "beat" ? Math.max(0, item.beatStart) : 0);
+      const relEnd = mode === "beat" ? Math.min(info.dur, item.beatEnd) : info.dur;
+      const absStart = Math.max(0, (info.t0 + relStart) * info.scale);
+      const dur = Math.max(0.05, (relEnd - relStart) * info.scale);
 
-      curScale = info.scale;
-      barAbsStart = info.t0 * info.scale;
-      barDur = info.dur;
-      playWinStart = (info.t0 + relStart) * info.scale;
-      playWinEnd = Math.max(playWinStart + 0.09, (info.t0 + relEnd) * info.scale);
       state.playMode = mode;
+      updatePlayButtons();
+      const c = ensureCtx();
+      const buf = await loadBuffer(info.url);
+      if (state.playMode !== mode) return;
 
-      const startNow = () => {
-        try { audioEl.currentTime = playWinStart; } catch (_) {}
-        audioEl.play().catch(() => {});
-        updatePlayButtons();
+      const fireOnce = () => {
+        const src = c.createBufferSource();
+        const gain = c.createGain();
+        src.buffer = buf;
+        const now = c.currentTime + 0.01;
+        const fade = Math.min(0.005, dur * 0.15);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(1.0, now + fade);
+        gain.gain.setValueAtTime(1.0, now + dur - fade);
+        gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+        src.connect(gain);
+        gain.connect(c.destination);
+        src.start(now, absStart, dur);
+        activeSrc = src;
+        playSpec = { relStart, scale: info.scale, startedAt: now, durSec: dur, barDur: info.dur };
         if (rafId) cancelAnimationFrame(rafId);
         tickPlayhead();
-      };
 
-      if (currentSrcUrl !== info.url) {
-        currentSrcUrl = info.url;
-        audioEl.src = info.url;
-        audioEl.onloadedmetadata = () => { audioEl.onloadedmetadata = null; startNow(); };
-        audioEl.load();
-      } else if (audioEl.readyState >= 1) {
-        startNow();
-      } else {
-        audioEl.onloadedmetadata = () => { audioEl.onloadedmetadata = null; startNow(); };
-      }
+        if (state.loop) {
+          const gap = mode === "beat" ? 0.16 : 0.06;
+          loopTimer = setTimeout(() => { if (state.playMode === mode) fireOnce(); }, Math.round((dur + gap) * 1000));
+        } else {
+          loopTimer = setTimeout(() => { stopRealAudio(); }, Math.round((dur + 0.04) * 1000));
+        }
+      };
+      fireOnce();
     }
 
     function tickPlayhead() {
-      if (!state.playMode) return;
-      const t = audioEl.currentTime;
-      if (t >= playWinEnd - 0.02 || audioEl.ended) {
-        if (state.loop) {
-          audioEl.currentTime = playWinStart;
-          audioEl.play().catch(() => {});
-        } else {
-          stopRealAudio();
-          return;
-        }
+      if (!playSpec || !audioCtx) return;
+      const elapsed = audioCtx.currentTime - playSpec.startedAt;
+      if (elapsed >= 0 && elapsed <= playSpec.durSec) {
+        const rel = playSpec.relStart + (elapsed / playSpec.scale);
+        const pct = Math.max(0, Math.min(100, (rel / Math.max(0.01, playSpec.barDur)) * 100));
+        $("playhead").style.left = pct.toFixed(1) + "%";
       }
-      const rel = (t - barAbsStart) / curScale;
-      const pct = Math.max(0, Math.min(100, (rel / Math.max(0.01, barDur)) * 100));
-      $("playhead").style.left = pct.toFixed(1) + "%";
       rafId = requestAnimationFrame(tickPlayhead);
     }
 
@@ -582,8 +598,7 @@
       const info = getAudioInfo(it); if (!info) return;
       const r = $("barTrack").getBoundingClientRect();
       const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
-      playReal("bar");
-      setTimeout(() => { try { audioEl.currentTime = (info.t0 + frac * info.dur) * info.scale; } catch (_) {} }, 60);
+      playReal("bar", frac * info.dur);
     };
     $("btnCopy").onclick = () => {
       const lines = [];
@@ -602,7 +617,7 @@
     };
     $("btnCloseVerdict").onclick = () => $("verdictBox").classList.add("hidden");
 
-    fetch("data/ab_eval.json?v=2")
+    fetch("data/ab_eval.json?v=3")
       .then(r => r.json())
       .then(data => {
         AB_DATA = data;
