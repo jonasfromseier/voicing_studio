@@ -971,17 +971,10 @@
     <div id="zoomHint" class="pop-hint">Stabilized full guitar neck (frets 0–14)</div>
     <div class="pop-sep"></div>
     <div class="pop-list">
-      <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Numbers</span></button>
+      <button type="button" id="popFretsToggle" class="pop-item"><span>Fret Markers</span><span>OFF</span></button>
       <button type="button" id="popTabToggle" class="pop-item on"><span>TAB &amp; Chords</span><span>ON</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>AI HD / Sharpen</span><span>ON</span></button>
       <button type="button" id="popAiHandToggle" class="pop-item"><span>AI Hand (Kling)</span><span>OFF</span></button>
-    </div>
-    <div class="pop-sep"></div>
-    <div class="pop-title">Finger X-Ray</div>
-    <div class="pop-row">
-      <button type="button" class="pop-chip on" data-xray="off">OFF</button>
-      <button type="button" class="pop-chip" data-xray="classic">Classic</button>
-      <button type="button" class="pop-chip" data-xray="hd">FlashVSR</button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Hand Highlight</div>
@@ -990,7 +983,6 @@
       <button type="button" class="pop-chip" data-hand="spot">Spotlight</button>
       <button type="button" class="pop-chip" data-hand="board">Clean Board</button>
       <button type="button" class="pop-chip" data-hand="studio">Studio Black</button>
-      <button type="button" class="pop-chip" data-hand="neon">Neon</button>
       <button type="button" class="pop-chip" data-hand="false">False Colour</button>
     </div>
     <div class="pop-hint">HD close-ups only (HD on, Neck or Hand zoom)</div>
@@ -1049,29 +1041,18 @@
       let savedAiHand = false;
       try {
         const hm = localStorage.getItem("vs_handMode");
-        if (["off", "spot", "board", "studio", "neon", "false"].includes(hm)) savedHandMode = hm;
+        if (["off", "spot", "board", "studio", "false"].includes(hm)) savedHandMode = hm;
         savedAiHand = localStorage.getItem("vs_aiHandOn") === "1";
       } catch {}
 
       let recIdx = 0;
       let viewMode = "follow";
-      let fretStyle = "numbers"; // "numbers" (default) | "grid" | "off"
-      let fretsOn = true;
-      let xrayMode = "off"; // "off" | "classic" | "hd"
+      let fretStyle = "off"; // "off" (default) | "numbers" | "grid"
+      let fretsOn = false;
       let sharpenOn = true;
       let aiHandOn = savedAiHand;
       const getClipSrc = clip => (aiHandOn && clip && clip.aiSrc) ? clip.aiSrc : (clip ? clip.src : "");
       let pipOn = false;
-      const cleanNeckImgs = {
-        willieClassic: new Image(),
-        tomClassic: new Image(),
-        willieHd: new Image(),
-        tomHd: new Image(),
-      };
-      cleanNeckImgs.willieClassic.src = "media/willie_inv_neck.jpg";
-      cleanNeckImgs.tomClassic.src = "media/tom_inv_neck.jpg";
-      cleanNeckImgs.willieHd.src = "media/willie_inv_neck_hd.jpg";
-      cleanNeckImgs.tomHd.src = "media/tom_inv_neck_hd.jpg";
       let lastVideoSeekMs = 0;
       let lastVideoPlayMs = 0;
       let videoMediaTime = null;
@@ -1677,7 +1658,7 @@
         }
 
         let drewBoard = false, boardH = null, boardWn = 0.067, boardW12 = 0.083;
-        if ((handMode === "board" || handMode === "studio" || handMode === "neon" || handMode === "false") && pose && pose.pts && pose.conf >= 0.35) {
+        if ((handMode === "board" || handMode === "studio" || handMode === "false") && pose && pose.pts && pose.conf >= 0.35) {
           boardWn = hdBt.wNut || 0.067; boardW12 = hdBt.w12 || 0.083;
           const pl = (u, v) => [u, (v - 0.5) * (boardWn + (boardW12 - boardWn) * (u / 0.5))];
           const q = pose.pts;
@@ -1731,21 +1712,10 @@
             const scaledPath = new Path2D(); scaledPath.addPath(path, new DOMMatrix([rx, 0, 0, ry, 0, 0]));
             const fc = falseColourHand(hd, scaledPath, [bx, by, bw, bh]);
             if (fc) ctx.drawImage(fc, bx, by); else ctx.drawImage(hd, 0, 0, hw, hh);
-          } else if (handMode === "neon") {
-            ctx.globalAlpha = drewBoard ? 0.30 : 0.85;
-            ctx.drawImage(hd, 0, 0, hw, hh);
           } else {
             ctx.drawImage(hd, 0, 0, hw, hh);
           }
           ctx.restore();
-          if (handMode === "neon") {
-            ctx.save();
-            ctx.lineJoin = "round";
-            ctx.shadowColor = "rgba(0,255,230,0.9)"; ctx.shadowBlur = 10;
-            ctx.strokeStyle = "rgba(110,255,240,0.95)"; ctx.lineWidth = 2;
-            ctx.stroke(path);
-            ctx.restore();
-          }
         }
         ctx.restore();
         return true;
@@ -1782,47 +1752,7 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const showXray = xrayMode !== "off" && sharpenOn;
         const showGrid = fretStyle === "grid";
-
-        if (showXray) {
-          const rec = currentRec();
-          const isTom = rec?.id === "tom_anderson_auld_resting_chair";
-          const img = xrayMode === "hd"
-            ? (isTom ? cleanNeckImgs.tomHd : cleanNeckImgs.willieHd)
-            : (isTom ? cleanNeckImgs.tomClassic : cleanNeckImgs.willieClassic);
-          if (img && img.complete && img.naturalWidth > 0) {
-            const u14 = uOf(14);
-            const xTexOfU = u => 760.0 - (u / u14) * 720.0;
-            const strips = [0, 2, 4, 6, 8, 10, 12, 14];
-            ctx.save();
-            ctx.globalCompositeOperation = "multiply";
-            ctx.globalAlpha = 0.85;
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = "high";
-            for (let si = 0; si < strips.length - 1; si++) {
-              const uA = uOf(strips[si]), uB = uOf(strips[si + 1]);
-              const sxA = xTexOfU(uA), sxB = xTexOfU(uB); // sxA > sxB
-              const pAT = mapPt(applyH(h, pl(uA, 0)));
-              const pAB = mapPt(applyH(h, pl(uA, 1)));
-              const pBT = mapPt(applyH(h, pl(uB, 0)));
-              const pBB = mapPt(applyH(h, pl(uB, 1)));
-              const dxS = sxA - sxB;
-              if (Math.abs(dxS) < 1) continue;
-              const aM = (pAT[0] - pBT[0]) / dxS;
-              const bM = (pAT[1] - pBT[1]) / dxS;
-              const cM = (0.5 * ((pAB[0] - pAT[0]) + (pBB[0] - pBT[0]))) / 100.0;
-              const dM = (0.5 * ((pAB[1] - pAT[1]) + (pBB[1] - pBT[1]))) / 100.0;
-              const eM = pAT[0] - aM * sxA - cM * 10.0;
-              const fM = pAT[1] - bM * sxA - dM * 10.0;
-              ctx.save();
-              ctx.transform(aM, bM, cM, dM, eM, fM);
-              ctx.drawImage(img, sxB, 14, dxS + 0.8, 94, sxB, 14, dxS + 0.8, 94);
-              ctx.restore();
-            }
-            ctx.restore();
-          }
-        }
 
         if (showGrid) {
           ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
@@ -2095,7 +2025,7 @@
 
         const bt = rec.boardTracks;
         const hasTrack = Boolean(bt?.p?.length || bt?.wide?.length);
-        const hasFrets = Boolean((fretsOn || (xrayMode !== "off" && sharpenOn)) && bt?.p?.length);
+        const hasFrets = Boolean(fretsOn && bt?.p?.length);
         const isGimbal = (viewMode === "follow" || viewMode === "macro" || viewMode === "hand") && hasTrack;
         const showCanvas = isGimbal || hasFrets;
         canvas.classList.toggle("hidden", !showCanvas);
@@ -3519,7 +3449,7 @@
       });
 
       $("popFretsToggle").addEventListener("click", () => {
-        const order = ["numbers", "grid", "off"];
+        const order = ["off", "numbers", "grid"];
         fretStyle = order[(order.indexOf(fretStyle) + 1) % order.length];
         fretsOn = fretStyle !== "off";
         const lbl = fretStyle === "numbers" ? "Numbers" : (fretStyle === "grid" ? "Grid" : "OFF");
@@ -3543,15 +3473,6 @@
           showToast(showTabChords ? "TAB & Chords: ON" : "TAB & Chords: OFF");
         });
       }
-      document.querySelectorAll("[data-xray]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          xrayMode = btn.dataset.xray;
-          document.querySelectorAll("[data-xray]").forEach(b => b.classList.toggle("on", b === btn));
-          const lbl = xrayMode === "hd" ? "FlashVSR" : (xrayMode === "classic" ? "Classic" : "OFF");
-          drawStage(curTime); drawPip(curTime);
-          showToast(`Finger X-Ray: ${lbl}`);
-        });
-      });
       function syncHandAndAiUI() {
         document.querySelectorAll("[data-hand]").forEach(b => b.classList.toggle("on", b.dataset.hand === handMode));
         const bBtn = $("btnBoardToggle");
