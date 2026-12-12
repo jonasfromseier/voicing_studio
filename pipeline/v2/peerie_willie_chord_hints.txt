@@ -1,0 +1,364 @@
+﻿Peerie Willie Johnson: Anatomy of the Shetland Swing Guitar Style, Harmonic Vocabulary, and Musical Legacy
+Format: Print- and PDF-Ready Reference Edition | Tuning: Standard (EADGBE) | Subject: William Henry "Peerie" Willie Johnson (1920–2007)
+Executive Overview
+William Henry "Peerie" Willie Johnson (1920–2007) transformed traditional Scottish and Celtic guitar accompaniment by fusing the swing, ragtime, and jazz harmony of 1930s–1950s America and Europe with the indigenous fiddle and piano-vamping traditions of the Shetland Isles. Expanding on Nye's Folk Friend tutorial series—anchored by How to Sound Like Peerie Willy Johnson, Part 1, its Part 2 music-theory breakdown, and a companion livestream on walking basslines and jazz chords—deeper biographical, archival, and technical evidence reveals a disciplined mechanical system that goes well beyond casual "jazzy strumming." Operating as what broadcaster and musician Archie Fisher called "a bass and a guitar playing together, almost a rhythm section on one guitar", Peerie Willie combined a Freddie Green-style 45-degree posture, left-hand thumb fretting on the low E string, sparse three-note shell voicings on the 6th, 4th, and 3rd strings, and a tightly damped "dum-chink" quarter-note pulse. Unable to read sheet music and unconcerned with textbook chord nomenclature, he worked out 13ths, flattened fifths, passing diminished chords, parallel tenths, and descending D-string bass runs by ear, giving Shetland fiddlers an agile, swinging harmonic floor that influenced folk and jazz guitarists across Britain, Ireland, and North America.
+Two evidentiary limits frame this analysis and help separate documented practice from guitar folklore. First, although video metadata and companion posts confirm the structure of Nye's Folk Friend trilogy—Part 1 on jazzy Celtic backing, Part 2 examining three music-theory devices from Willie's recording of "Harvest Home / Ragtime Jane," and the walking-bass livestream—full transcripts and written chord breakdowns from those lessons are not publicly indexed in the companion articles. Accordingly, this report builds outward from those confirmed pedagogical themes using obituaries, Hall of Fame profiles, ethnomusicological context, and dedicated rhythm-guitar analyses. Second, surviving archives leave specific hardware questions unanswered: no primary source identifies the exact brands, models, or string gauges of Peerie Willie's acoustic guitars, and care must be taken not to conflate Shetland's Peerie Willie Johnson with the unrelated Chess Records-era blues guitarist Willie Johnson, who played Gibson hollowbody electric archtops with P-90 pickups.
+1. Expanding on the Folk Friend Tutorial Framework
+Nye—a Sheffield-based guitar teacher, shop owner, and creator of the Folk Friend channel—released his Peerie Willie Johnson material across three interconnected installments in November 2020. Part 1 (How to sound like Peerie Willy Johnson PART 1 – jazzy Irish and Scottish backing guitar tutorial) introduces traditional backing players to folding gypsy-jazz and swing harmony into Irish and Scottish dance tunes. Part 2 (How to play folk guitar accompaniment like Peerie Willie Johnson part 2) moves into harmonic construction, examining three core music-theory tricks heard on Willie's recording of "Harvest Home / Ragtime Jane" from the posthumous 2007 Greentrax compilation Willie's World. A companion livestream (Free Celtic guitar lesson stream covering walking basslines and jazz chords) connects those shapes to moving basslines, complementing Folk Friend lessons on first-inversion voicings, the three types of seventh chords, Django Reinhardt, and Boys of the Lough guitarist Tich Richardson.
+Where introductory Celtic-jazz tutorials necessarily distill an accompanist's habits into repeatable progressions for session play, accounts of Peerie Willie's actual performance practice highlight improvisatory harmonic navigation. According to a technical profile hosted by the Freddie Green archive, Willie rarely settled for pre-arranged sequences; instead, he was known for taking the "scenic route," steering familiar reels and hornpipes into unexpected chromatic detours and fresh harmonic destinations as a tune unfolded. Likewise, while Folk Friend emphasizes Django Reinhardt and gypsy jazz as a practical gateway for folk players, biographical and technical accounts place comparable weight on two American swing architects: Eddie Lang, whose violin-and-guitar partnerships with Joe Venuti gave Willie a direct template for backing solo fiddlers, and Freddie Green, whose posture, lean shell voicings, and damped quarter-note pulse closely mirror Willie's mechanics.
+2. Harmonic Architecture: Shell Voicings, Passing Motion, and Altered Jazz Color
+Peerie Willie Johnson's harmonic language rested on contrapuntal economy rather than dense six-string barre chords. When backing a dance tune, he typically opened with conventional, unadorned chord voicings to establish a clear tonal foundation—a discipline shaped early in his career alongside traditionalist fiddler Tom Anderson, where Willie kept chords simple on reels so as not to crowd the melody. Once a tune caught its groove and began to swing, however, he pared his shapes down to nimble three-note shell voicings played on the 6th, 4th, and 3rd strings, fretting the 6th-string bass note with his left-hand thumb while keeping the remaining strings damped.
+Fretboard Reference: Core Voicing Families (Standard Tuning: EADGBE)
+To provide a complete print reference across all four voicing categories—3-Note Shells, Passing Diminished & Bass Inversions, Extended & Altered Colors, and Parallel Tenths—the tables below group Peerie Willie's documented harmonic devices in standard tuning (E-A-D-G-B-e; T indicates a left-hand thumb bass note on the 6th string).
+Signature 5-Chord Chromatic Bass Walk (Key of G): G6 (3-X-2-4-X-X) → G#dim7 (4-X-3-4-X-X) → A7 (5-X-5-6-X-X) → A#dim7 (6-X-5-6-X-X) → Bm7 (7-X-7-7-X-X).
+Category
+	Chord
+	Frets (E-A-D-G-B-e)
+	Thumb Bass
+	Sounding Notes & Intervals
+	Functional Role
+	3-Note Shells
+	G6
+	3-X-2-4-X-X
+	Yes (T)
+	G (R), E (6), B (3)
+	I6 tonic shell in G.
+	3-Note Shells
+	G7
+	3-X-3-4-X-X
+	Yes (T)
+	G (R), F (b7), B (3)
+	I7 / V7 dominant shell.
+	3-Note Shells
+	Gmaj7
+	3-X-4-4-X-X
+	Yes (T)
+	G (R), F# (7), B (3)
+	Imaj7 lyrical tonic for waltzes/airs.
+	3-Note Shells
+	Gm7
+	3-X-3-3-X-X
+	Yes (T)
+	G (R), F (b7), Bb (b3)
+	i7 / ii7 minor shell.
+	3-Note Shells
+	A7
+	5-X-5-6-X-X
+	Yes (T)
+	A (R), G (b7), C# (3)
+	V7 in D / II7 in G.
+	3-Note Shells
+	Bm7
+	7-X-7-7-X-X
+	Yes (T)
+	B (R), A (b7), D (b3)
+	vi7 in D / iii7 in G.
+	3-Note Shells
+	D6
+	10-X-9-11-X-X
+	Yes (T)
+	D (R), B (6), F# (3)
+	High I6 tonic shell in D.
+	3-Note Shells
+	D7
+	10-X-10-11-X-X
+	Yes (T)
+	D (R), C (b7), F# (3)
+	High V7 dominant shell in G.
+	Passing & Inversions
+	G#dim7
+	4-X-3-4-X-X
+	Yes (T)
+	G# (R), F (bb7), B (b3)
+	#Idim7 passing chord (G → A).
+	Passing & Inversions
+	A#dim7
+	6-X-5-6-X-X
+	Yes (T)
+	A# (R), G (bb7), C# (b3)
+	#IIdim7 passing chord (A → Bm).
+	Passing & Inversions
+	D#dim7
+	X-6-7-5-7-X
+	No
+	D# (R), A (b5), C (bb7), F# (b3)
+	Inside passing diminished (D → Em).
+	Passing & Inversions
+	D/F#
+	2-X-0-2-3-2
+	Yes (T)
+	F# (3), D (R), A (5), D (R), F# (3)
+	1st-inversion bass bridge (E/Em → G).
+	Passing & Inversions
+	E7/G#
+	4-X-2-4-3-X
+	Yes (T)
+	G# (3), E (R), B (5), D (b7)
+	Secondary V7/V pulling up to A/Am.
+	Passing & Inversions
+	A7/C#
+	X-4-5-6-5-X
+	No
+	C# (3), G (b7), C# (3), E (5)
+	1st-inversion dominant in D.
+	Extended & Altered
+	A13
+	5-X-5-6-7-X
+	Yes (T)
+	A (R), G (b7), C# (3), F# (13)
+	Swing V13 resolving cleanly to D.
+	Extended & Altered
+	A7b5
+	5-X-5-6-4-X
+	Yes (T)
+	A (R), G (b7), C# (3), Eb (b5)
+	Altered V7b5 color in Shetland cadences.
+	Extended & Altered
+	D7b5
+	10-X-10-11-9-X
+	Yes (T)
+	D (R), C (b7), F# (3), Ab (b5)
+	Altered V7b5 in G / turnaround tension.
+	Extended & Altered
+	Em6
+	0-X-2-0-2-X
+	No
+	E (R), E (R), G (b3), C# (6)
+	Open-bass vi6 / i6 swing color.
+	Parallel Tenths (G)
+	G → Am → Bm → C → D
+	3-X-X-4-X-X → 5-X-X-5-X-X → 7-X-X-7-X-X → 8-X-X-9-X-X → 10-X-X-11-X-X
+	Yes (T)
+	G–B, A–C, B–D, C–E, D–F#
+	Two-voice stride counterpoint on strings 6–3.
+	Parallel Tenths (D)
+	D → Em → F#m → G
+	X-5-X-X-7-X → X-7-X-X-8-X → X-9-X-X-10-X → X-10-X-X-12-X
+	No
+	D–F#, E–G, F#–A, G–B
+	Contrapuntal bridge on strings 5–2.
+	In arrangement terms, these three-note shell voicings are ideally matched to the acoustics of Shetland fiddling. Traditional Shetland fiddle playing relies heavily on "ringing strings"—sympathetic open-string resonances connected to Shetland's historic Norwegian and Scandinavian musical links. Dense six-string strumming saturates the upper midrange where those fiddle overtones live. By grounding the root on the 6th string and restricting the upper harmony to just two guide tones—typically the 6th or 7th on the 4th string and the 3rd on the 3rd string—the guitar projects unmistakable major, minor, dominant, or diminished harmony in the warm lower-middle register while leaving the top two strings out of the fiddler's treble space.
+Built atop that lean three-note frame, four documented harmonic devices defined Peerie Willie's sound. First, he used chromatic passing diminished chords to link diatonic targets smoothly: because a 6–4–3 shell grip requires minimal finger movement, walking from G6 (3-X-2-4-X-X) through G#dim7 (4-X-3-4-X-X) to A7 (5-X-5-6-X-X) and A#dim7 (6-X-5-6-X-X) into Bm7 (7-X-7-7-X-X) turns a static two-bar fiddle phrase into a fluid chromatic climb while preserving shared upper guide tones. Second, drawing on swing and bebop recordings by Charlie Parker, Dizzy Gillespie, and Coleman Hawkins, he wove 13th chords and flattened fifths (b5)—described in The Scotsman as "crazy chord changes" for their era—into traditional Shetland cadences. On a 6th-string dominant shell like A7 (5-X-5-6-X-X), adding a single finger at fret 7 on the 2nd string produces a luminous A13 (5-X-5-6-7-X), whereas dropping that voice to fret 4 introduces the tritone bite of A7b5 (5-X-5-6-4-X) before resolving cleanly into D major.
+Third, archival profiles highlight Willie's use of linking passages of parallel tenths, alongside "inside chords" and "melodic chords". A tenth—pairing a bass note with a major or minor third an octave above, such as walking up the 6th and 3rd strings from G (3-X-X-4-X-X) through Am (5-X-X-5-X-X), Bm (7-X-X-7-X-X), C (8-X-X-9-X-X), and D (10-X-X-11-X-X)—emulates a stride pianist's left hand, creating two-voice counterpoint without heavy chord blocks. Fourth, he propelled tunes forward with walking bass lines packed with leading and passing tones that telegraphed the next harmonic destination, punctuated by characteristic single-note bass runs descending down the D string.
+Because Peerie Willie played intuitively by ear and never published chord books, the table below compiles verified standard-tuning reconstructions of these documented harmonic devices, mapped to G major and D major—two mainstay keys of the Shetland fiddle repertoire.
+| Voicing / Device | Fret Formula (E-A-D-G-B-e) | Sounding Notes | Harmonic Role & Shetland Application | | --- | --- | --- | --- | | G6 (3-note shell) | 3-X-2-4-X-X | G, E, B | Warm tonic swing voicing in G; left thumb frets low G, leaving treble clear. | | Gmaj7 (3-note shell) | 3-X-4-4-X-[span_73](start_span)[span_73](end_span)[span_85](start_span)[span_85](end_span)X | G, F#, B | Lyrical tonic color suited to waltzes and slow airs. | | G#dim7 (passing shell) | 4-X-3-4-X-X | G#, F, B | Chromatic bridge connecting G6 up to Am7 or A7. | | A7 (3-note shell) | 5-X-5-6-X-X | A, G, C# | Lean secondary dominant (II7 in G) or V7 in D major. | | A13 (thumb jazz) | 5-X-5-6-7-X | A, G, C#, F# | Classic swing dominant extension; the 13th (F#) resolves cleanly to D major's 3rd. | | A7b5 (altered shell) | 5-X-5-6-4-X | A, G, C#, Eb | Flattened-fifth jazz tension woven by Willie into Shetland cadences. | | A#dim7 (passing shell) | 6-X-5-6-X-X | A#, G, C# | Chromatic stepping stone from A7 up to Bm7. | | Bm7 (3-note shell) | 7-X-7-7-X-X | B, A, D | Relative minor (vi in D, iii in G); natural arrival point of an ascending bass walk. | | D/F# (thumb inversion) | 2-X-0-2-3-2 | F#, D, A, D, F# | First-inversion D major bridging E/Em and G in walking basslines. | | E7/G# (thumb inversion) | 4-X-2-4-3-X | G#, E, B, D | First-inversion dominant pulling upward by a semitone into A or Am. | | D#dim7 (A-string root) | X-6-7-5-7-X | D#, A, C, F# | Four-note inside passing diminished connecting D to Em. | | D6 / D7b5 (high shells) | 10-X-9-11-X-X / 10-X-10-11-9-X | D, B, F# / D, C, F#, Ab | Upper-neck swing voicings for turnaround lifts and altered V7/IV transitions. | | Parallel Tenths (D to G) | X-5-X-X-7-X → X-7-X-X-8-X → X-9-X-X-10-X → X-10-X[span_63](start_span)[span_63](end_span)-X-12-X | D–F#, E–G, F#–A, G–B | Contrapuntal two-note bridge linking tonic D up to subdominant G. |
+3. Right-Hand Mechanics, Posture, and Interlock with Shetland Fiddle Bowing
+Chords alone do not account for why Peerie Willie Johnson's accompaniment sounded so different from both conventional folk strumming and ensemble jazz comping. Because he usually provided solo backing behind a fiddler rather than sitting inside a multi-instrument swing rhythm section, he developed an ergonomic pick-and-damping engine that fused Count Basie-era rhythm guitar with Shetland's buoyant piano-vamping style.
+Physically, Willie played in a characteristic slight crouch over the instrument and held his guitar "a la Freddie"—angled at roughly 45 degrees to his knee. Tilting the body and neck outward solved two mechanical problems at once: it brought the 6th string comfortably under his left-hand thumb for bass fretting, and it gave him an unobstructed sightline along the fingerboard so he could place chord inversions accurately across shifting neck positions.
+Ergonomic Summary: Self-Contained Rhythm Mechanics
+Physical Element
+	Documented Technique
+	Musical Function
+	Posture & Guitar Angle
+	Seated in a slight crouch; guitar angled roughly 45 degrees to the knee ("a la Freddie Green").
+	Aligns low E string under the left thumb and opens a clear sightline across fretboard inversions.
+	Left-Hand Thumb & Grip
+	Thumb wraps over the top of the neck to fret 6th-string bass notes while fingers grip strings 4 and 3.
+	Enables fluid walking basslines while muting the 5th string and top treble strings.
+	Pick & Right-Hand Motion
+	Medium or heavy plastic flat pick driving a steady downward quarter-note pulse.
+	Separates a deep, sustained bass downstroke (dum) from a sharp percussive chord downstroke (chink).
+	Two-Hand Damping
+	Immediate release of left-hand fretting pressure after the chord stroke, reinforced by right-hand palm/inner-hand muting.
+	Clips the chord dryly while allowing the bass fundamental to ring underneath.
+	With his right hand, Willie used a medium or heavy plastic flat pick to maintain a steady quarter-note drive built around what commentators variously describe as the "dum-chink," "dum-chuck," or "boom-chuck" rhythm. Rather than relying on loose up-and-down folk strumming, he drove downward strokes through a two-part rhythmic cycle: across a 4/4 reel bar, beats 1 and 3 emphasize a deep, resonant single bass note (dum / boom), answered on beats 2 and 4 by a dry, damped chord stroke (chink / chuck)—executed within a cohesive downward right-hand motion where the bass note continues to ring underneath the percussive chord. He achieved that crisp chord cutoff through coordinated two-hand damping, immediately releasing left-hand fretting pressure after striking the chord while using the inside/palm of his hand to mute unwanted strings during fretboard runs. That acoustic split—sustained low fundamental below, clipped percussive chord above—is what produced the striking two-instrument illusion praised by Archie Fisher.
+The musical payoff of this pulse becomes clear when paired with Shetland fiddle bowing. Traditional Shetland reels generate rhythmic drive by alternating between two contrasting bow patterns: the 1-down, 3-up pattern, which places emphasis squarely on the on-beat, and the 3-up, 1-down pattern, which shifts bow emphasis onto the off-beat while the fiddler's foot keeps tapping the on-beat. Peerie Willie's "dum-chink" rhythm locks into both feels simultaneously: the ringing bass dum on beats 1 and 3 grounds the fiddler's foot tap and on-beat down-bows, while the dry, damped chink on beats 2 and 4 reinforces and lifts the fiddler's off-beat syncopation.
+Rhythmic Interlock Matrix: One 4/4 Shetland Reel Bar
+Track / Layer
+	Beat 1
+	&
+	Beat 2
+	&
+	Beat 3
+	&
+	Beat 4
+	&
+	Next Beat 1
+	Fiddle (1-Down / 3-Up)
+	Down-bow accent
+	Up-bow slur (1 of 3)
+	Up-bow slur (2 of 3)
+	Up-bow slur (3 of 3)
+	Down-bow accent
+	Up-bow slur (1 of 3)
+	Up-bow slur (2 of 3)
+	Up-bow slur (3 of 3)
+	Down-bow accent
+	Fiddle (3-Up / 1-Down)
+	Up-bow slur (1 of 3)
+	Up-bow slur (2 of 3)
+	Up-bow slur (3 of 3)
+	Off-beat down-bow
+	Up-bow slur (1 of 3)
+	Up-bow slur (2 of 3)
+	Up-bow slur (3 of 3)
+	Off-beat down-bow
+	Up-bow slur
+	Guitar Pick & Envelope
+	↓ DUM (bass rings across 2 beats)
+	(bass sustains)
+	↓ CHINK (damped cut-off)
+	(dry gap)
+	↓ DUM (bass rings across 2 beats)
+	(bass sustains)
+	↓ CHINK (damped cut-off)
+	(dry gap)
+	↓ DUM
+	3-Note Shell Walk (in G)
+	G6 (3-X-2-4-X-X)
+	—
+	G#dim7 (4-X-3-4-X-X)
+	—
+	A7 (5-X-5-6-X-X)
+	—
+	A#dim7 (6-X-5-6-X-X)
+	—
+	Bm7 (7-X-7-7-X-X)
+	6th-String Bass Note
+	G (fret 3)
+	—
+	G# (fret 4, +1/2 step)
+	—
+	A (fret 5, +1/2 step)
+	—
+	A# (fret 6, +1/2 step)
+	—
+	B (fret 7)
+	Practical Practice Sequence: Moving Beyond Folk Friend Basics
+Guitarists who have worked through Nye's Folk Friend tutorials can build Peerie Willie Johnson's deeper mechanical habits through five progressive practice steps grounded in his documented technique:
+1. Adjust Posture and Pick Gauge: Tilt the guitar roughly 45 degrees against the leg so the low E string rests naturally beneath the left thumb, and switch to a medium or heavy plastic flat pick for dry, focused acoustic attack.
+2. Lock In the 6–4–3 Shell Voicings: Practice shifting smoothly between G6 (3-X-2-4-X-X), A7 (5-X-5-6-X-X), and Bm7 (7-X-7-7-X-X) with the left thumb fretting the 6th string, letting the flesh of the thumb mute the 5th string while the fretting fingers keep strings 2 and 1 quiet.
+3. Separate "Dum" Sustain from "Chink" Damping: Establish a steady four-beat downward quarter-note pulse. On beats 1 and 3, strike the 6th-string bass note deeply and keep the thumb down so it rings; on beats 2 and 4, strike strings 4 and 3 and release fretting pressure immediately (supported by light right-hand palm muting) so the chord snaps off while the bass note still resonates.
+4. Weave In Chromatic Bridges and Parallel Tenths: Once the quarter-note swing sits comfortably behind a Shetland reel in G or D, insert G#dim7 (4-X-3-4-X-X) and A#dim7 (6-X-5-6-X-X) on beats 2 or 4 to connect diatonic chords, then practice parallel tenths on strings 6–3 or 5–2 to bridge phrases contrapuntally.
+5. Exercise Swing Restraint: Apply the Freddie Green ethos Willie prized—knowing "what to play and what to leave out". Support the opening pass of a tune with clean diatonic harmony and clear bass movement, saving 13ths, flattened fifths, descending D-string bass runs, and unexpected "scenic route" detours for subsequent repeats.
+4. Instruments, Tuning, and Archival Boundaries
+Peerie Willie Johnson's path through instruments mirrors both mid-20th-century Shetland self-sufficiency and his lifelong indifference to gear status. Bedridden by severe childhood illnesses—including scarlet fever—he first took an interest in music after spotting ukulele chord positions (accompanied by a picture of a cowboy playing ukulele) in the Sunday News of the World. His mother, Divina, who played both fiddle and melodeon, bought him a ukulele. Within months he had mastered its four strings and begun working out complex jazz chords. Once he reached the ukulele's musical ceiling, his cousin John Leask hand-built him his first guitar. Throughout his later decades holding court in Lerwick's celebrated musical pub, The Lounge, Willie was famously seen cradling an old, battered steel-string acoustic guitar. He was also an accomplished jazz pianist and a capable bassist; Martin Taylor recalled that whenever music struck up in The Lounge, Willie simply picked up whatever instrument happened to be within reach.
+On two hardware questions frequently raised by modern acoustic players, available archives warrant plain qualification. First, no obituary, Hall of Fame entry, or technical profile consulted here identifies the exact luthier brands, models, or string gauges of Peerie Willie's guitars beyond his cousin's handmade starter instrument; references online to Gibson hollowbody archtops with P-90 pickups refer to the Chess Records blues guitarist Willie Johnson rather than Shetland's Peerie Willie. Second, although contemporary Irish and Scottish guitarists routinely rely on DADGAD or Drop D—and web directories sometimes place Peerie Willie alongside DADGAD stylists—no primary source documents Peerie Willie using alternate tunings. Every verified aspect of his fretboard geometry—thumb fretting on the low E string, Freddie Green 6–4–3 shell voicings, parallel tenths, and descending D-string runs—maps natively to standard EADGBE tuning.
+5. Biographical Crucible: Shortwave Radio, Wartime Swing, and Shetland Partnerships
+Peerie Willie Johnson's unmistakable sound grew out of an unusual intersection of geography and mass media—prompting writer Ken Hunt to liken him to Bahamian guitarist Joseph Spence as a stylist shaped by "island isolation and the outside world leaking in". Born on 10 December 1920 at Bouster, Herra (sometimes spelled Hella), on Shetland's second-largest island of Yell, William Henry Johnson earned the Scots/Shetland nickname "peerie" ("small") from his short stature and frail childhood health. (While The Herald's archive lists his birth year as 1921 and The Scotsman gives his death date as 23 May 2007, The Guardian, The Sunday Independent, Oxford Reference, and the Scottish Traditional Music Hall of Fame agree on 10 December 1920 – 22 May 2007.) After his seaman father died and was buried in Jamaica while Willie was a young child, his mother raised him in Lerwick, where prolonged bouts of illness interrupted his schooling and left him without formal qualifications or music literacy.
+What Shetland lacked in formal conservatories, its geography offset via radio propagation. Sitting mostly north of 60 degrees north with virtually no hills westward across the North Atlantic, the islands pulled in transatlantic shortwave signals with surprising clarity. Huddled over wireless sets—some built or sold by local fiddler Tom Anderson—young Willie eavesdropped on live American broadcasts beamed from Schenectady, New York, as well as later wartime American forces transmissions. Through those broadcasts and subsequent LP records, he absorbed Eddie Lang and Joe Venuti, then Django Reinhardt and Stéphane Grappelli, and later bebop innovators Charlie Parker, Dizzy Gillespie, and Coleman Hawkins. Hearing Lang and Reinhardt transform the guitar from a subdued rhythm accessory into an equal harmonic foil for jazz violinists gave Willie a ready-made blueprint for Shetland's fiddle-driven dance culture.
+By age 14 Willie was playing with a local band, and in 1936 Tom Anderson invited the 15-year-old guitarist into the Islesburgh Dance Band, inaugurating a musical partnership that lasted half a century. In 1938, Anderson, Willie, and pianist/organist Billy Kaye formed the New Players Dance Band. World War II deepened his jazz immersion: called up to the RAF in 1940 and posted to Sumburgh and the Catalina flying-boat station at Sullom Voe, Willie served as ground crew by day and jammed after hours with the base dance band and visiting British jazz players sent north by the War Office. Although wartime colleagues encouraged him to pursue post-war dance-band work in London, a brief spell down south showed him that an inability to sight-read charts limited commercial bookings. He returned home to Lerwick, married Ethel Johnson in 1953, worked occasional local jobs, and devoted his energy to playing.
+Over the following decades, Willie's style matured alongside Shetland's premier fiddlers and pianists. Together with pianist Ronnie Cooper (and later in frequent collaboration with Shetland's leading piano accompanist Violet Tulloch), Willie helped modernize Scottish accompaniment by merging the buoyant local piano "vamp" with jazz voice-leading. With fiddler Willie Hunter, he recorded both sides of an unreleased BBC LP in a single morning at Abbey Road Studios in 1958—famously sharing a bottle of whisky during the session, after which Johnson joked, "The second half of the album is much better than the first"—and held a popular annual residency at the Edinburgh Festival from 1973 to 1980. In 1979, he toured the United States with Tom Anderson and the Boys of the Lough, finally performing in Schenectady itself. During the 1980s, his appearances with Shetland fiddler Aly Bain introduced his swinging acoustic backing to international television and record audiences. Even at nearly 79—captured in a 1999 school concert at Anderson High School with fiddler Margaret Robertson—his timing and harmonic invention remained sharp.
+6. Discography, Broadcast Archive, and Living Musical Legacy
+Out of ingrained modesty, Peerie Willie Johnson never made a solo studio album during his lifetime, choosing to record exclusively as an accompanist. Only after his death from emphysema in Lerwick on 22 May 2007 did Greentrax Records issue the 24-track retrospective Willie's World (CDTRAX 309, 2007), featuring an insert booklet written by his sister, Evelyn Leask. That compilation documents the full span of his repertoire side by side: American Songbook and swing standards by George Gershwin and Cole Porter (Nice Work If You Can Get It, A Foggy Day in London Town, Night & Day, The Way You Look Tonight, Somewhere Over the Rainbow) alongside Scottish and Shetland dance sets (Da North Road / Robertson Crescent, Braes of Auchtertyre / The Marquis of Huntley's Farewell / The Left-handed Fiddler, As I Went Down by Fiddichside / Drowsy Maggie, and Harvest Home / Ragtime Jane, the track analyzed in Part 2 of Nye's Folk Friend tutorial).
+Career, Recording & Honors Timeline (1920–2007)
+Year
+	Milestone
+	Category
+	Key Details
+	1920
+	Born in Bouster, Yell
+	Bio / Early
+	Learns ukulele via News of the World; hears US shortwave jazz from Schenectady.
+	1936–38
+	Islesburgh & New Players Bands
+	Career
+	Recruited by Tom Anderson; launches a 50-year musical partnership.
+	1940–45
+	WWII RAF Sullom Voe
+	Career
+	Ground crew maintaining Catalinas; jams with visiting British jazz musicians.
+	1958
+	Abbey Road BBC Session
+	Recording
+	Unreleased LP cut in one morning with fiddler Willie Hunter.
+	1973–80
+	Edinburgh Festival & 1979 US Tour
+	Touring
+	Annual residencies with Willie Hunter; performs in Schenectady with Boys of the Lough.
+	1977–79
+	Landmark Folk Recordings
+	Recording
+	Boys of the Lough, Shetland Folk Fiddling Vol. 2, Cathal McConnell.
+	1984–88
+	Aly Bain & Television Era
+	Recording
+	"Margaret's Waltz" on Aly Bain's First Album (1984); Down Home TV series (1988).
+	2005
+	Hall of Fame & Dedicated Festival
+	Honor
+	Inducted into Scottish Traditional Music Hall of Fame; Peerie Willie Guitar Festival & Martin Taylor BBC documentary.
+	2007
+	Passing & Willie's World
+	Legacy
+	Dies in Lerwick (May 22, age 86); Greentrax issues 24-track retrospective.
+	Musical Influence Lineage (1920s–2023)
+Lineage Stage
+	Stream / Group
+	Key Artists & Stylistic Links
+	Upstream Roots
+	Transatlantic Jazz & Local Vamping
+	Eddie Lang & Joe Venuti (guitar–violin duo model); Django Reinhardt & Stéphane Grappelli (gypsy-jazz swing); Freddie Green (45-degree posture & 3-note shells); Bebop Pioneers (Charlie Parker, Dizzy Gillespie, Coleman Hawkins); Shetland Piano Vamping (Ronnie Cooper).
+	Shetland Nexus
+	Focal Innovator
+	Peerie Willie Johnson (1920–2007) — Yell & Lerwick; walking basslines, shell voicings, and "dum-chuck" swing accompaniment.
+	Downstream Stream 1
+	Shetland Fiddlers & Partners
+	Tom Anderson, Willie Hunter, Aly Bain, Debbie Scott, Margaret Robertson.
+	Downstream Stream 2
+	Shetland & Orkney Guitarists
+	Peter Miller & Brian Nicholson (Hom Bru), Hazel & Jennifer Wrigley, Kris Drever, Brian Cromarty.
+	Downstream Stream 3
+	Broader Celtic Accompanists
+	Tich Richardson (Boys of the Lough), Ian Carr, Kevin MacKenzie.
+	Downstream Stream 4
+	Jazz & Next-Gen Heirs
+	Martin Taylor; High Level Hot Club (2019–2023 teenage Shetland gypsy-jazz quartet, marking a century of continuity).
+	Essential Discography & Broadcast Listening Guide
+For guitarists studying his recorded accompaniment directly, the table below summarizes the key commercial releases, field recordings, and broadcast performances where his rhythmic and harmonic habits are easiest to hear.
+Year
+	Release / Broadcast
+	Key Collaborators
+	Label / Source
+	What Guitarists Should Listen For
+	1963
+	Scottish Violin Music
+	Traditional Scottish fiddlers
+	Archival LP
+	Early documented post-war acoustic swing accompaniment.
+	1970s (field rec.)
+	Shetland Fiddle Music ("Oot Baist Da Vong")
+	William Hunter Sen. (recorded by Peter Cooke)
+	Tangent TNGM 117 / Greentrax CDTRAX 9004
+	Ethnomusicological field recording capturing raw, unvarnished fiddle-guitar interplay.
+	1977
+	Good Friends – Good Music
+	Boys of the Lough
+	Commercial LP
+	Shetland swing vamping integrated into a pan-Celtic band arrangement.
+	1978 (reissued 1993/95)
+	Shetland Folk Fiddling, Vol. 2 (later The Silver Bow)
+	Tom Anderson, Aly Bain, Violet Tulloch
+	Topic 12TS379
+	Willie receives explicit credit for "Guitar Accompaniments"; study his disciplined backing on reels such as The Full Rigged Ship and Ferrie Reel.
+	1978/79
+	On Lough Erne's Shore
+	Cathal McConnell
+	Commercial LP
+	Cross-tradition adaptation: Shetland swing harmony supporting Irish flute and song.
+	1984
+	Aly Bain's First Album ("Margaret's Waltz")
+	Aly Bain
+	Commercial LP
+	Willie's best-known single track—supple, luminous waltz voicings and understated bass voice-leading.
+	1988–90s
+	Down Home (Channel 4) & Aly Bain and Friends (STV)
+	Aly Bain & guests
+	Television / DVD
+	Rare visual documentation of Willie's seated crouch, 45-degree guitar angle, and right-hand stroke.
+	1991 & 1999
+	Shetland Folk Festival Workshop & Anderson High School Concert
+	Graham Townsend, Willie Hunter Jr.; Margaret Robertson
+	Archival Video (YouTube)
+	Informal live interaction highlighting spontaneous harmonic turns and late-career poise at nearly age 79.
+	2007
+	Willie's World (24 tracks, ~72 min.)
+	Solo & various Shetland partners
+	Greentrax CDTRAX 309
+	Essential anthology pairing Gershwin/swing standards with "Harvest Home / Ragtime Jane" (analyzed in Folk Friend Part 2).
+	Institutional Recognition and the Living Lineage
+In his final years, Scotland and the broader guitar world formally celebrated what island musicians had recognized for half a century. In 2005, Peerie Willie Johnson became one of the inaugural inductees into the Scottish Traditional Music Hall of Fame. That same year, the Shetland Arts Trust launched the annual Peerie Willie Guitar Festival with Johnson as patron, while British jazz guitarist Martin Taylor traveled to Shetland to make a BBC radio documentary about him and later served as festival curator and retreat host. Recalling his visits, Taylor remarked, "I don't think I've ever met another musician who was so full of music. It's almost as if he was more than a musician. Every atom in his body was music". His legacy is marked physically by a hillside memorial at Bouster on Yell overlooking his birthplace, and musically by a lasting body of tributes: Dundee songwriter Michael Marra's song "Schenectady Calling Peerie Willie Johnson", Shetland fiddler Debbie Scott's hornpipe "Bouster Boy", Irish composer Josephine Keegan's strathspey "Peerie Willie Johnson", and the reel "Peerie Willie" recorded in medley by Willie Hunter.
+Even more enduring than those honors is the audible continuity of his playing across four generations of guitarists. In Shetland and Orkney, his accompaniment directly shaped Peter Miller and Brian Nicholson of the influential Shetland band Hom Bru, as well as Orkney guitarist Hazel Wrigley (of the Wrigley Sisters), who notes that Willie's swing style permeated both archipelagos and credits his personal encouragement for helping her along, alongside Orcadian standouts Brian Cromarty and Kris Drever. Across the wider British and Irish folk scene, Boys of the Lough guitarist Tich Richardson—whose own swinging style sits alongside Willie's on the Folk Friend channel—drew directly on his harmonic outlook. Acclaimed English acoustic guitarist Ian Carr (known for work with Kathryn Tickell, Kate Rusby, Eddi Reader, Swåp, and Kris Drever) explicitly names Peerie Willie alongside Martin Carthy as a foundational influence, while Scottish guitarist Kevin MacKenzie has drawn critical praise accompanying Shetland fiddler Jenna Reid for infusing traditional sets with "Peerie Willie Johnson-esque swinging cheek".
+Perhaps the clearest measure of Willie's cultural permanence is High Level Hot Club, a teenage Shetland gypsy-jazz quartet—guitarists Daisy Anderson, Lulu Johnson, and Artur Vavilov with double bassist Tabitha Johnson—originally assembled by Brian Nicholson and later mentored by his son Arthur Nicholson. Discussing their 2022 debut album and Shetland Folk Festival performances, Daisy Anderson explained why Django Reinhardt's chord language felt unexpectedly natural to young Shetlanders: "It is not dissimilar to the way guitarists have accompanied fiddle players in Shetland... Guitarist Peerie Willie then brought this to Shetland with his music, so it is more familiar than you might assume". Nearly a century after a convalescent boy in Yell tuned a wireless toward Schenectady, Peerie Willie Johnson's achievement endures as a benchmark in musical synthesis—demonstrating through sparse three-note voicings, chromatic walking basslines, and a tightly damped quarter-note groove that traditional acoustic accompaniment can embrace harmonic adventure without ever sacrificing dance-floor drive.
+Works cited
+1. 'Peerie' Willie Johnson | Music | The Guardian, https://www.theguardian.com/news/2007/jun/29/guardianobituaries.obituaries1 2. Peerie Willie Johnson 1920 – 2007 - Hands Up for Trad, https://projects.handsupfortrad.scot/hall-of-fame/peerie-willie-johnson/ 3. How to sound like Peerie Willy Johnson PART 1 - YouTube, https://www.youtube.com/watch?v=gIJACAKaD7Y 4. How to sound like Peerie Willy Johnson PART 1 - jazzy Irish and, https://folkfriend.co.uk/how-to-sound-like-peerie-willy-johnson-part-1-jazzy-irish-and-scottish-backing-guitar-tutorial/ 5. How to play folk guitar accompaniment like Peerie Willie ... - YouTube, https://www.youtube.com/watch?v=Nb6SvkFjmtA 6. Free Celtic guitar lesson stream- how to accompany Irish tunes, https://www.reddit.com/r/LearnGuitar/comments/jp1m8u/free_celtic_guitar_lesson_stream_how_to_accompany/ 7. Free Celtic guitar lesson stream covering walking basslines and jazz, https://www.reddit.com/r/folkmusic/comments/jp1lpv/free_celtic_guitar_lesson_stream_covering_walking/ 8. Peerie Willie Johnson - Wikipedia, https://en.wikipedia.org/wiki/Peerie_Willie_Johnson 9. Sunday, June 03, 2007 - GuitarGirl's Digital Diary, http://guitargirlsdigitaldiary.blogspot.com/2007/06/peerie-willie-johnson-guitar-world.html 10. Willie Johnson - The Scotsman, https://www.scotsman.com/news/obituaries/willie-johnson-2469590 11. How to play folk guitar accompaniment like Peerie Willie Johnson, https://folkfriend.co.uk/how-to-play-folk-guitar-accompaniment-like-peerie-willie-johnson-part-2/ 12. Willie Johnson Guitars & Gear: Complete Rig Guide, https://guitargangsters.net/s5-026-willie-johnson-gear-guide/ 13. "Peerie" Willie Johnson – Willie's World - Discogs, https://www.discogs.com/release/3024157-Peerie-Willie-Johnson-Willies-World 14. walking basslines and dominant 7 chords for jazzy Irish guitar backing!, https://www.youtube.com/watch?v=vvhe3pgqPMA 15. A guide to the guitar style of Tich Richardson from Boys Of The Lough, https://www.youtube.com/watch?v=Tx-XZmgZ58o 16. THE FIDDLE TRADITION OF THE SHETLAND ISLES ... - CORE, https://core.ac.uk/download/429708922.pdf 17. Jenna Reid Shetland Fiddle Intermediate Course Lesson 1 - YouTube, https://www.youtube.com/watch?v=o9xiAEksbFs 18. Ringing Strings – Fiddle Music of Norway-Shetland - Topic Records, https://www.topicrecords.co.uk/2015/02/ringing-strings-fiddle-music-of-norway-shetland-tsdl429/ 19. Peerie Willie Johnson | The Herald, https://www.heraldscotland.com/default_content/12772909.peerie-willie-johnson/ 20. The Shetland Fiddler · Guitar Tab & Backing Track - TradChords, https://tradchords.org/tune/97?instrument=guitar&tab=true 21. Irish traditional guitarists - Frank Kilkelly's Irish Trad Guitar, https://irishtradguitar.com/leading-players/ 22. Shetland bowing patterns - Fiddle lessons and workshops, https://www.fiddleclass.com/2014/10/shetland-bowing/ 23. 'Peerie' Willie Johnson (1920-2007) - doruzka.com, https://doruzka.com/peerie-willie-johnson-1920-2007/ 24. Shetland in 7 fiddle tunes: A musical journey across the islands, https://www.shetland.org/blog/shetland-in-7-fiddle-tunes-musical-journey 25. Peerie Willie Johnson - This Sophisticated Man - Michael Marra, https://www.musical1.com/michael-marra/blog/110/peerie-willie-johnson-this-sophisticated-man 26. Johnson 'Peerie' Willie - Oxford Reference, https://www.oxfordreference.com/display/10.1093/acref/9780195313734.001.0001/acref-9780195313734-e-93489?p=emailAi6G8mX2VzDaI&d=/10.1093/acref/9780195313734.001.0001/acref-9780195313734-e-93489 27. The Fiddle Tradition of the Shetland Isles, https://edwebcontent.ed.ac.uk/sites/default/files/atoms/files/fiddle_tradition_small.pdf 28. Why Shetland music is special, https://www.shetland.org/blog/why-shetland-music-is-special 29. Violet Tulloch – Scottish Traditional Music Hall of Fame, https://projects.handsupfortrad.scot/hall-of-fame/violet-tulloch/ 30. Violet Tulloch — Biography, Discography, Albums & Expert Reviews, https://www.allmusic.com/artist/violet-tulloch-mn0000807665 31. Peerie Willie Johnson and Margaret Robertson - YouTube, https://www.youtube.com/watch?v=oMvqwl6N-s8 32. "Peerie" Willie Johnson, Willie's World - Rambles.NET, https://www.rambles.net/johnson_willi07.html 33. FolkWorld CD Reviews, https://folkworld.eu/35/e/cds1.html 34. Guitar Festival Promises Great Weekend Of Music | Shetland.org, https://www.shetland.org/blog/guitar-festival 35. ITMA — Compositions by Josephine Keegan, https://www.itma.ie/saothar/josephine-keegan/ 36. On a high level: Shetland's hot club carrying the musical flame, https://www.shetland.org/blog/shetland-young-musicians-jazz 37. Accompaniment - Hazel Wrigley, https://hazelwrigley.com/accompaniment/ 38. Orkney Folk Festival announces 40th anniversary line-up, https://projects.handsupfortrad.scot/handsupfortrad/orkney-folk-festival-announces-40th-anniversary-line-up/ 39. Ian Carr (guitarist) - Wikipedia, https://en.wikipedia.org/wiki/Ian_Carr_(guitarist) 40. Live Review: Jenna Reid & Kevin Mackenzie, Edinburgh Folk Club, https://www.heraldscotland.com/life_style/arts_ents/13210910.live-review-jenna-reid-kevin-mackenzie-edinburgh-folk-club/
