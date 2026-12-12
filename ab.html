@@ -69,14 +69,20 @@
 
     .audio-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
     .track {
-      position: relative; height: 24px; border-radius: 7px; background: var(--surface);
+      position: relative; height: 46px; border-radius: 8px; background: #090b10;
       border: 1px solid var(--border); overflow: hidden; cursor: pointer;
     }
-    .track-hl { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: 0.28; pointer-events: none; }
-    .track-ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; left: 0%; }
+    .track-spec { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0.92; pointer-events: none; }
+    .track-hl {
+      position: absolute; top: 0; bottom: 0;
+      background: rgba(249, 115, 22, 0.24);
+      border-left: 2px solid #fb923c; border-right: 2px solid #fb923c;
+      pointer-events: none;
+    }
+    .track-ph { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffff; box-shadow: 0 0 6px #000; pointer-events: none; left: 0%; }
     .track-lbl {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
-      padding: 0 8px; font-size: 11px; color: var(--muted); pointer-events: none; user-select: none;
+      position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-between;
+      padding: 2px 6px; font-size: 11px; color: #f3f5f8; text-shadow: 0 1px 3px #000; pointer-events: none; user-select: none;
     }
 
     .ab-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -195,11 +201,12 @@
           </div>
         </div>
         <div id="barTrack" class="track">
+          <img id="barSpec" class="track-spec" alt="" />
           <div id="beatHighlight" class="track-hl"></div>
           <div id="playhead" class="track-ph"></div>
           <div class="track-lbl">
             <span>Bar start</span>
-            <span id="beatMarkerLabel" style="color:var(--fg);font-weight:600;"></span>
+            <span id="beatMarkerLabel" style="font-weight:700;"></span>
             <span>Bar end</span>
           </div>
         </div>
@@ -306,8 +313,8 @@
       const info = getAudioInfo(item);
       if (!info) return;
 
-      const padPre = mode === "beat" ? 0.08 : 0.0;
-      const padPost = mode === "beat" ? 0.18 : 0.0;
+      const padPre = mode === "beat" ? 0.004 : 0.0;
+      const padPost = 0.0;
       const relStart = mode === "beat" ? Math.max(0, item.beatStart - padPre) : 0;
       const relEnd = mode === "beat" ? Math.min(info.dur, item.beatEnd + padPost) : info.dur;
 
@@ -315,7 +322,7 @@
       barAbsStart = info.t0 * info.scale;
       barDur = info.dur;
       playWinStart = (info.t0 + relStart) * info.scale;
-      playWinEnd = Math.max(playWinStart + 0.18, (info.t0 + relEnd) * info.scale);
+      playWinEnd = Math.max(playWinStart + 0.09, (info.t0 + relEnd) * info.scale);
       state.playMode = mode;
 
       const startNow = () => {
@@ -534,11 +541,13 @@
 
       const bank = AB_DATA.audio[item.audioKey];
       if (bank) {
+        if (bank.spec) $("barSpec").src = bank.spec;
         const lPct = Math.max(0, Math.min(95, (item.beatStart / bank.dur) * 100));
         const wPct = Math.max(5, Math.min(100 - lPct, ((item.beatEnd - item.beatStart) / bank.dur) * 100));
         $("beatHighlight").style.left = lPct.toFixed(1) + "%";
         $("beatHighlight").style.width = wPct.toFixed(1) + "%";
-        $("beatMarkerLabel").textContent = `Beat ${item.sub}`;
+        const msDur = Math.round((item.beatEnd - item.beatStart) * 1000);
+        $("beatMarkerLabel").textContent = `Beat ${item.sub} (${msDur}ms)`;
         if (!state.playMode) $("playhead").style.left = lPct.toFixed(1) + "%";
       }
 
@@ -593,7 +602,7 @@
     };
     $("btnCloseVerdict").onclick = () => $("verdictBox").classList.add("hidden");
 
-    fetch("data/ab_eval.json?v=1")
+    fetch("data/ab_eval.json?v=2")
       .then(r => r.json())
       .then(data => {
         AB_DATA = data;
