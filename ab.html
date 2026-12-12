@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Chord A/B Test — Voicing Studio</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --card: #171a22;
+      --surface: #1f2430;
+      --border: #2c3344;
+      --fg: #f3f5f8;
+      --muted: #9aa3b2;
+      --accent: #f97316;
+      --accent-fg: #0e1015;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .group { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+    .group button {
+      border: 0; border-right: 1px solid var(--border); background: var(--surface); color: var(--fg);
+      padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .group button:last-child { border-right: 0; }
+    .group button.on { background: var(--accent); color: var(--accent-fg); }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+      padding: 7px 11px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .btn.on { border-color: var(--accent); color: var(--accent); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .jump {
+      display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 2px;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .jump button {
+      flex: 0 0 auto; border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      padding: 5px 8px; border-radius: 7px; font-size: 11px; font-family: ui-monospace, monospace; cursor: pointer;
+    }
+    .jump button.voted { color: var(--fg); border-color: #3f4a63; }
+    .jump button.cur { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
+
+    .imgs { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+    @media (min-width: 640px) { .imgs.both { grid-template-columns: 1fr 1fr; } }
+    .img-box { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #000; }
+    .img-cap { font-size: 11px; color: var(--muted); padding: 4px 8px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .img-box img { width: 100%; height: auto; display: block; max-height: 220px; object-fit: contain; margin: 0 auto; }
+
+    .audio-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .track {
+      position: relative; height: 24px; border-radius: 7px; background: var(--surface);
+      border: 1px solid var(--border); overflow: hidden; cursor: pointer;
+    }
+    .track-hl { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: 0.28; pointer-events: none; }
+    .track-ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; left: 0%; }
+    .track-lbl {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px; font-size: 11px; color: var(--muted); pointer-events: none; user-select: none;
+    }
+
+    .ab-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 620px) { .ab-grid { grid-template-columns: 1fr 1fr; } }
+    .slot {
+      background: var(--bg); border: 2px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .slot.sel { border-color: var(--accent); }
+    .slot-body { display: flex; align-items: center; gap: 12px; }
+    .chord-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .chord-tab { font-size: 12px; font-family: ui-monospace, monospace; color: var(--muted); margin-top: 2px; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: var(--surface); }
+    .badge.b { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .vote-btn {
+      width: 100%; padding: 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--fg); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .vote-btn.sel { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .verdict { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: ui-monospace, monospace; font-size: 12px; }
+    .hidden { display: none !important; }
+    a.back { color: var(--muted); text-decoration: none; font-size: 12px; }
+    a.back:hover { color: var(--fg); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Header & Scoreboard -->
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="row">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <h1>Chord A/B Test</h1>
+            <a class="back" href="./">← Voicing Studio</a>
+          </div>
+          <p class="sub">Compare <strong id="lblAHead" style="color:var(--fg)">A (Current)</strong> vs <strong id="lblBHead" style="color:var(--fg)">B (Audio-Boosted)</strong> where they pick a different chord.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnBlind" class="btn" type="button">Blind: Off</button>
+          <button id="btnCopy" class="btn primary" type="button">Copy Verdict</button>
+        </div>
+      </div>
+
+      <div class="row" style="padding-top:8px;border-top:1px solid var(--border);">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="pill"><span id="scoreLabelA">A</span>: <strong id="cntA">0</strong></span>
+          <span class="pill"><span id="scoreLabelB">B</span>: <strong id="cntB">0</strong></span>
+          <span class="pill muted">Neither: <strong id="cntN" style="color:var(--fg)">0</strong></span>
+          <span class="pill muted">Left: <strong id="cntLeft" style="color:var(--fg)">0</strong></span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div class="group">
+            <button data-song="all" class="song-btn on" type="button">All</button>
+            <button data-song="Skinner" class="song-btn" type="button">Skinner</button>
+            <button data-song="Tom" class="song-btn" type="button">Tom</button>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;">
+            <input id="chkTweaks" type="checkbox" style="accent-color:var(--accent);" />
+            Same-chord tweaks
+          </label>
+        </div>
+      </div>
+
+      <div id="jumpStrip" class="jump"></div>
+    </div>
+
+    <!-- Main Beat Card -->
+    <div id="loadingBox" class="panel" style="text-align:center;padding:36px;color:var(--muted);">Loading A/B comparison data…</div>
+    <div id="cardBox" class="panel hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="row" style="padding-bottom:8px;border-bottom:1px solid var(--border);">
+        <div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <span id="beatTitle" style="font-size:15px;font-weight:700;"></span>
+            <span id="beatKey" class="pill muted"></span>
+          </div>
+          <div id="beatPeaks" class="mono muted" style="font-size:12px;margin-top:4px;"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btnPrev" class="btn" type="button">← Prev</button>
+          <span id="posCounter" class="mono muted" style="font-size:12px;padding:0 4px;">1 / 1</span>
+          <button id="btnNext" class="btn" type="button">Next →</button>
+        </div>
+      </div>
+
+      <!-- Hand Photo -->
+      <div>
+        <div class="row">
+          <span class="muted" style="font-size:12px;font-weight:600;">Left Hand on Neck (fret numbers on top)</span>
+          <div class="group">
+            <button data-img="real" class="img-btn" type="button">Real</button>
+            <button data-img="ai" class="img-btn" type="button">AI</button>
+            <button data-img="both" class="img-btn" type="button">Both</button>
+          </div>
+        </div>
+        <div id="imgGrid" class="imgs"></div>
+      </div>
+
+      <!-- Audio Controls -->
+      <div class="audio-box">
+        <div class="row">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnPlayBeat" class="btn primary" type="button">▶ Play Beat</button>
+            <button id="btnPlayBar" class="btn" type="button">▶ Whole Bar</button>
+            <button id="btnStop" class="btn" type="button">■ Stop</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <div class="group">
+              <button data-stem="guitar" class="stem-btn on" type="button">Guitar</button>
+              <button data-stem="mix" class="stem-btn" type="button">Full Mix</button>
+            </div>
+            <div class="group">
+              <button data-spd="100" class="spd-btn on" type="button">100%</button>
+              <button data-spd="50" class="spd-btn" type="button">50%</button>
+            </div>
+            <button id="btnLoop" class="btn on" type="button">Loop: On</button>
+          </div>
+        </div>
+        <div id="barTrack" class="track">
+          <div id="beatHighlight" class="track-hl"></div>
+          <div id="playhead" class="track-ph"></div>
+          <div class="track-lbl">
+            <span>Bar start</span>
+            <span id="beatMarkerLabel" style="color:var(--fg);font-weight:600;"></span>
+            <span>Bar end</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side-by-side Option A vs B -->
+      <div class="ab-grid">
+        <div id="slotLeft" class="slot"></div>
+        <div id="slotRight" class="slot"></div>
+      </div>
+
+      <div class="row">
+        <button id="btnVoteNeither" class="btn" type="button">Neither is right</button>
+        <button id="btnClearVotes" class="btn muted" type="button" style="font-weight:500;">Reset votes</button>
+      </div>
+    </div>
+
+    <!-- Verdict box -->
+    <div id="verdictBox" class="panel hidden" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="row">
+        <strong style="font-size:13px;">Your Verdict Summary (copied — paste back in chat)</strong>
+        <button id="btnCloseVerdict" class="btn" type="button">Close</button>
+      </div>
+      <textarea id="verdictText" class="verdict" rows="7" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+    const LS_KEY = "voicing_studio_ab_votes_v1";
+
+    let AB_DATA = { audio: {}, items: [] };
+    const state = {
+      song: "all",
+      showTweaks: false,
+      blind: false,
+      imgMode: window.innerWidth >= 640 ? "both" : "ai",
+      stem: "guitar",
+      speed: 100,
+      loop: true,
+      idx: 0,
+      votes: {},
+      flipMap: {},
+      playMode: null,
+    };
+
+    try { state.votes = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (_) {}
+
+    const audioEl = new Audio();
+    audioEl.preload = "auto";
+    let audioCtx = null;
+    let rafId = null;
+    let currentSrcUrl = "";
+    let playWinStart = 0;
+    let playWinEnd = 1;
+    let barAbsStart = 0;
+    let barDur = 2;
+    let curScale = 1;
+
+    function saveVotes() {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state.votes)); } catch (_) {}
+    }
+
+    function getFiltered() {
+      return AB_DATA.items.filter(it => {
+        if (state.song !== "all" && it.song !== state.song) return false;
+        if (!state.showTweaks && it.sameChord) return false;
+        return true;
+      });
+    }
+
+    function currentItem() {
+      const list = getFiltered();
+      if (!list.length) return null;
+      if (state.idx >= list.length) state.idx = list.length - 1;
+      if (state.idx < 0) state.idx = 0;
+      return list[state.idx];
+    }
+
+    function stopRealAudio() {
+      audioEl.pause();
+      state.playMode = null;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      updatePlayButtons();
+    }
+
+    function getAudioInfo(item) {
+      const bank = AB_DATA.audio[item.audioKey];
+      if (!bank) return null;
+      const is50 = state.speed === 50;
+      const key = (state.stem === "guitar" ? "g" : "m") + (is50 ? "50" : "100");
+      return {
+        url: bank[key],
+        scale: is50 ? 2.0 : 1.0,
+        t0: bank.t0,
+        dur: bank.dur,
+      };
+    }
+
+    function playReal(mode) {
+      const item = currentItem();
+      if (!item) return;
+      const info = getAudioInfo(item);
+      if (!info) return;
+
+      const padPre = mode === "beat" ? 0.08 : 0.0;
+      const padPost = mode === "beat" ? 0.18 : 0.0;
+      const relStart = mode === "beat" ? Math.max(0, item.beatStart - padPre) : 0;
+      const relEnd = mode === "beat" ? Math.min(info.dur, item.beatEnd + padPost) : info.dur;
+
+      curScale = info.scale;
+      barAbsStart = info.t0 * info.scale;
+      barDur = info.dur;
+      playWinStart = (info.t0 + relStart) * info.scale;
+      playWinEnd = Math.max(playWinStart + 0.18, (info.t0 + relEnd) * info.scale);
+      state.playMode = mode;
+
+      const startNow = () => {
+        try { audioEl.currentTime = playWinStart; } catch (_) {}
+        audioEl.play().catch(() => {});
+        updatePlayButtons();
+        if (rafId) cancelAnimationFrame(rafId);
+        tickPlayhead();
+      };
+
+      if (currentSrcUrl !== info.url) {
+        currentSrcUrl = info.url;
+        audioEl.src = info.url;
+        audioEl.onloadedmetadata = () => { audioEl.onloadedmetadata = null; startNow(); };
+        audioEl.load();
+      } else if (audioEl.readyState >= 1) {
+        startNow();
+      } else {
+        audioEl.onloadedmetadata = () => { audioEl.onloadedmetadata = null; startNow(); };
+      }
+    }
+
+    function tickPlayhead() {
+      if (!state.playMode) return;
+      const t = audioEl.currentTime;
+      if (t >= playWinEnd - 0.02 || audioEl.ended) {
+        if (state.loop) {
+          audioEl.currentTime = playWinStart;
+          audioEl.play().catch(() => {});
+        } else {
+          stopRealAudio();
+          return;
+        }
+      }
+      const rel = (t - barAbsStart) / curScale;
+      const pct = Math.max(0, Math.min(100, (rel / Math.max(0.01, barDur)) * 100));
+      $("playhead").style.left = pct.toFixed(1) + "%";
+      rafId = requestAnimationFrame(tickPlayhead);
+    }
+
+    function synthChord(frets, isBoomChik) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const notes = [];
+      for (let s = 0; s < 6; s++) if (frets[s] >= 0) notes.push(OPEN_MIDI[s] + frets[s]);
+      if (!notes.length) return;
+
+      const now = audioCtx.currentTime + 0.02;
+      const pluck = (midi, t0, dur, gainVal) => {
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+        const filt = audioCtx.createBiquadFilter(), env = audioCtx.createGain(), g2 = audioCtx.createGain();
+        o1.type = "triangle"; o2.type = "sawtooth";
+        o1.frequency.setValueAtTime(freq, t0); o2.frequency.setValueAtTime(freq * 2, t0);
+        filt.type = "lowpass";
+        filt.frequency.setValueAtTime(Math.min(3600, freq * 6.5), t0);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(380, freq * 1.9), t0 + dur * 0.7);
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(gainVal, t0 + 0.008);
+        env.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+        g2.gain.value = 0.18;
+        o1.connect(filt); o2.connect(g2); g2.connect(filt); filt.connect(env); env.connect(audioCtx.destination);
+        o1.start(t0); o2.start(t0); o1.stop(t0 + dur + 0.03); o2.stop(t0 + dur + 0.03);
+      };
+
+      const perGain = 0.24 / Math.sqrt(notes.length);
+      if (isBoomChik && notes.length >= 2) {
+        pluck(notes[0], now, 0.55, perGain * 1.25);
+        notes.slice(1).forEach((m, i) => pluck(m, now + 0.23 + i * 0.016, 0.52, perGain));
+      } else {
+        notes.forEach((m, i) => pluck(m, now + i * 0.022, 0.72, perGain * (i === 0 ? 1.15 : 1.0)));
+      }
+    }
+
+    function renderChordSVG(frets) {
+      const pos = frets.filter(f => f > 0);
+      const minF = pos.length ? Math.min(...pos) : 1;
+      const maxF = pos.length ? Math.max(...pos) : 4;
+      const startFret = maxF <= 4 ? 1 : minF;
+      const nFrets = Math.max(4, maxF - startFret + 1);
+      const W = 132, H = 108, x0 = 26, y0 = 22, gx = 18, gy = (H - 30) / nFrets;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="124" height="102" style="flex-shrink:0;" aria-hidden="true">`;
+      if (startFret === 1) {
+        svg += `<line x1="${x0}" y1="${y0}" x2="${x0 + 5 * gx}" y2="${y0}" stroke="#f3f5f8" stroke-width="3.5" stroke-linecap="round"/>`;
+      } else {
+        svg += `<text x="${x0 - 6}" y="${y0 + gy * 0.72}" text-anchor="end" fill="#9aa3b2" font-size="12" font-family="monospace">${startFret}fr</text>`;
+        svg += `<line x1="${x0}" y1="${y0}" x2="${x0 + 5 * gx}" y2="${y0}" stroke="#4b5563" stroke-width="1.4"/>`;
+      }
+      for (let f = 1; f <= nFrets; f++) {
+        const y = y0 + f * gy;
+        svg += `<line x1="${x0}" y1="${y}" x2="${x0 + 5 * gx}" y2="${y}" stroke="#374151" stroke-width="1.1"/>`;
+      }
+      for (let s = 0; s < 6; s++) {
+        const x = x0 + s * gx;
+        const sw = s < 3 ? 1.5 - s * 0.15 : 1.0;
+        svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + nFrets * gy}" stroke="#6b7280" stroke-width="${sw}"/>`;
+      }
+      const bassIdx = frets.findIndex(f => f >= 0);
+      for (let s = 0; s < 6; s++) {
+        const x = x0 + s * gx, f = frets[s];
+        if (f < 0) {
+          svg += `<text x="${x}" y="${y0 - 6}" text-anchor="middle" fill="#9aa3b2" font-size="12">×</text>`;
+        } else if (f === 0) {
+          svg += `<circle cx="${x}" cy="${y0 - 9}" r="4" fill="none" stroke="#f3f5f8" stroke-width="1.4"/>`;
+        } else {
+          const cy = y0 + (f - startFret + 0.5) * gy;
+          svg += `<circle cx="${x}" cy="${cy}" r="6.2" fill="${s === bassIdx ? "#f97316" : "#f3f5f8"}"/>`;
+        }
+      }
+      return svg + `</svg>`;
+    }
+
+    function renderSlot(el, sideNum, realChoice, chord, isBC, itemVote) {
+      const sel = itemVote === realChoice;
+      const title = state.blind ? `Option ${sideNum}` : (realChoice === "A" ? "A · Current" : "B · Audio-Boosted");
+      el.className = "slot" + (sel ? " sel" : "");
+      el.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="row">
+            <span class="badge ${!state.blind && realChoice === "B" ? "b" : ""}">${title}</span>
+            <span class="mono muted" style="font-size:12px;">${chord.prob.toFixed(0)}% conf</span>
+          </div>
+          <div class="slot-body">
+            ${renderChordSVG(chord.frets)}
+            <div style="min-width:0;">
+              <div class="chord-name">${chord.name}</div>
+              <div class="chord-tab">${chord.tab}</div>
+              <button type="button" class="btn" data-synth="${realChoice}" style="margin-top:8px;">
+                🔊 Hear ${state.blind ? "Option " + sideNum : realChoice}
+              </button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="vote-btn ${sel ? "sel" : ""}" data-vote="${realChoice}">
+          ${sel ? "✓ Selected " : "Pick "}${state.blind ? "Option " + sideNum : (realChoice === "A" ? "A (Current)" : "B (Audio-Boosted)")}
+        </button>
+      `;
+      el.querySelector(`[data-synth="${realChoice}"]`).onclick = () => synthChord(chord.frets, isBC);
+      el.querySelector(`[data-vote="${realChoice}"]`).onclick = () => {
+        const it = currentItem(); if (!it) return;
+        state.votes[it.id] = realChoice;
+        saveVotes();
+        renderAll();
+      };
+    }
+
+    function setGroupOn(sel, attr, val) {
+      document.querySelectorAll(sel).forEach(b => b.classList.toggle("on", String(b.dataset[attr]) === String(val)));
+    }
+
+    function updatePlayButtons() {
+      $("btnPlayBeat").textContent = state.playMode === "beat" ? "⏸ Playing Beat…" : "▶ Play Beat";
+      $("btnPlayBar").textContent = state.playMode === "bar" ? "⏸ Playing Bar…" : "▶ Whole Bar";
+      $("btnLoop").textContent = state.loop ? "Loop: On" : "Loop: Off";
+      $("btnLoop").classList.toggle("on", state.loop);
+    }
+
+    function renderAll() {
+      const list = getFiltered();
+      const item = currentItem();
+      let cA = 0, cB = 0, cN = 0;
+      for (const it of list) {
+        const v = state.votes[it.id];
+        if (v === "A") cA++; else if (v === "B") cB++; else if (v === "N") cN++;
+      }
+      $("cntA").textContent = state.blind ? "?" : cA;
+      $("cntB").textContent = state.blind ? "?" : cB;
+      $("cntN").textContent = cN;
+      $("cntLeft").textContent = Math.max(0, list.length - cA - cB - cN);
+      $("scoreLabelA").textContent = state.blind ? "A" : "A (Current)";
+      $("scoreLabelB").textContent = state.blind ? "B" : "B (Audio)";
+      $("lblAHead").textContent = state.blind ? "Option 1 (hidden)" : "A (Current)";
+      $("lblBHead").textContent = state.blind ? "Option 2 (hidden)" : "B (Audio-Boosted)";
+      $("btnBlind").textContent = state.blind ? "Blind: On (Reveal)" : "Blind: Off";
+      $("btnBlind").classList.toggle("on", state.blind);
+
+      setGroupOn(".song-btn", "song", state.song);
+      setGroupOn(".img-btn", "img", state.imgMode);
+      setGroupOn(".stem-btn", "stem", state.stem);
+      setGroupOn(".spd-btn", "spd", state.speed);
+      updatePlayButtons();
+
+      const strip = $("jumpStrip");
+      strip.innerHTML = "";
+      list.forEach((it, i) => {
+        const v = state.votes[it.id];
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = (i === state.idx ? "cur" : (v ? "voted" : ""));
+        b.textContent = `${it.song[0]} M${it.m} ${it.sub}${v ? (state.blind ? " ✓" : " · " + v) : ""}`;
+        b.onclick = () => { stopRealAudio(); state.idx = i; renderAll(); };
+        strip.appendChild(b);
+      });
+
+      if (!item) return;
+      $("beatTitle").textContent = `${item.song} · Bar ${item.m}, Beat ${item.sub} (${item.role})`;
+      $("beatKey").textContent = item.key;
+      $("beatPeaks").textContent = "Notes heard: " + item.peaks
+        .replace(/MIDI Bass:\s*/g, "bass ")
+        .replace(/\| Notes:\s*/g, "· ")
+        .replace(/\([0-9.]+\)/g, "")
+        .replace(/\s+/g, " ").trim();
+      $("posCounter").textContent = `${state.idx + 1} / ${list.length}`;
+
+      const ig = $("imgGrid");
+      ig.className = "imgs" + (state.imgMode === "both" ? " both" : "");
+      if (state.imgMode === "both") {
+        ig.innerHTML = `
+          <div class="img-box"><div class="img-cap">Real Video</div><img src="${item.imgReal}" alt="Real neck"/></div>
+          <div class="img-box"><div class="img-cap">AI Enhanced</div><img src="${item.imgAi}" alt="AI neck"/></div>
+        `;
+      } else {
+        const src = state.imgMode === "real" ? item.imgReal : item.imgAi;
+        ig.innerHTML = `<div class="img-box"><img src="${src}" alt="Neck frame"/></div>`;
+      }
+
+      const bank = AB_DATA.audio[item.audioKey];
+      if (bank) {
+        const lPct = Math.max(0, Math.min(95, (item.beatStart / bank.dur) * 100));
+        const wPct = Math.max(5, Math.min(100 - lPct, ((item.beatEnd - item.beatStart) / bank.dur) * 100));
+        $("beatHighlight").style.left = lPct.toFixed(1) + "%";
+        $("beatHighlight").style.width = wPct.toFixed(1) + "%";
+        $("beatMarkerLabel").textContent = `Beat ${item.sub}`;
+        if (!state.playMode) $("playhead").style.left = lPct.toFixed(1) + "%";
+      }
+
+      const flip = state.blind && state.flipMap[item.id];
+      const leftReal = flip ? "B" : "A";
+      const rightReal = flip ? "A" : "B";
+      const isBC = item.role === "BOOM+CHIK";
+      const v = state.votes[item.id];
+      renderSlot($("slotLeft"), "1", leftReal, item[leftReal], isBC, v);
+      renderSlot($("slotRight"), "2", rightReal, item[rightReal], isBC, v);
+
+      $("btnVoteNeither").className = "btn" + (v === "N" ? " primary" : "");
+      $("btnVoteNeither").textContent = v === "N" ? "✓ Marked: Neither is right" : "Neither is right";
+    }
+
+    document.querySelectorAll(".song-btn").forEach(b => b.onclick = () => { stopRealAudio(); state.song = b.dataset.song; state.idx = 0; renderAll(); });
+    document.querySelectorAll(".img-btn").forEach(b => b.onclick = () => { state.imgMode = b.dataset.img; renderAll(); });
+    document.querySelectorAll(".stem-btn").forEach(b => b.onclick = () => { const w = state.playMode; stopRealAudio(); state.stem = b.dataset.stem; renderAll(); if (w) playReal(w); });
+    document.querySelectorAll(".spd-btn").forEach(b => b.onclick = () => { const w = state.playMode; stopRealAudio(); state.speed = Number(b.dataset.spd); renderAll(); if (w) playReal(w); });
+    $("chkTweaks").onchange = e => { stopRealAudio(); state.showTweaks = e.target.checked; state.idx = 0; renderAll(); };
+    $("btnBlind").onclick = () => { state.blind = !state.blind; renderAll(); };
+    $("btnLoop").onclick = () => { state.loop = !state.loop; updatePlayButtons(); };
+    $("btnPlayBeat").onclick = () => state.playMode === "beat" ? stopRealAudio() : playReal("beat");
+    $("btnPlayBar").onclick = () => state.playMode === "bar" ? stopRealAudio() : playReal("bar");
+    $("btnStop").onclick = stopRealAudio;
+    $("btnPrev").onclick = () => { const l = getFiltered(); if (!l.length) return; stopRealAudio(); state.idx = (state.idx - 1 + l.length) % l.length; renderAll(); };
+    $("btnNext").onclick = () => { const l = getFiltered(); if (!l.length) return; stopRealAudio(); state.idx = (state.idx + 1) % l.length; renderAll(); };
+    $("btnVoteNeither").onclick = () => { const it = currentItem(); if (!it) return; state.votes[it.id] = "N"; saveVotes(); renderAll(); };
+    $("btnClearVotes").onclick = () => { state.votes = {}; saveVotes(); renderAll(); };
+    $("barTrack").onclick = e => {
+      const it = currentItem(); if (!it) return;
+      const info = getAudioInfo(it); if (!info) return;
+      const r = $("barTrack").getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+      playReal("bar");
+      setTimeout(() => { try { audioEl.currentTime = (info.t0 + frac * info.dur) * info.scale; } catch (_) {} }, 60);
+    };
+    $("btnCopy").onclick = () => {
+      const lines = [];
+      let a = 0, b = 0, n = 0;
+      for (const it of AB_DATA.items) {
+        const v = state.votes[it.id];
+        if (!v) continue;
+        if (v === "A") a++; else if (v === "B") b++; else n++;
+        const pick = v === "A" ? `A (${it.A.name} ${it.A.tab})` : (v === "B" ? `B (${it.B.name} ${it.B.tab})` : "Neither");
+        lines.push(`${it.song} M${it.m} ${it.sub}: ${pick}  [A=${it.A.name} vs B=${it.B.name}]`);
+      }
+      const txt = [`A/B Verdict — A (Current): ${a} | B (Audio-Boosted): ${b} | Neither: ${n}`, ...lines].join("\n");
+      $("verdictText").value = txt;
+      $("verdictBox").classList.remove("hidden");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+    };
+    $("btnCloseVerdict").onclick = () => $("verdictBox").classList.add("hidden");
+
+    fetch("data/ab_eval.json?v=1")
+      .then(r => r.json())
+      .then(data => {
+        AB_DATA = data;
+        for (let i = 0; i < AB_DATA.items.length; i++) state.flipMap[AB_DATA.items[i].id] = ((i * 7 + 3) % 2 === 1);
+        $("loadingBox").classList.add("hidden");
+        $("cardBox").classList.remove("hidden");
+        renderAll();
+      })
+      .catch(err => { $("loadingBox").textContent = "Failed to load A/B data: " + err; });
+  </script>
+</body>
+</html>
