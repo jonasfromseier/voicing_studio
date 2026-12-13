@@ -1,0 +1,2388 @@
+{
+  "policy": "HELD_OUT_EVAL_ONLY_DO_NOT_TRAIN",
+  "version": "v1",
+  "total_planned": 72,
+  "confirmed_count": 40,
+  "cant_tell_count": 0,
+  "counts_by_clip": {
+    "sk1": 20,
+    "sk2": 20
+  },
+  "summary": {
+    "in_1273_dict": 24,
+    "missing_from_1273_dict": 16,
+    "single_bass_count": 4,
+    "unique_shapes": 24,
+    "solver_exact": 7,
+    "solver_near_miss_or_exact": 15,
+    "audit_exact": 9,
+    "audit_near_miss_or_exact": 17
+  },
+  "beats": [
+    {
+      "id": "sk1_25_1",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "25:1",
+      "m": 25,
+      "bi": 1,
+      "sub": "1&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 0.398,
+      "beatEnd": 0.667,
+      "stratum": "fix",
+      "fi_sync": 61,
+      "fi_old": 70,
+      "av_offset_s": -0.25,
+      "tab": "5-7-7-6-5-x",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A",
+      "shape_norm": "0-2-2-1-0-x",
+      "pre_top1_tab": "x-0-2-0-2-0",
+      "pre_top1_name": "A7",
+      "audit_top1_tab": "5-4-2-2-2-x",
+      "audit_top1_name": "A"
+    },
+    {
+      "id": "sk1_25_3",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "25:3",
+      "m": 25,
+      "bi": 3,
+      "sub": "2&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 0.962,
+      "beatEnd": 1.246,
+      "stratum": "fix",
+      "fi_sync": 76,
+      "fi_old": 84,
+      "av_offset_s": -0.25,
+      "tab": "x-5-4-2-3-x",
+      "frets": [
+        -1,
+        5,
+        4,
+        2,
+        3,
+        -1
+      ],
+      "midi_notes": [
+        50,
+        54,
+        57,
+        62
+      ],
+      "note_names": [
+        "D3",
+        "F#3",
+        "A3",
+        "D4"
+      ],
+      "pcs": [
+        2,
+        6,
+        9
+      ],
+      "pc_names": [
+        "D",
+        "F#",
+        "A"
+      ],
+      "bass_midi": 50,
+      "bass_note": "D3",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "D",
+      "shape_norm": "x-3-2-0-1-x",
+      "pre_top1_tab": "2-x-4-4-3-x",
+      "pre_top1_name": "Bm/F#",
+      "audit_top1_tab": "x-5-4-2-3-x",
+      "audit_top1_name": "D"
+    },
+    {
+      "id": "sk1_26_1",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "26:1",
+      "m": 26,
+      "bi": 1,
+      "sub": "1&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 0.381,
+      "beatEnd": 0.68,
+      "stratum": "fix",
+      "fi_sync": 119,
+      "fi_old": 128,
+      "av_offset_s": -0.25,
+      "tab": "5-7-x-6-5-x",
+      "frets": [
+        5,
+        7,
+        -1,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-x-1-0-x",
+      "pre_top1_tab": "6-x-4-6-5-x",
+      "pre_top1_name": "F#7/Bb",
+      "audit_top1_tab": "5-x-4-6-5-x",
+      "audit_top1_name": "A6"
+    },
+    {
+      "id": "sk1_26_5",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "26:5",
+      "m": 26,
+      "bi": 5,
+      "sub": "3&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 1.533,
+      "beatEnd": 1.768,
+      "stratum": "kept",
+      "fi_sync": 148,
+      "fi_old": 156,
+      "av_offset_s": -0.25,
+      "tab": "7-x-6-7-5-x",
+      "frets": [
+        7,
+        -1,
+        6,
+        7,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        47,
+        56,
+        62,
+        64
+      ],
+      "note_names": [
+        "B2",
+        "Ab3",
+        "D4",
+        "E4"
+      ],
+      "pcs": [
+        2,
+        4,
+        8,
+        11
+      ],
+      "pc_names": [
+        "D",
+        "E",
+        "Ab",
+        "B"
+      ],
+      "bass_midi": 47,
+      "bass_note": "B2",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": true,
+      "dict_name": "E7/B",
+      "shape_norm": "2-x-1-2-0-x",
+      "pre_top1_tab": "7-x-6-7-5-x",
+      "pre_top1_name": "E7/B",
+      "audit_top1_tab": "7-x-6-7-5-x",
+      "audit_top1_name": "E7/B"
+    },
+    {
+      "id": "sk1_28_1",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "28:1",
+      "m": 28,
+      "bi": 1,
+      "sub": "1&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 0.349,
+      "beatEnd": 0.644,
+      "stratum": "low_margin",
+      "fi_sync": 234,
+      "fi_old": 243,
+      "av_offset_s": -0.25,
+      "tab": "7-x-6-7-x-x",
+      "frets": [
+        7,
+        -1,
+        6,
+        7,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        47,
+        56,
+        62
+      ],
+      "note_names": [
+        "B2",
+        "Ab3",
+        "D4"
+      ],
+      "pcs": [
+        2,
+        8,
+        11
+      ],
+      "pc_names": [
+        "D",
+        "Ab",
+        "B"
+      ],
+      "bass_midi": 47,
+      "bass_note": "B2",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": true,
+      "dict_name": "Bdim7",
+      "shape_norm": "1-x-0-1-x-x",
+      "pre_top1_tab": "x-6-7-5-7-x",
+      "pre_top1_name": "Ebdim7",
+      "audit_top1_tab": "x-6-7-5-7-x",
+      "audit_top1_name": "Ebdim7"
+    },
+    {
+      "id": "sk1_28_6",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "28:6",
+      "m": 28,
+      "bi": 6,
+      "sub": "4",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.841,
+      "beatEnd": 2.085,
+      "stratum": "low_margin",
+      "fi_sync": 271,
+      "fi_old": 279,
+      "av_offset_s": -0.25,
+      "tab": "2-x-x-x-x-x",
+      "frets": [
+        2,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        42
+      ],
+      "note_names": [
+        "F#2"
+      ],
+      "pcs": [
+        6
+      ],
+      "pc_names": [
+        "F#"
+      ],
+      "bass_midi": 42,
+      "bass_note": "F#2",
+      "n_strings": 1,
+      "is_single_bass": true,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-x-x-x-x-x",
+      "pre_top1_tab": "5-x-5-6-x-x",
+      "pre_top1_name": "A7",
+      "audit_top1_tab": "5-x-5-6-x-x",
+      "audit_top1_name": "A7"
+    },
+    {
+      "id": "sk1_30_0",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "30:0",
+      "m": 30,
+      "bi": 0,
+      "sub": "1",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 0.121,
+      "beatEnd": 0.356,
+      "stratum": "low_margin",
+      "fi_sync": 343,
+      "fi_old": 351,
+      "av_offset_s": -0.25,
+      "tab": "5-7-x-6-7-x",
+      "frets": [
+        5,
+        7,
+        -1,
+        6,
+        7,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        61,
+        66
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "C#4",
+        "F#4"
+      ],
+      "pcs": [
+        1,
+        4,
+        6,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "F#",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-x-1-2-x",
+      "pre_top1_tab": "5-7-7-6-5-x",
+      "pre_top1_name": "A",
+      "audit_top1_tab": "5-7-7-6-5-x",
+      "audit_top1_name": "A"
+    },
+    {
+      "id": "sk1_30_3",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "30:3",
+      "m": 30,
+      "bi": 3,
+      "sub": "2&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 0.95,
+      "beatEnd": 1.219,
+      "stratum": "kept",
+      "fi_sync": 364,
+      "fi_old": 372,
+      "av_offset_s": -0.25,
+      "tab": "6-x-5-6-x-x",
+      "frets": [
+        6,
+        -1,
+        5,
+        6,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        46,
+        55,
+        61
+      ],
+      "note_names": [
+        "Bb2",
+        "G3",
+        "C#4"
+      ],
+      "pcs": [
+        1,
+        7,
+        10
+      ],
+      "pc_names": [
+        "Db",
+        "G",
+        "Bb"
+      ],
+      "bass_midi": 46,
+      "bass_note": "Bb2",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": true,
+      "dict_name": "Bbdim7",
+      "shape_norm": "1-x-0-1-x-x",
+      "pre_top1_tab": "x-9-7-9-x-x",
+      "pre_top1_name": "F#m7",
+      "audit_top1_tab": "x-9-7-9-x-x",
+      "audit_top1_name": "F#m7"
+    },
+    {
+      "id": "sk1_30_4",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "30:4",
+      "m": 30,
+      "bi": 4,
+      "sub": "3",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.239,
+      "beatEnd": 1.588,
+      "stratum": "fix",
+      "fi_sync": 371,
+      "fi_old": 379,
+      "av_offset_s": -0.25,
+      "tab": "7-x-7-8-x-x",
+      "frets": [
+        7,
+        -1,
+        7,
+        8,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        47,
+        57,
+        63
+      ],
+      "note_names": [
+        "B2",
+        "A3",
+        "Eb4"
+      ],
+      "pcs": [
+        3,
+        9,
+        11
+      ],
+      "pc_names": [
+        "Eb",
+        "A",
+        "B"
+      ],
+      "bass_midi": 47,
+      "bass_note": "B2",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "B7",
+      "shape_norm": "0-x-0-1-x-x",
+      "pre_top1_tab": "7-9-7-8-7-x",
+      "pre_top1_name": "B7",
+      "audit_top1_tab": "7-x-7-8-7-x",
+      "audit_top1_name": "B7"
+    },
+    {
+      "id": "sk1_30_6",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "30:6",
+      "m": 30,
+      "bi": 6,
+      "sub": "4",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.803,
+      "beatEnd": 2.072,
+      "stratum": "kept",
+      "fi_sync": 385,
+      "fi_old": 393,
+      "av_offset_s": -0.25,
+      "tab": "7-x-6-7-x-x",
+      "frets": [
+        7,
+        -1,
+        6,
+        7,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        47,
+        56,
+        62
+      ],
+      "note_names": [
+        "B2",
+        "Ab3",
+        "D4"
+      ],
+      "pcs": [
+        2,
+        8,
+        11
+      ],
+      "pc_names": [
+        "D",
+        "Ab",
+        "B"
+      ],
+      "bass_midi": 47,
+      "bass_note": "B2",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": true,
+      "dict_name": "Bdim7",
+      "shape_norm": "1-x-0-1-x-x",
+      "pre_top1_tab": "x-7-6-7-5-x",
+      "pre_top1_name": "E7",
+      "audit_top1_tab": "x-7-6-7-5-x",
+      "audit_top1_name": "E7"
+    },
+    {
+      "id": "sk1_31_4",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "31:4",
+      "m": 31,
+      "bi": 4,
+      "sub": "3",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.299,
+      "beatEnd": 1.533,
+      "stratum": "kept",
+      "fi_sync": 429,
+      "fi_old": 437,
+      "av_offset_s": -0.25,
+      "tab": "9-x-7-9-x-x",
+      "frets": [
+        9,
+        -1,
+        7,
+        9,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        49,
+        57,
+        64
+      ],
+      "note_names": [
+        "C#3",
+        "A3",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 49,
+      "bass_note": "C#3",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A/C#",
+      "shape_norm": "2-x-0-2-x-x",
+      "pre_top1_tab": "9-x-7-9-x-x",
+      "pre_top1_name": "A/C#",
+      "audit_top1_tab": "9-x-7-9-x-x",
+      "audit_top1_name": "A/C#"
+    },
+    {
+      "id": "sk1_32_4",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "32:4",
+      "m": 32,
+      "bi": 4,
+      "sub": "3",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.276,
+      "beatEnd": 1.501,
+      "stratum": "kept",
+      "fi_sync": 488,
+      "fi_old": 495,
+      "av_offset_s": -0.25,
+      "tab": "5-7-7-6-5-x",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A",
+      "shape_norm": "0-2-2-1-0-x",
+      "pre_top1_tab": "5-7-7-6-5-x",
+      "pre_top1_name": "A",
+      "audit_top1_tab": "5-7-7-6-5-x",
+      "audit_top1_name": "A"
+    },
+    {
+      "id": "sk1_32_7",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "32:7",
+      "m": 32,
+      "bi": 7,
+      "sub": "4&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 2.074,
+      "beatEnd": 2.334,
+      "stratum": "kept",
+      "fi_sync": 508,
+      "fi_old": 515,
+      "av_offset_s": -0.25,
+      "tab": "5-7-7-6-5-x",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A",
+      "shape_norm": "0-2-2-1-0-x",
+      "pre_top1_tab": "x-7-7-6-5-x",
+      "pre_top1_name": "A/E",
+      "audit_top1_tab": "x-7-7-6-5-x",
+      "audit_top1_name": "A/E"
+    },
+    {
+      "id": "sk1_34_0",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "34:0",
+      "m": 34,
+      "bi": 0,
+      "sub": "1",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 0.108,
+      "beatEnd": 0.372,
+      "stratum": "kept",
+      "fi_sync": 538,
+      "fi_old": 546,
+      "av_offset_s": -0.25,
+      "tab": "5-7-7-6-5-x",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A",
+      "shape_norm": "0-2-2-1-0-x",
+      "pre_top1_tab": "x-7-7-6-5-x",
+      "pre_top1_name": "A/E",
+      "audit_top1_tab": "x-7-7-6-5-x",
+      "audit_top1_name": "A/E"
+    },
+    {
+      "id": "sk1_34_5",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "34:5",
+      "m": 34,
+      "bi": 5,
+      "sub": "3&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 1.42,
+      "beatEnd": 1.594,
+      "stratum": "kept",
+      "fi_sync": 571,
+      "fi_old": 578,
+      "av_offset_s": -0.25,
+      "tab": "5-7-7-6-5-x",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A",
+      "shape_norm": "0-2-2-1-0-x",
+      "pre_top1_tab": "x-7-7-6-5-x",
+      "pre_top1_name": "A/E",
+      "audit_top1_tab": "x-7-7-6-5-x",
+      "audit_top1_name": "A/E"
+    },
+    {
+      "id": "sk1_35_0",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "35:0",
+      "m": 35,
+      "bi": 0,
+      "sub": "1",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 0.105,
+      "beatEnd": 0.344,
+      "stratum": "kept",
+      "fi_sync": 590,
+      "fi_old": 598,
+      "av_offset_s": -0.25,
+      "tab": "7-9-9-7-7-x",
+      "frets": [
+        7,
+        9,
+        9,
+        7,
+        7,
+        -1
+      ],
+      "midi_notes": [
+        47,
+        54,
+        59,
+        62,
+        66
+      ],
+      "note_names": [
+        "B2",
+        "F#3",
+        "B3",
+        "D4",
+        "F#4"
+      ],
+      "pcs": [
+        2,
+        6,
+        11
+      ],
+      "pc_names": [
+        "D",
+        "F#",
+        "B"
+      ],
+      "bass_midi": 47,
+      "bass_note": "B2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "Bm",
+      "shape_norm": "0-2-2-0-0-x",
+      "pre_top1_tab": "7-9-9-7-7-x",
+      "pre_top1_name": "Bm",
+      "audit_top1_tab": "7-9-9-7-7-x",
+      "audit_top1_name": "Bm"
+    },
+    {
+      "id": "sk1_35_5",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "35:5",
+      "m": 35,
+      "bi": 5,
+      "sub": "3&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 1.397,
+      "beatEnd": 1.646,
+      "stratum": "kept",
+      "fi_sync": 623,
+      "fi_old": 631,
+      "av_offset_s": -0.25,
+      "tab": "6-x-7-7-x-x",
+      "frets": [
+        6,
+        -1,
+        7,
+        7,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        46,
+        57,
+        62
+      ],
+      "note_names": [
+        "Bb2",
+        "A3",
+        "D4"
+      ],
+      "pcs": [
+        2,
+        9,
+        10
+      ],
+      "pc_names": [
+        "D",
+        "A",
+        "Bb"
+      ],
+      "bass_midi": 46,
+      "bass_note": "Bb2",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "Bbmaj7",
+      "shape_norm": "0-x-1-1-x-x",
+      "pre_top1_tab": "7-x-7-7-7-x",
+      "pre_top1_name": "Bm7",
+      "audit_top1_tab": "7-x-7-7-7-x",
+      "audit_top1_name": "Bm7"
+    },
+    {
+      "id": "sk1_35_6",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "35:6",
+      "m": 35,
+      "bi": 6,
+      "sub": "4",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.666,
+      "beatEnd": 1.901,
+      "stratum": "kept",
+      "fi_sync": 630,
+      "fi_old": 637,
+      "av_offset_s": -0.25,
+      "tab": "7-9-7-x-x-x",
+      "frets": [
+        7,
+        9,
+        7,
+        -1,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        47,
+        54,
+        57
+      ],
+      "note_names": [
+        "B2",
+        "F#3",
+        "A3"
+      ],
+      "pcs": [
+        6,
+        9,
+        11
+      ],
+      "pc_names": [
+        "F#",
+        "A",
+        "B"
+      ],
+      "bass_midi": 47,
+      "bass_note": "B2",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-0-x-x-x",
+      "pre_top1_tab": "5-x-6-6-5-x",
+      "pre_top1_name": "Amaj7",
+      "audit_top1_tab": "5-x-6-6-5-x",
+      "audit_top1_name": "Amaj7"
+    },
+    {
+      "id": "sk1_36_1",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "36:1",
+      "m": 36,
+      "bi": 1,
+      "sub": "1&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 0.363,
+      "beatEnd": 0.577,
+      "stratum": "low_margin",
+      "fi_sync": 649,
+      "fi_old": 656,
+      "av_offset_s": -0.25,
+      "tab": "5-7-7-6-5-x",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A",
+      "shape_norm": "0-2-2-1-0-x",
+      "pre_top1_tab": "x-7-6-7-5-x",
+      "pre_top1_name": "E7",
+      "audit_top1_tab": "x-7-6-7-5-x",
+      "audit_top1_name": "E7"
+    },
+    {
+      "id": "sk1_36_4",
+      "clip": "sk1",
+      "fk": "sk1",
+      "beatKey": "36:4",
+      "m": 36,
+      "bi": 4,
+      "sub": "3",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.111,
+      "beatEnd": 1.355,
+      "stratum": "fix",
+      "fi_sync": 667,
+      "fi_old": 675,
+      "av_offset_s": -0.25,
+      "tab": "5-7-6-6-5-x",
+      "frets": [
+        5,
+        7,
+        6,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        56,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "Ab3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        8,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "Ab",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-1-1-0-x",
+      "pre_top1_tab": "3-x-5-4-3-x",
+      "pre_top1_name": "G",
+      "audit_top1_tab": "4-x-3-4-3-x",
+      "audit_top1_name": "Abdim7"
+    },
+    {
+      "id": "sk2_60_7",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "60:7",
+      "m": 60,
+      "bi": 7,
+      "sub": "4&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 1.93,
+      "beatEnd": 2.17,
+      "stratum": "kept",
+      "fi_sync": 69,
+      "fi_old": 77,
+      "av_offset_s": -0.27,
+      "tab": "x-0-2-2-2-x",
+      "frets": [
+        -1,
+        0,
+        2,
+        2,
+        2,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "OPEN:x-0-2-2-2-x",
+      "pre_top1_tab": "5-x-4-2-2-x",
+      "pre_top1_name": "F#m/A",
+      "audit_top1_tab": "5-x-4-2-2-x",
+      "audit_top1_name": "F#m/A"
+    },
+    {
+      "id": "sk2_62_2",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "62:2",
+      "m": 62,
+      "bi": 2,
+      "sub": "2",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 0.625,
+      "beatEnd": 0.83,
+      "stratum": "low_margin",
+      "fi_sync": 137,
+      "fi_old": 144,
+      "av_offset_s": -0.27,
+      "tab": "x-0-2-2-2-0",
+      "frets": [
+        -1,
+        0,
+        2,
+        2,
+        2,
+        0
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A",
+      "shape_norm": "OPEN:x-0-2-2-2-0",
+      "pre_top1_tab": "x-0-2-2-2-0",
+      "pre_top1_name": "A",
+      "audit_top1_tab": "x-0-2-2-2-0",
+      "audit_top1_name": "A"
+    },
+    {
+      "id": "sk2_62_6",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "62:6",
+      "m": 62,
+      "bi": 6,
+      "sub": "4",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.673,
+      "beatEnd": 1.837,
+      "stratum": "fix",
+      "fi_sync": 163,
+      "fi_old": 170,
+      "av_offset_s": -0.27,
+      "tab": "x-4-2-2-2-x",
+      "frets": [
+        -1,
+        4,
+        2,
+        2,
+        2,
+        -1
+      ],
+      "midi_notes": [
+        49,
+        52,
+        57,
+        61
+      ],
+      "note_names": [
+        "C#3",
+        "E3",
+        "A3",
+        "C#4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 49,
+      "bass_note": "C#3",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A/C#",
+      "shape_norm": "x-2-0-0-0-x",
+      "pre_top1_tab": "5-4-2-2-2-x",
+      "pre_top1_name": "A",
+      "audit_top1_tab": "x-4-2-2-2-x",
+      "audit_top1_name": "A/C#"
+    },
+    {
+      "id": "sk2_63_6",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "63:6",
+      "m": 63,
+      "bi": 6,
+      "sub": "4",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 1.666,
+      "beatEnd": 1.886,
+      "stratum": "kept",
+      "fi_sync": 211,
+      "fi_old": 219,
+      "av_offset_s": -0.27,
+      "tab": "x-7-6-7-x-x",
+      "frets": [
+        -1,
+        7,
+        6,
+        7,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        52,
+        56,
+        62
+      ],
+      "note_names": [
+        "E3",
+        "Ab3",
+        "D4"
+      ],
+      "pcs": [
+        2,
+        4,
+        8
+      ],
+      "pc_names": [
+        "D",
+        "E",
+        "Ab"
+      ],
+      "bass_midi": 52,
+      "bass_note": "E3",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "E7",
+      "shape_norm": "x-1-0-1-x-x",
+      "pre_top1_tab": "x-7-6-7-5-x",
+      "pre_top1_name": "E7",
+      "audit_top1_tab": "x-7-6-7-5-x",
+      "audit_top1_name": "E7"
+    },
+    {
+      "id": "sk2_65_0",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "65:0",
+      "m": 65,
+      "bi": 0,
+      "sub": "1",
+      "role": "BOOM",
+      "key": "Key of A",
+      "beatStart": 0.101,
+      "beatEnd": 0.38,
+      "stratum": "fix",
+      "fi_sync": 272,
+      "fi_old": 281,
+      "av_offset_s": -0.27,
+      "tab": "x-3-4-2-x-x",
+      "frets": [
+        -1,
+        3,
+        4,
+        2,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        48,
+        54,
+        57
+      ],
+      "note_names": [
+        "C3",
+        "F#3",
+        "A3"
+      ],
+      "pcs": [
+        0,
+        6,
+        9
+      ],
+      "pc_names": [
+        "C",
+        "F#",
+        "A"
+      ],
+      "bass_midi": 48,
+      "bass_note": "C3",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "x-1-2-0-x-x",
+      "pre_top1_tab": "x-x-2-1-3-x",
+      "pre_top1_name": "E7",
+      "audit_top1_tab": "x-2-2-1-0-0",
+      "audit_top1_name": "E/B"
+    },
+    {
+      "id": "sk2_65_5",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "65:5",
+      "m": 65,
+      "bi": 5,
+      "sub": "3&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 1.458,
+      "beatEnd": 1.837,
+      "stratum": "kept",
+      "fi_sync": 306,
+      "fi_old": 315,
+      "av_offset_s": -0.27,
+      "tab": "x-7-6-7-5-x",
+      "frets": [
+        -1,
+        7,
+        6,
+        7,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        52,
+        56,
+        62,
+        64
+      ],
+      "note_names": [
+        "E3",
+        "Ab3",
+        "D4",
+        "E4"
+      ],
+      "pcs": [
+        2,
+        4,
+        8
+      ],
+      "pc_names": [
+        "D",
+        "E",
+        "Ab"
+      ],
+      "bass_midi": 52,
+      "bass_note": "E3",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "E7",
+      "shape_norm": "x-2-1-2-0-x",
+      "pre_top1_tab": "x-7-6-7-5-x",
+      "pre_top1_name": "E7",
+      "audit_top1_tab": "x-7-6-7-5-x",
+      "audit_top1_name": "E7"
+    },
+    {
+      "id": "sk2_65_7",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "65:7",
+      "m": 65,
+      "bi": 7,
+      "sub": "4&",
+      "role": "CHIK",
+      "key": "Key of A",
+      "beatStart": 2.091,
+      "beatEnd": 2.326,
+      "stratum": "kept",
+      "fi_sync": 322,
+      "fi_old": 330,
+      "av_offset_s": -0.27,
+      "tab": "5-7-7-6-5-x",
+      "frets": [
+        5,
+        7,
+        7,
+        6,
+        5,
+        -1
+      ],
+      "midi_notes": [
+        45,
+        52,
+        57,
+        61,
+        64
+      ],
+      "note_names": [
+        "A2",
+        "E3",
+        "A3",
+        "C#4",
+        "E4"
+      ],
+      "pcs": [
+        1,
+        4,
+        9
+      ],
+      "pc_names": [
+        "Db",
+        "E",
+        "A"
+      ],
+      "bass_midi": 45,
+      "bass_note": "A2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "A",
+      "shape_norm": "0-2-2-1-0-x",
+      "pre_top1_tab": "5-7-7-6-5-x",
+      "pre_top1_name": "A",
+      "audit_top1_tab": "5-7-7-6-5-x",
+      "audit_top1_name": "A"
+    },
+    {
+      "id": "sk2_67_4",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "67:4",
+      "m": 67,
+      "bi": 4,
+      "sub": "3",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 1.401,
+      "beatEnd": 1.69,
+      "stratum": "kept",
+      "fi_sync": 395,
+      "fi_old": 404,
+      "av_offset_s": -0.27,
+      "tab": "6-8-x-7-6-x",
+      "frets": [
+        6,
+        8,
+        -1,
+        7,
+        6,
+        -1
+      ],
+      "midi_notes": [
+        46,
+        53,
+        62,
+        65
+      ],
+      "note_names": [
+        "Bb2",
+        "F3",
+        "D4",
+        "F4"
+      ],
+      "pcs": [
+        2,
+        5,
+        10
+      ],
+      "pc_names": [
+        "D",
+        "F",
+        "Bb"
+      ],
+      "bass_midi": 46,
+      "bass_note": "Bb2",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-x-1-0-x",
+      "pre_top1_tab": "6-x-8-7-6-x",
+      "pre_top1_name": "Bb",
+      "audit_top1_tab": "6-x-8-7-6-x",
+      "audit_top1_name": "Bb"
+    },
+    {
+      "id": "sk2_68_0",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "68:0",
+      "m": 68,
+      "bi": 0,
+      "sub": "1",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 0.104,
+      "beatEnd": 0.373,
+      "stratum": "kept",
+      "fi_sync": 428,
+      "fi_old": 436,
+      "av_offset_s": -0.27,
+      "tab": "x-6-x-3-4-x",
+      "frets": [
+        -1,
+        6,
+        -1,
+        3,
+        4,
+        -1
+      ],
+      "midi_notes": [
+        51,
+        58,
+        63
+      ],
+      "note_names": [
+        "Eb3",
+        "Bb3",
+        "Eb4"
+      ],
+      "pcs": [
+        3,
+        10
+      ],
+      "pc_names": [
+        "Eb",
+        "Bb"
+      ],
+      "bass_midi": 51,
+      "bass_note": "Eb3",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "x-3-x-0-1-x",
+      "pre_top1_tab": "3-5-5-3-3-x",
+      "pre_top1_name": "Gm",
+      "audit_top1_tab": "3-5-5-3-3-x",
+      "audit_top1_name": "Gm"
+    },
+    {
+      "id": "sk2_68_2",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "68:2",
+      "m": 68,
+      "bi": 2,
+      "sub": "2",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 0.722,
+      "beatEnd": 0.987,
+      "stratum": "kept",
+      "fi_sync": 443,
+      "fi_old": 452,
+      "av_offset_s": -0.27,
+      "tab": "x-5-x-x-x-x",
+      "frets": [
+        -1,
+        5,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        50
+      ],
+      "note_names": [
+        "D3"
+      ],
+      "pcs": [
+        2
+      ],
+      "pc_names": [
+        "D"
+      ],
+      "bass_midi": 50,
+      "bass_note": "D3",
+      "n_strings": 1,
+      "is_single_bass": true,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "x-0-x-x-x-x",
+      "pre_top1_tab": "x-5-3-4-3-x",
+      "pre_top1_name": "Dm6",
+      "audit_top1_tab": "x-5-3-4-3-x",
+      "audit_top1_name": "Dm6"
+    },
+    {
+      "id": "sk2_68_4",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "68:4",
+      "m": 68,
+      "bi": 4,
+      "sub": "3",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 1.321,
+      "beatEnd": 1.585,
+      "stratum": "fix",
+      "fi_sync": 458,
+      "fi_old": 467,
+      "av_offset_s": -0.27,
+      "tab": "x-3-x-x-x-x",
+      "frets": [
+        -1,
+        3,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        48
+      ],
+      "note_names": [
+        "C3"
+      ],
+      "pcs": [
+        0
+      ],
+      "pc_names": [
+        "C"
+      ],
+      "bass_midi": 48,
+      "bass_note": "C3",
+      "n_strings": 1,
+      "is_single_bass": true,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "x-0-x-x-x-x",
+      "pre_top1_tab": "x-x-3-2-4-x",
+      "pre_top1_name": "F7",
+      "audit_top1_tab": "x-3-3-2-1-x",
+      "audit_top1_name": "F/C"
+    },
+    {
+      "id": "sk2_68_6",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "68:6",
+      "m": 68,
+      "bi": 6,
+      "sub": "4",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 1.925,
+      "beatEnd": 2.169,
+      "stratum": "fix",
+      "fi_sync": 473,
+      "fi_old": 481,
+      "av_offset_s": -0.27,
+      "tab": "1-x-3-2-1-x",
+      "frets": [
+        1,
+        -1,
+        3,
+        2,
+        1,
+        -1
+      ],
+      "midi_notes": [
+        41,
+        53,
+        57,
+        60
+      ],
+      "note_names": [
+        "F2",
+        "F3",
+        "A3",
+        "C4"
+      ],
+      "pcs": [
+        0,
+        5,
+        9
+      ],
+      "pc_names": [
+        "C",
+        "F",
+        "A"
+      ],
+      "bass_midi": 41,
+      "bass_note": "F2",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "F",
+      "shape_norm": "0-x-2-1-0-x",
+      "pre_top1_tab": "x-x-3-2-4-x",
+      "pre_top1_name": "F7",
+      "audit_top1_tab": "x-x-3-2-1-x",
+      "audit_top1_name": "F"
+    },
+    {
+      "id": "sk2_69_2",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "69:2",
+      "m": 69,
+      "bi": 2,
+      "sub": "2",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 0.586,
+      "beatEnd": 0.826,
+      "stratum": "low_margin",
+      "fi_sync": 497,
+      "fi_old": 506,
+      "av_offset_s": -0.27,
+      "tab": "6-8-8-7-6-x",
+      "frets": [
+        6,
+        8,
+        8,
+        7,
+        6,
+        -1
+      ],
+      "midi_notes": [
+        46,
+        53,
+        58,
+        62,
+        65
+      ],
+      "note_names": [
+        "Bb2",
+        "F3",
+        "Bb3",
+        "D4",
+        "F4"
+      ],
+      "pcs": [
+        2,
+        5,
+        10
+      ],
+      "pc_names": [
+        "D",
+        "F",
+        "Bb"
+      ],
+      "bass_midi": 46,
+      "bass_note": "Bb2",
+      "n_strings": 5,
+      "is_single_bass": false,
+      "was_none": false,
+      "in_1273_dict": true,
+      "dict_name": "Bb",
+      "shape_norm": "0-2-2-1-0-x",
+      "pre_top1_tab": "6-x-8-7-6-x",
+      "pre_top1_name": "Bb",
+      "audit_top1_tab": "6-x-8-7-6-x",
+      "audit_top1_name": "Bb"
+    },
+    {
+      "id": "sk2_70_1",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "70:1",
+      "m": 70,
+      "bi": 1,
+      "sub": "1&",
+      "role": "CHIK",
+      "key": "Key of Dm",
+      "beatStart": 0.396,
+      "beatEnd": 0.66,
+      "stratum": "kept",
+      "fi_sync": 547,
+      "fi_old": 555,
+      "av_offset_s": -0.27,
+      "tab": "8-10-10-8-x-x",
+      "frets": [
+        8,
+        10,
+        10,
+        8,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        48,
+        55,
+        60,
+        63
+      ],
+      "note_names": [
+        "C3",
+        "G3",
+        "C4",
+        "Eb4"
+      ],
+      "pcs": [
+        0,
+        3,
+        7
+      ],
+      "pc_names": [
+        "C",
+        "Eb",
+        "G"
+      ],
+      "bass_midi": 48,
+      "bass_note": "C3",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-2-0-x-x",
+      "pre_top1_tab": "8-10-8-9-8-x",
+      "pre_top1_name": "C7",
+      "audit_top1_tab": "8-10-8-9-8-x",
+      "audit_top1_name": "C7"
+    },
+    {
+      "id": "sk2_70_2",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "70:2",
+      "m": 70,
+      "bi": 2,
+      "sub": "2",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 0.68,
+      "beatEnd": 0.949,
+      "stratum": "kept",
+      "fi_sync": 554,
+      "fi_old": 562,
+      "av_offset_s": -0.27,
+      "tab": "8-10-10-8-x-x",
+      "frets": [
+        8,
+        10,
+        10,
+        8,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        48,
+        55,
+        60,
+        63
+      ],
+      "note_names": [
+        "C3",
+        "G3",
+        "C4",
+        "Eb4"
+      ],
+      "pcs": [
+        0,
+        3,
+        7
+      ],
+      "pc_names": [
+        "C",
+        "Eb",
+        "G"
+      ],
+      "bass_midi": 48,
+      "bass_note": "C3",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-2-0-x-x",
+      "pre_top1_tab": "x-10-9-8-8-x",
+      "pre_top1_name": "Gaug",
+      "audit_top1_tab": "x-10-9-8-8-x",
+      "audit_top1_name": "Gaug"
+    },
+    {
+      "id": "sk2_70_4",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "70:4",
+      "m": 70,
+      "bi": 4,
+      "sub": "3",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 1.244,
+      "beatEnd": 1.518,
+      "stratum": "low_margin",
+      "fi_sync": 568,
+      "fi_old": 577,
+      "av_offset_s": -0.27,
+      "tab": "8-10-9-8-x-x",
+      "frets": [
+        8,
+        10,
+        9,
+        8,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        48,
+        55,
+        59,
+        63
+      ],
+      "note_names": [
+        "C3",
+        "G3",
+        "B3",
+        "Eb4"
+      ],
+      "pcs": [
+        0,
+        3,
+        7,
+        11
+      ],
+      "pc_names": [
+        "C",
+        "Eb",
+        "G",
+        "B"
+      ],
+      "bass_midi": 48,
+      "bass_note": "C3",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-1-0-x-x",
+      "pre_top1_tab": "7-x-x-8-x-x",
+      "pre_top1_name": "B",
+      "audit_top1_tab": "7-x-x-8-x-x",
+      "audit_top1_name": "B"
+    },
+    {
+      "id": "sk2_70_7",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "70:7",
+      "m": 70,
+      "bi": 7,
+      "sub": "4&",
+      "role": "CHIK",
+      "key": "Key of Dm",
+      "beatStart": 2.122,
+      "beatEnd": 2.406,
+      "stratum": "fix",
+      "fi_sync": 590,
+      "fi_old": 599,
+      "av_offset_s": -0.27,
+      "tab": "8-x-7-8-x-x",
+      "frets": [
+        8,
+        -1,
+        7,
+        8,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        48,
+        57,
+        63
+      ],
+      "note_names": [
+        "C3",
+        "A3",
+        "Eb4"
+      ],
+      "pcs": [
+        0,
+        3,
+        9
+      ],
+      "pc_names": [
+        "C",
+        "Eb",
+        "A"
+      ],
+      "bass_midi": 48,
+      "bass_note": "C3",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": true,
+      "dict_name": "Cdim7",
+      "shape_norm": "1-x-0-1-x-x",
+      "pre_top1_tab": "7-x-7-8-6-x",
+      "pre_top1_name": "B7b5",
+      "audit_top1_tab": "x-8-7-8-6-x",
+      "audit_top1_name": "F7"
+    },
+    {
+      "id": "sk2_71_3",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "71:3",
+      "m": 71,
+      "bi": 3,
+      "sub": "2&",
+      "role": "CHIK",
+      "key": "Key of Dm",
+      "beatStart": 0.987,
+      "beatEnd": 1.252,
+      "stratum": "kept",
+      "fi_sync": 620,
+      "fi_old": 628,
+      "av_offset_s": -0.27,
+      "tab": "1-3-x-2-1-x",
+      "frets": [
+        1,
+        3,
+        -1,
+        2,
+        1,
+        -1
+      ],
+      "midi_notes": [
+        41,
+        48,
+        57,
+        60
+      ],
+      "note_names": [
+        "F2",
+        "C3",
+        "A3",
+        "C4"
+      ],
+      "pcs": [
+        0,
+        5,
+        9
+      ],
+      "pc_names": [
+        "C",
+        "F",
+        "A"
+      ],
+      "bass_midi": 41,
+      "bass_note": "F2",
+      "n_strings": 4,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-2-x-1-0-x",
+      "pre_top1_tab": "1-x-3-2-1-x",
+      "pre_top1_name": "F",
+      "audit_top1_tab": "1-x-3-2-1-x",
+      "audit_top1_name": "F"
+    },
+    {
+      "id": "sk2_72_6",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "72:6",
+      "m": 72,
+      "bi": 6,
+      "sub": "4",
+      "role": "BOOM",
+      "key": "Key of Dm",
+      "beatStart": 1.598,
+      "beatEnd": 1.852,
+      "stratum": "low_margin",
+      "fi_sync": 692,
+      "fi_old": 703,
+      "av_offset_s": -0.27,
+      "tab": "3-x-x-x-x-x",
+      "frets": [
+        3,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        43
+      ],
+      "note_names": [
+        "G2"
+      ],
+      "pcs": [
+        7
+      ],
+      "pc_names": [
+        "G"
+      ],
+      "bass_midi": 43,
+      "bass_note": "G2",
+      "n_strings": 1,
+      "is_single_bass": true,
+      "was_none": true,
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-x-x-x-x-x",
+      "pre_top1_tab": "3-0-2-0-2-0",
+      "pre_top1_name": "A7/G",
+      "audit_top1_tab": "3-0-2-0-2-0",
+      "audit_top1_name": "A7/G"
+    },
+    {
+      "id": "sk2_73_7",
+      "clip": "sk2",
+      "fk": "sk1",
+      "beatKey": "73:7",
+      "m": 73,
+      "bi": 7,
+      "sub": "4&",
+      "role": "CHIK",
+      "key": "Key of Dm",
+      "beatStart": 2.093,
+      "beatEnd": 2.402,
+      "stratum": "fix",
+      "fi_sync": 757,
+      "fi_old": 766,
+      "av_offset_s": -0.27,
+      "tab": "10-x-8-10-x-x",
+      "frets": [
+        10,
+        -1,
+        8,
+        10,
+        -1,
+        -1
+      ],
+      "midi_notes": [
+        50,
+        58,
+        65
+      ],
+      "note_names": [
+        "D3",
+        "Bb3",
+        "F4"
+      ],
+      "pcs": [
+        2,
+        5,
+        10
+      ],
+      "pc_names": [
+        "D",
+        "F",
+        "Bb"
+      ],
+      "bass_midi": 50,
+      "bass_note": "D3",
+      "n_strings": 3,
+      "is_single_bass": false,
+      "was_none": true,
+      "in_1273_dict": true,
+      "dict_name": "Bb/D",
+      "shape_norm": "2-x-0-2-x-x",
+      "pre_top1_tab": "x-13-12-10-11-x",
+      "pre_top1_name": "Bb",
+      "audit_top1_tab": "10-x-12-10-10-x",
+      "audit_top1_name": "Dm"
+    }
+  ],
+  "cant_tell_beats": []
+}

@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Skinner VHS Sync Check — Voicing Studio</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --card: #171a22;
+      --surface: #1f2430;
+      --border: #2c3344;
+      --fg: #f3f5f8;
+      --muted: #9aa3b2;
+      --accent: #f97316;
+      --accent-warm: #f59e0b;
+      --accent-fg: #0e1015;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .muted { color: var(--muted); }
+    a.back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    a.back:hover { color: var(--fg); border-color: #475569; }
+
+    .clip-tabs {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 620px) {
+      .clip-tabs { grid-template-columns: 1fr 1fr; }
+    }
+    .clip-tab {
+      text-align: left;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: var(--fg);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .clip-tab.on {
+      border-color: var(--accent);
+      background: #17130f;
+    }
+    .clip-tab-title {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .clip-tab.on .clip-tab-title { color: #fed7aa; }
+    .clip-tab-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .watch-guide {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      color: #e2e8f0;
+    }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 626 / 480;
+    }
+    .video-stage video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+    .stage-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 2;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(14, 16, 21, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fed7aa;
+      backdrop-filter: blur(4px);
+    }
+    .stage-badge .spd {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .sec-lbl {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .offset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    @media (min-width: 560px) {
+      .offset-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 760px) {
+      .offset-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+    .off-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      border-radius: 10px;
+      padding: 9px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+    }
+    .off-btn:hover { border-color: #4b5563; }
+    .off-btn.on {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+    .off-btn.best {
+      box-shadow: inset 0 0 0 2px var(--green);
+    }
+    .off-main {
+      font-size: 13px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+    }
+    .off-sub {
+      font-size: 11px;
+      opacity: 0.8;
+      white-space: nowrap;
+    }
+
+    .group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      max-width: 100%;
+    }
+    .group button {
+      border: 0;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .group button:last-child { border-right: 0; }
+    .group button.on { background: var(--accent); color: var(--accent-fg); }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: #475569; }
+    .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
+    .btn.on { border-color: var(--accent); color: #fed7aa; background: rgba(249, 115, 22, 0.14); }
+    .btn.good { border-color: var(--green); color: #bbf7d0; background: rgba(34, 197, 94, 0.14); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .pick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .pick-status {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .pick-status strong { color: var(--fg); }
+
+    .kbd-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel" style="gap:10px;">
+      <div class="row">
+        <div style="min-width:0;flex:1 1 280px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h1>Skinner VHS Sync Check</h1>
+            <a class="back" href="./">← Voicing Studio</a>
+            <a class="back" href="golden.html">Golden Review</a>
+          </div>
+          <p class="sub">
+            Compare the original 1999 VHS sync (<span class="mono">0 ms</span>) against 1-frame steps (<span class="mono">40 ms/frame</span>). Negative values pull the audio earlier to catch up with the video.
+          </p>
+        </div>
+      </div>
+
+      <div class="clip-tabs">
+        <button id="tabClipEnd" class="clip-tab on" data-clip="end" type="button">
+          <span class="clip-tab-title">Clip 1: Final Chords &amp; Stop (Full Mix)</span>
+          <span class="clip-tab-sub">Best reference · 2 big ending downstrokes + fiddle bow lift</span>
+        </button>
+        <button id="tabClipSk1" class="clip-tab" data-clip="sk1" type="button">
+          <span class="clip-tab-title">Clip 2: Live Boom-Chik — Bars 26–28 (Guitar Stem)</span>
+          <span class="clip-tab-sub">Isolated guitar · pick attacks vs left-hand chord jumps</span>
+        </button>
+      </div>
+
+      <div id="watchGuide" class="watch-guide"></div>
+    </div>
+
+    <div class="panel">
+      <div class="video-stage">
+        <div id="stageBadge" class="stage-badge">
+          <span id="badgeOffset">0 ms (Original)</span>
+          <span class="spd" id="badgeSpeed">100%</span>
+        </div>
+        <video id="syncVideo" playsinline controls preload="auto"></video>
+      </div>
+
+      <div>
+        <div class="sec-lbl" id="offsetGridLabel">Audio Shift Relative to Video (1–6 keys switch live)</div>
+        <div id="offsetGrid" class="offset-grid"></div>
+      </div>
+
+      <div class="row">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <button id="btnPlayPause" class="btn primary" type="button">▶ Play</button>
+          <div class="group" aria-label="Playback speed">
+            <button class="spd-btn on" data-spd="100" type="button">100%</button>
+            <button class="spd-btn" data-spd="75" type="button">75%</button>
+            <button class="spd-btn" data-spd="50" type="button">50%</button>
+          </div>
+          <button id="btnLoop" class="btn on" type="button">Loop: On</button>
+          <button id="btnLoopFinal" class="btn" type="button">Loop Final Hits (3.5s–7.1s)</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <button id="btnBlind" class="btn" type="button">Blind Test: Off</button>
+          <button id="btnReveal" class="btn hidden" type="button">Reveal Offsets</button>
+        </div>
+      </div>
+
+      <div class="pick-bar">
+        <div id="pickStatus" class="pick-status">
+          Try <strong class="mono">−320 ms</strong> and <strong class="mono">−360 ms</strong> at <strong class="mono">50%</strong> speed, then click <strong>Pick as Best</strong>.
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button id="btnPickBest" class="btn good" type="button">Pick Current as Best</button>
+          <button id="btnCopyPick" class="btn hidden" type="button">Copy Summary</button>
+        </div>
+      </div>
+
+      <div class="kbd-hint">
+        Shortcuts: <span class="mono">1</span>–<span class="mono">6</span> switch offset live · <span class="mono">Space</span> play/pause · <span class="mono">S</span> toggle 50% speed · <span class="mono">B</span> toggle Blind Test
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    const CLIPS = {
+      end: {
+        id: "end",
+        title: "Clip 1: Final Chords & Stop (Full Mix)",
+        guide: "Watch Willie's right-hand pick strike the two big ending chords (~4.5s and ~6.1s) and Margaret lifting her bow off the fiddle right after.",
+        finalRange: [3.5, 7.05],
+      },
+      sk1: {
+        id: "sk1",
+        title: "Clip 2: Live Boom-Chik — Bars 26–28 (Guitar Stem)",
+        guide: "Watch Willie's right-hand pick hits and left-hand chord jumps against the isolated guitar sound.",
+        finalRange: null,
+      },
+    };
+
+    const OFFSETS = [
+      { ms: 0,    code: "0",    main: "0 ms",    sub: "Original" },
+      { ms: -240, code: "m240", main: "−240 ms", sub: "6 frames" },
+      { ms: -280, code: "m280", main: "−280 ms", sub: "7 frames" },
+      { ms: -320, code: "m320", main: "−320 ms", sub: "8 frames" },
+      { ms: -360, code: "m360", main: "−360 ms", sub: "9 frames" },
+      { ms: -400, code: "m400", main: "−400 ms", sub: "10 frames" },
+    ];
+
+    const BLIND_LETTERS = ["A", "B", "C", "D", "E", "F"];
+    const LS_KEY = "voicing_studio_skinner_sync_picks_v1";
+
+    const state = {
+      clip: "end",
+      offsetMs: 0,
+      speed: 100,
+      loop: true,
+      loopFinal: false,
+      blind: false,
+      blindOrder: OFFSETS.map(o => o.ms),
+      picks: {},
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+      if (saved && typeof saved === "object") state.picks = saved;
+    } catch (_) {}
+
+    const video = $("syncVideo");
+    let switchSeq = 0;
+    let pendingResume = false;
+
+    function srcFor(clipId, shiftMs) {
+      const off = OFFSETS.find(o => o.ms === shiftMs) || OFFSETS[0];
+      return `media/sync_test/${clipId}_${off.code}.mp4`;
+    }
+
+    function displayList() {
+      if (!state.blind) return OFFSETS;
+      return state.blindOrder.map((ms, i) => {
+        const off = OFFSETS.find(o => o.ms === ms);
+        return {
+          ms: off.ms,
+          code: off.code,
+          main: `Option ${BLIND_LETTERS[i]}`,
+          sub: "Hidden",
+          letter: BLIND_LETTERS[i],
+        };
+      });
+    }
+
+    function currentDisplayLabel() {
+      const list = displayList();
+      const item = list.find(x => x.ms === state.offsetMs) || list[0];
+      return state.blind ? item.main : `${item.main} (${item.sub})`;
+    }
+
+    function shuffleBlindOrder() {
+      const arr = OFFSETS.map(o => o.ms);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      state.blindOrder = arr;
+    }
+
+    function loadClipAndOffset(preserveTime) {
+      const mySeq = ++switchSeq;
+      const prevTime = preserveTime ? (video.currentTime || 0) : (state.clip === "end" && state.loopFinal ? 3.5 : 0);
+      const wasPlaying = (!video.paused && !video.ended) || pendingResume;
+      pendingResume = wasPlaying;
+
+      if (!video.paused) video.pause();
+
+      const nextSrc = srcFor(state.clip, state.offsetMs);
+      video.src = nextSrc;
+      video.load();
+
+      const onMeta = () => {
+        if (mySeq !== switchSeq) return;
+        const rate = state.speed / 100;
+        video.playbackRate = rate;
+        video.loop = state.loop;
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 10;
+        let targetT = Math.min(Math.max(0, prevTime), Math.max(0, dur - 0.05));
+        if (state.clip === "end" && state.loopFinal) {
+          if (targetT < 3.5 || targetT >= 7.05) targetT = 3.5;
+        }
+        const finishPlay = () => {
+          if (mySeq !== switchSeq) return;
+          const shouldPlay = pendingResume;
+          pendingResume = false;
+          video.playbackRate = rate;
+          if (shouldPlay) video.play().catch(() => {});
+          updatePlayButton();
+        };
+        if (Math.abs(targetT - video.currentTime) > 0.01) {
+          video.addEventListener("seeked", finishPlay, { once: true });
+          video.currentTime = targetT;
+        } else {
+          finishPlay();
+        }
+      };
+
+      video.addEventListener("loadedmetadata", onMeta, { once: true });
+    }
+
+    function updatePlayButton() {
+      const playing = !video.paused && !video.ended;
+      $("btnPlayPause").textContent = playing ? "⏸ Pause" : "▶ Play";
+    }
+
+    function renderOffsetGrid() {
+      const list = displayList();
+      const pickedMs = state.picks[state.clip];
+      $("offsetGridLabel").textContent = state.blind
+        ? "Blind Choices A–F (1–6 keys switch live · offsets hidden)"
+        : "Audio Shift Relative to Video (1–6 keys switch live)";
+
+      $("offsetGrid").innerHTML = list.map((item, idx) => {
+        const isCur = item.ms === state.offsetMs;
+        const isBest = pickedMs === item.ms;
+        return `
+          <button class="off-btn${isCur ? " on" : ""}${isBest ? " best" : ""}" data-ms="${item.ms}" data-idx="${idx}" type="button">
+            <span class="off-main">${item.main}</span>
+            <span class="off-sub">${item.sub}</span>
+          </button>
+        `;
+      }).join("");
+
+      $("offsetGrid").querySelectorAll(".off-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const ms = Number(btn.dataset.ms);
+          if (ms === state.offsetMs) return;
+          state.offsetMs = ms;
+          loadClipAndOffset(true);
+          renderUI();
+        });
+      });
+    }
+
+    function renderPickBar() {
+      const pickedEnd = state.picks.end;
+      const pickedSk1 = state.picks.sk1;
+      const curPick = state.picks[state.clip];
+      const list = displayList();
+
+      const fmtPick = (clipId, ms) => {
+        if (ms === undefined) return "none";
+        if (state.blind) {
+          if (clipId === state.clip) {
+            const it = list.find(x => x.ms === ms);
+            return it ? it.main : "picked";
+          }
+          return "saved (hidden)";
+        }
+        return `${ms === 0 ? "0 ms" : "−" + Math.abs(ms) + " ms"}`;
+      };
+
+      if (pickedEnd !== undefined || pickedSk1 !== undefined) {
+        $("pickStatus").innerHTML =
+          `Best picks — Clip 1: <strong class="mono">${fmtPick("end", pickedEnd)}</strong> · Clip 2: <strong class="mono">${fmtPick("sk1", pickedSk1)}</strong>`;
+      } else {
+        $("pickStatus").innerHTML = state.blind
+          ? `Listen through Options <strong>A–F</strong> and click <strong>Pick Current as Best</strong> before revealing.`
+          : `Try <strong class="mono">−320 ms</strong> and <strong class="mono">−360 ms</strong> at <strong class="mono">50%</strong> speed, then click <strong>Pick Current as Best</strong>.`;
+      }
+
+      $("btnPickBest").textContent = curPick === state.offsetMs ? "✓ Picked as Best" : "Pick Current as Best";
+      $("btnCopyPick").classList.toggle("hidden", state.blind || (pickedEnd === undefined && pickedSk1 === undefined));
+    }
+
+    function renderUI() {
+      const clipCfg = CLIPS[state.clip];
+      $("tabClipEnd").classList.toggle("on", state.clip === "end");
+      $("tabClipSk1").classList.toggle("on", state.clip === "sk1");
+      $("watchGuide").textContent = clipCfg.guide;
+
+      $("badgeOffset").textContent = currentDisplayLabel();
+      $("badgeSpeed").textContent = `${state.speed}%`;
+
+      document.querySelectorAll(".spd-btn").forEach(b => {
+        b.classList.toggle("on", Number(b.dataset.spd) === state.speed);
+      });
+
+      $("btnLoop").classList.toggle("on", state.loop);
+      $("btnLoop").textContent = `Loop: ${state.loop ? "On" : "Off"}`;
+
+      const hasFinal = !!clipCfg.finalRange;
+      $("btnLoopFinal").classList.toggle("hidden", !hasFinal);
+      $("btnLoopFinal").classList.toggle("on", hasFinal && state.loopFinal);
+
+      $("btnBlind").classList.toggle("on", state.blind);
+      $("btnBlind").textContent = `Blind Test: ${state.blind ? "On" : "Off"}`;
+      $("btnReveal").classList.toggle("hidden", !state.blind);
+
+      renderOffsetGrid();
+      renderPickBar();
+      updatePlayButton();
+    }
+
+    function setClip(clipId) {
+      if (state.clip === clipId) return;
+      state.clip = clipId;
+      if (clipId !== "end") state.loopFinal = false;
+      loadClipAndOffset(false);
+      renderUI();
+    }
+
+    function setSpeed(spd) {
+      state.speed = spd;
+      video.playbackRate = spd / 100;
+      renderUI();
+    }
+
+    function toggleBlind(forceVal = null) {
+      const next = forceVal !== null ? forceVal : !state.blind;
+      state.blind = next;
+      if (state.blind) shuffleBlindOrder();
+      renderUI();
+    }
+
+    $("tabClipEnd").addEventListener("click", () => setClip("end"));
+    $("tabClipSk1").addEventListener("click", () => setClip("sk1"));
+
+    $("btnPlayPause").addEventListener("click", () => {
+      if (video.paused || video.ended) {
+        if (state.clip === "end" && state.loopFinal && (video.currentTime < 3.5 || video.currentTime >= 7.05)) {
+          video.currentTime = 3.5;
+        }
+        video.playbackRate = state.speed / 100;
+        video.play().catch(() => {});
+      } else {
+        pendingResume = false;
+        video.pause();
+      }
+      updatePlayButton();
+    });
+
+    document.querySelectorAll(".spd-btn").forEach(btn => {
+      btn.addEventListener("click", () => setSpeed(Number(btn.dataset.spd)));
+    });
+
+    $("btnLoop").addEventListener("click", () => {
+      state.loop = !state.loop;
+      video.loop = state.loop;
+      renderUI();
+    });
+
+    $("btnLoopFinal").addEventListener("click", () => {
+      if (state.clip !== "end") return;
+      state.loopFinal = !state.loopFinal;
+      if (state.loopFinal) {
+        if (video.currentTime < 3.5 || video.currentTime >= 7.05) {
+          video.currentTime = 3.5;
+        }
+      }
+      renderUI();
+    });
+
+    $("btnBlind").addEventListener("click", () => toggleBlind());
+    $("btnReveal").addEventListener("click", () => toggleBlind(false));
+
+    $("btnPickBest").addEventListener("click", () => {
+      state.picks[state.clip] = state.offsetMs;
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state.picks)); } catch (_) {}
+      renderPickBar();
+      renderOffsetGrid();
+    });
+
+    $("btnCopyPick").addEventListener("click", async () => {
+      const fmt = ms => (ms === undefined ? "unset" : (ms === 0 ? "0ms" : `${ms}ms`));
+      const txt = `Skinner VHS sync check -> Clip 1 (Final Chords): ${fmt(state.picks.end)}, Clip 2 (Bars 26-28): ${fmt(state.picks.sk1)}`;
+      try {
+        await navigator.clipboard.writeText(txt);
+        const old = $("btnCopyPick").textContent;
+        $("btnCopyPick").textContent = "Copied!";
+        setTimeout(() => { $("btnCopyPick").textContent = old; }, 1400);
+      } catch (_) {
+        window.prompt("Copy your sync result:", txt);
+      }
+    });
+
+    video.addEventListener("play", () => {
+      video.playbackRate = state.speed / 100;
+      updatePlayButton();
+    });
+    video.addEventListener("pause", updatePlayButton);
+    video.addEventListener("ended", updatePlayButton);
+    video.addEventListener("timeupdate", () => {
+      if (state.clip === "end" && state.loopFinal) {
+        if (video.currentTime >= 7.05) {
+          video.currentTime = 3.5;
+          if (!video.paused) video.play().catch(() => {});
+        }
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.key >= "1" && e.key <= "6") {
+        const list = displayList();
+        const item = list[Number(e.key) - 1];
+        if (item && item.ms !== state.offsetMs) {
+          state.offsetMs = item.ms;
+          loadClipAndOffset(true);
+          renderUI();
+        }
+        return;
+      }
+      if (e.code === "Space") {
+        e.preventDefault();
+        $("btnPlayPause").click();
+        return;
+      }
+      if (e.key === "s" || e.key === "S") {
+        setSpeed(state.speed === 50 ? 100 : 50);
+        return;
+      }
+      if (e.key === "b" || e.key === "B") {
+        toggleBlind();
+      }
+    });
+
+    // Boot
+    renderUI();
+    loadClipAndOffset(false);
+  </script>
+</body>
+</html>
