@@ -225,11 +225,7 @@
       <div>
         <div class="row">
           <span class="muted" style="font-size:12px;font-weight:600;">Left Hand on Neck (fret numbers on top)</span>
-          <div class="group">
-            <button data-img="real" class="img-btn" type="button">Real</button>
-            <button data-img="ai" class="img-btn" type="button">AI</button>
-            <button data-img="both" class="img-btn on" type="button">Both</button>
-          </div>
+          <span class="pill muted">Real + Mild Sharp</span>
         </div>
         <div class="frame-bar">
           <div class="group">
@@ -320,7 +316,6 @@
     let DATA = { audio: {}, items: [] };
     const state = {
       clip: "all",
-      imgMode: "both",
       frameOff: 0,
       stem: "guitar",
       speed: 100,
@@ -346,7 +341,7 @@
 
     function ensureClipFrames(clip) {
       if (!clip || frameCache.has(clip) || framePending.has(clip)) return;
-      const p = fetch(`data/golden_frames_${clip}.json?v=1`)
+      const p = fetch(`data/golden_frames_${clip}.json?v=2`)
         .then(r => {
           if (!r.ok) throw new Error("HTTP " + r.status);
           return r.json();
@@ -653,22 +648,12 @@
 
       const extra = off !== 0 ? (frameCache.get(item.clip)?.[item.id]?.[String(off)] || null) : null;
       const srcReal = (extra && extra.real) || item.imgReal;
-      const srcAi = (extra && extra.ai) || item.imgAi;
       const offSuffix = off !== 0 ? ` (${fStr} · ${msCompact})` : "";
 
       const ig = $("imgGrid");
-      ig.className = "imgs" + (state.imgMode === "both" ? " both" : "");
-      if (state.imgMode === "both") {
-        ig.innerHTML = `
-          <div class="img-box"><div class="img-cap">Real Video${offSuffix}</div><img src="${srcReal}" alt="Real neck"/></div>
-          <div class="img-box"><div class="img-cap">AI Enhanced${offSuffix}</div><img src="${srcAi}" alt="AI neck"/></div>
-        `;
-      } else {
-        const isReal = state.imgMode === "real";
-        const src = isReal ? srcReal : srcAi;
-        const capHtml = off !== 0 ? `<div class="img-cap">${isReal ? "Real Video" : "AI Enhanced"}${offSuffix}</div>` : "";
-        ig.innerHTML = `<div class="img-box">${capHtml}<img src="${src}" alt="Neck frame"/></div>`;
-      }
+      ig.className = "imgs";
+      const capHtml = off !== 0 ? `<div class="img-cap">Real + Mild Sharp${offSuffix}</div>` : "";
+      ig.innerHTML = `<div class="img-box">${capHtml}<img src="${srcReal}" alt="Neck frame"/></div>`;
     }
 
     function renderOptions(item, itemVote) {
@@ -706,7 +691,6 @@
       updateCountersOnly();
 
       setGroupOn(".clip-btn", "clip", state.clip);
-      setGroupOn(".img-btn", "img", state.imgMode);
       setGroupOn(".stem-btn", "stem", state.stem);
       setGroupOn(".spd-btn", "spd", state.speed);
       $("chkAutoNext").checked = state.autoNext;
@@ -825,11 +809,6 @@
       state.idx = 0;
       state.frameOff = 0;
       renderAll();
-    });
-    document.querySelectorAll(".img-btn").forEach(b => b.onclick = () => {
-      state.imgMode = b.dataset.img;
-      setGroupOn(".img-btn", "img", state.imgMode);
-      renderHandView(currentItem());
     });
     document.querySelectorAll(".foff-btn").forEach(b => b.onclick = () => setFrameOff(Number(b.dataset.foff)));
     $("btnFramePrev").onclick = () => setFrameOff(state.frameOff - 1);
@@ -980,7 +959,7 @@
       }
     });
 
-    fetch("data/golden_review.json?v=3")
+    fetch("data/golden_review.json?v=4")
       .then(r => {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();

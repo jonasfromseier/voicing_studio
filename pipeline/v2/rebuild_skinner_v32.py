@@ -200,6 +200,7 @@ def run_stage_solve():
             return raw_masks[nearest]
 
         cap_real = cv2.VideoCapture(os.path.join(REPO, clip["src"].split("?")[0]))
+        already_sharp = bool(clip.get("mildSharpened"))
         sharp_frames_g, gray_dict, masks_g, H_real_map, nb_real = {}, {}, {}, {}, {}
         max_fi = max(need_set)
         for fi in range(max_fi + 1):
@@ -211,7 +212,7 @@ def run_stage_solve():
                 fr_g = cv2.warpAffine(fr, M_r, (960, 540), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
                 hm_raw = P.decode_mask(get_polys(fi)).astype(np.uint8) * 255
                 hm_g = cv2.warpAffine(hm_raw, M_r, (960, 540), flags=cv2.INTER_NEAREST) > 0
-                sh_g = B.mild_sharpen_bgr(fr_g)
+                sh_g = fr_g if already_sharp else B.mild_sharpen_bgr(fr_g)
                 nb_r = P.poly_fill_mask(H_r, None, wN, w12, -0.02, float(P.uOf(19.0)), -0.20, 1.25) > 0
 
                 sharp_frames_g[fi] = sh_g

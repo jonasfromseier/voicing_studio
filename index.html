@@ -931,8 +931,6 @@
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
 
-          <button id="btnAiToggle" type="button" class="dock-pill" title="Toggle AI video restoration">AI</button>
-
           <button id="btnLoopPop" type="button" class="dock-pill" aria-label="Loop" title="Loop bars or custom A–B range">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
             <span id="loopLbl" class="mono hidden"></span>
@@ -970,7 +968,6 @@
       <button type="button" id="popFretsToggle" class="pop-item"><span>Fret Markers</span><span>OFF</span></button>
       <button type="button" id="popTabToggle" class="pop-item on"><span>TAB &amp; Chords</span><span>ON</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>HD Sharpen</span><span>ON</span></button>
-      <button type="button" id="popAiHandToggle" class="pop-item"><span>AI Video</span><span>OFF</span></button>
     </div>
     <div class="pop-sep"></div>
     <div class="pop-title">Hand Highlight</div>
@@ -1019,7 +1016,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1797430001"></script>
+  <script src="data/recordings.js?v=1797430002"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -1029,11 +1026,9 @@
       const PAUSE_SVG = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
 
       let savedHandMode = "off";
-      let savedAiHand = false;
       try {
         const hm = localStorage.getItem("vs_handMode");
         if (["off", "board", "studio"].includes(hm)) savedHandMode = hm;
-        savedAiHand = localStorage.getItem("vs_aiHandOn") === "1";
       } catch {}
 
       let recIdx = 0;
@@ -1041,8 +1036,7 @@
       let fretStyle = "off"; // "off" (default) | "numbers" | "grid"
       let fretsOn = false;
       let sharpenOn = true;
-      let aiHandOn = savedAiHand;
-      const getClipSrc = clip => (aiHandOn && clip && clip.aiSrc) ? clip.aiSrc : (clip ? clip.src : "");
+      const getClipSrc = clip => (clip ? clip.src : "");
       let pipOn = false;
       let lastVideoSeekMs = 0;
       let lastVideoPlayMs = 0;
@@ -1332,7 +1326,7 @@
       let handMode = savedHandMode; // "off" | "spot" | "board" | "neon" | "false"
       const handMasks = {};  // tag -> {fps, f:[...]} | "loading" | "error"
       function activeHandTag(clip) {
-        return (aiHandOn && clip && clip.aiSrc && clip.aiHand) ? clip.aiHand : (clip && clip.hand);
+        return clip && clip.hand;
       }
       function loadHandMask(tag) {
         if (!tag || handMasks[tag]) return;
@@ -1576,13 +1570,12 @@
       function drawHandHighlight(ctx, hd, hw, hh, clip, hdBt, ht, isMono = false) {
         const hTag = activeHandTag(clip);
         if (handMode === "off" || !hTag) return false;
-        const useKlingNeck = Boolean(aiHandOn && clip.aiSrc && clip.aiFullNeck && (handMode === "board" || handMode === "studio"));
         const m = handMasks[hTag];
-        if (!m) { loadHandMask(hTag); if (!useKlingNeck) return false; }
-        if (typeof m !== "object" && !useKlingNeck) return false;
+        if (!m) { loadHandMask(hTag); return false; }
+        if (typeof m !== "object") return false;
         const rx = hw / (clip.w || hw), ry = hh / (clip.h || hh);
         const cw = clip.w || hw, ch = clip.h || hh;
-        const path = (typeof m === "object") ? handPath(clip, ht) : null;
+        const path = handPath(clip, ht);
         const pose = sampleBoardPose(hdBt, ht);
         ctx.drawImage(hd, 0, 0, hw, hh);
         ctx.save();
@@ -1617,25 +1610,13 @@
           const q = pose.pts;
           const h = homog4([pl(0, 0), pl(0, 1), pl(0.5, 0), pl(0.5, 1)], [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]]);
           if (h) {
-            if (useKlingNeck) {
-              const uEnd = 1 - Math.pow(2, -20.5 / 12);
-              const bp = (u, v) => applyH(h, pl(u, v));
-              const a = bp(-0.016, -0.105), b = bp(uEnd, -0.105), c = bp(uEnd, 1.165), d = bp(-0.016, 1.165);
-              ctx.save();
-              ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
-              ctx.clip();
-              ctx.scale(1 / rx, 1 / ry);
-              ctx.drawImage(hd, 0, 0, hw, hh);
-              ctx.restore();
-            } else {
-              drawSyntheticBoard(ctx, h, boardWn, boardW12, isMono);
-            }
+            drawSyntheticBoard(ctx, h, boardWn, boardW12, isMono);
             drewBoard = true; boardH = h;
           }
         }
 
         // Soft cast shadow from the hand onto the synthetic fretboard (kept clipped inside the board)
-        if (path && drewBoard && boardH && !useKlingNeck && (handMode === "board" || handMode === "studio")) {
+        if (path && drewBoard && boardH && (handMode === "board" || handMode === "studio")) {
           const uEnd = 1 - Math.pow(2, -20.4 / 12);
           const bp = (u, v) => applyH(boardH, [u, (v - 0.5) * (boardWn + (boardW12 - boardWn) * (u / 0.5))]);
           const a = bp(-0.0105, -0.064), b = bp(uEnd, -0.064), c = bp(uEnd, 1.062), d = bp(-0.0105, 1.062);
@@ -1953,8 +1934,7 @@
       function findHdClip(rec, t) {
         if (!rec || !rec.hdClips || !rec.hdClips.length) return null;
         for (const c of rec.hdClips) {
-          const t0Eff = (aiHandOn && c.aiSrc && Number.isFinite(c.aiT0)) ? c.aiT0 : c.t0;
-          if (t >= t0Eff + 0.04 && t <= c.t1 - 0.04) return c;
+          if (t >= c.t0 + 0.04 && t <= c.t1 - 0.04) return c;
         }
         return null;
       }
@@ -1990,7 +1970,7 @@
           ? videoMediaTime
           : (Number.isFinite(video.currentTime) ? video.currentTime : tHint);
 
-        // Seamless Real-ESRGAN 4x / Canonical Kling AI HD close-up playback when enabled, available & synced!
+        // Seamless Real + Mild Sharp HD close-up playback when enabled, available & synced!
         const hdClip = (isGimbal && sharpenOn) ? findHdClip(rec, vt) : null;
         const hdTargetT = hdClip ? Math.max(0, Math.min(hdClip.t1 - hdClip.t0, vt - hdClip.t0)) : 0;
         const hdDiff = hdClip && hd ? Math.abs((hd.currentTime || 0) - hdTargetT) : 999;
@@ -2004,10 +1984,9 @@
           const hw = hd.videoWidth || hdClip.w || 960;
           const hh = hd.videoHeight || hdClip.h || 540;
           const ht = (isPlaying && hdMediaTime !== null) ? hdMediaTime : hd.currentTime;
-          const useAiCanon = Boolean(aiHandOn && hdClip.aiSrc && Array.isArray(hdClip.aiCanonPose));
           const hdBt = {
             fps: hdClip.fps, w: hdClip.w, h: hdClip.h, wNut: bt.wNut, w12: bt.w12,
-            p: useAiCanon ? [hdClip.aiCanonPose] : hdClip.p,
+            p: hdClip.p,
             step: true,
           };
           const baseSc = Math.min(w / hw, h / hh);
@@ -3336,7 +3315,6 @@
         if (!hasTrack && (viewMode === "follow" || viewMode === "hand")) viewMode = "full";
         const meta = ZOOM_META[viewMode] || ZOOM_META.full;
         if ($("zoomLbl")) $("zoomLbl").textContent = meta.label;
-        if ($("btnAiToggle")) $("btnAiToggle").classList.toggle("hidden", Boolean(rec?.audioOnly));
         document.querySelectorAll("[data-view]").forEach(b => {
           b.classList.toggle("on", b.dataset.view === viewMode);
         });
@@ -3517,18 +3495,13 @@
           showToast(showTabChords ? "TAB & Chords: ON" : "TAB & Chords: OFF");
         });
       }
-      function syncHandAndAiUI() {
+      function syncHandUI() {
         document.querySelectorAll("[data-hand]").forEach(b => b.classList.toggle("on", b.dataset.hand === handMode));
-        if ($("popAiHandToggle")) {
-          $("popAiHandToggle").classList.toggle("on", aiHandOn);
-          $("popAiHandToggle").lastElementChild.textContent = aiHandOn ? "ON" : "OFF";
-        }
-        if ($("btnAiToggle")) $("btnAiToggle").classList.toggle("active", aiHandOn);
       }
       function setHandMode(mode, toastLabel) {
         handMode = mode;
         try { localStorage.setItem("vs_handMode", handMode); } catch {}
-        syncHandAndAiUI();
+        syncHandUI();
         if (handMode !== "off") (currentRec()?.hdClips || []).forEach(c => loadHandMask(activeHandTag(c)));
         drawStage(curTime);
         showToast(`Hand highlight: ${toastLabel}`);
@@ -3545,24 +3518,7 @@
         showToast(sharpenOn ? "HD Sharpen: ON" : "HD Sharpen: OFF");
       }
       $("popSharpenToggle").addEventListener("click", toggleSharpenHd);
-      function toggleAiHand() {
-        aiHandOn = !aiHandOn;
-        try { localStorage.setItem("vs_aiHandOn", aiHandOn ? "1" : "0"); } catch {}
-        if (aiHandOn && !sharpenOn) {
-          sharpenOn = true;
-          $("popSharpenToggle").classList.toggle("on", true);
-          $("popSharpenToggle").lastElementChild.textContent = "ON";
-        }
-        syncHandAndAiUI();
-        const rec = currentRec();
-        if (handMode !== "off") (rec?.hdClips || []).forEach(c => loadHandMask(activeHandTag(c)));
-        syncHdPlayer(rec, curTime, isPlaying, true);
-        drawStage(curTime);
-        showToast(aiHandOn ? "AI Video: ON" : "AI Video: OFF");
-      }
-      if ($("popAiHandToggle")) $("popAiHandToggle").addEventListener("click", toggleAiHand);
-      if ($("btnAiToggle")) $("btnAiToggle").addEventListener("click", toggleAiHand);
-      syncHandAndAiUI();
+      syncHandUI();
 
       document.querySelectorAll("[data-bars]").forEach(btn => {
         btn.addEventListener("click", () => {

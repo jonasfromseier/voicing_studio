@@ -797,9 +797,15 @@ def prepare_clip_data(rec, ci, tag, gt_beats, wilor_model_box, parity_done_box, 
 
     P_fill = fill_poses(clip["p"])
     n_frames = len(P_fill)
-    H_canon = P.H_from_row(clip["aiCanonPose"], wN, w12)
-    neck_core_canon = P.poly_fill_mask(H_canon, None, wN, w12, -0.04, float(P.uOf(20.5)), -0.13, 1.17) > 0
-    neck_band_canon = P.poly_fill_mask(H_canon, None, wN, w12, -0.02, float(P.uOf(19.0)), -0.20, 1.25) > 0
+    has_kling = bool(
+        clip.get("aiSrc")
+        and clip.get("aiCanonPose")
+        and os.path.exists(os.path.join(REPO, clip["aiSrc"].split("?")[0]))
+        and os.path.exists(os.path.join(REPO, f"data/hands/{tag}_ai.json"))
+    )
+    H_canon = P.H_from_row(clip["aiCanonPose"], wN, w12) if has_kling else None
+    neck_core_canon = P.poly_fill_mask(H_canon, None, wN, w12, -0.04, float(P.uOf(20.5)), -0.13, 1.17) > 0 if has_kling else None
+    neck_band_canon = P.poly_fill_mask(H_canon, None, wN, w12, -0.02, float(P.uOf(19.0)), -0.20, 1.25) > 0 if has_kling else None
 
     all_beats, _ = collect_clip_beats(rec, clip, n_frames, t_start_eff=t_eff)
     aud_old = NA.extract_neural_amt_beats(
@@ -865,11 +871,12 @@ def prepare_clip_data(rec, ci, tag, gt_beats, wilor_model_box, parity_done_box, 
         strength=0.35,
     )
 
-    h_ai = json.load(open(os.path.join(REPO, f"data/hands/{tag}_ai.json"), "r", encoding="utf-8"))
+    h_ai = json.load(open(os.path.join(REPO, f"data/hands/{tag}_ai.json"), "r", encoding="utf-8")) if has_kling else None
     h_real = json.load(open(os.path.join(REPO, f"data/hands/{tag}.json"), "r", encoding="utf-8"))
 
-    cap_ai = cv2.VideoCapture(os.path.join(REPO, clip["aiSrc"].split("?")[0]))
+    cap_ai = cv2.VideoCapture(os.path.join(REPO, clip["aiSrc"].split("?")[0])) if has_kling else None
     cap_real = cv2.VideoCapture(os.path.join(REPO, clip["src"].split("?")[0]))
+    already_sharp = bool(clip.get("mildSharpened"))
     ai_frames, real_frames_g, sharp_frames_g = {}, {}, {}
     real_masks_g, ai_masks, H_real_map, neck_band_real = {}, {}, {}, {}
     meta_real = {}
@@ -878,16 +885,17 @@ def prepare_clip_data(rec, ci, tag, gt_beats, wilor_model_box, parity_done_box, 
     max_fi = max(need_set)
     first_valid_fi = 40 if tag == "sk2" else 0
     for fi in range(max(max_fi, first_valid_fi) + 1):
-        ok_a, fa = cap_ai.read()
+        ok_a, fa = cap_ai.read() if cap_ai is not None else (True, None)
         ok_r, fr = cap_real.read()
         if not ok_a or not ok_r:
             break
         if fi in need_set:
-            ai_frames[fi] = fa
-            hm_a = P.decode_mask(h_ai["f"][fi])
-            if hm_a.sum() < 100 and tag == "sk2":
-                hm_a = P.decode_mask(h_ai["f"][first_valid_fi])
-            ai_masks[fi] = hm_a
+            if has_kling:
+                ai_frames[fi] = fa
+                hm_a = P.decode_mask(h_ai["f"][fi])
+                if hm_a.sum() < 100 and tag == "sk2":
+                    hm_a = P.decode_mask(h_ai["f"][first_valid_fi])
+                ai_masks[fi] = hm_a
 
             M_r = gimbal_M(P_fill[fi], 960, 540)
             H_r = M_3x3(M_r) @ P.H_from_row(P_fill[fi], wN, w12)
@@ -895,7 +903,7 @@ def prepare_clip_data(rec, ci, tag, gt_beats, wilor_model_box, parity_done_box, 
             hm_raw_polys = h_real["f"][fi] if h_real["f"][fi] else h_real["f"][first_valid_fi]
             hm_raw = P.decode_mask(hm_raw_polys).astype(np.uint8) * 255
             hm_g = cv2.warpAffine(hm_raw, M_r, (960, 540), flags=cv2.INTER_NEAREST) > 0
-            sh_g = mild_sharpen_bgr(fr_g)
+            sh_g = fr_g if already_sharp else mild_sharpen_bgr(fr_g)
             nb_r = P.poly_fill_mask(H_r, None, wN, w12, -0.02, float(P.uOf(19.0)), -0.20, 1.25) > 0
 
             hm_on_neck = hm_g & nb_r
@@ -919,7 +927,8 @@ def prepare_clip_data(rec, ci, tag, gt_beats, wilor_model_box, parity_done_box, 
             neck_band_real[fi] = nb_r
             if fi in gt_fis:
                 sheet_imgs_sharp[fi] = sh_g.copy()
-    cap_ai.release()
+    if cap_ai is not None:
+        cap_ai.release()
     cap_real.release()
 
     def ensure_wilor(mode_name, cache_file, img_dict, mask_dict, is_kling):
@@ -968,11 +977,10 @@ def prepare_clip_data(rec, ci, tag, gt_beats, wilor_model_box, parity_done_box, 
                 json.dump({str(fi): cache[str(fi)] for fi in needed_fis}, cf)
         return cache
 
-    kp_kling = ensure_wilor("kling", os.path.join(CACHE_DIR, f"{tag}_kling_sync240_wilor.json"), ai_frames, ai_masks, True)
     kp_real = ensure_wilor("real", os.path.join(CACHE_DIR, f"{tag}_real_sync240_wilor.json"), real_frames_g, real_masks_g, False)
     kp_sharp = ensure_wilor("real_sharp", os.path.join(CACHE_DIR, f"{tag}_real_sharp_sync240_wilor.json"), sharp_frames_g, real_masks_g, False)
 
-    H_inv_canon = np.linalg.inv(H_canon)
+    H_inv_canon = np.linalg.inv(H_canon) if has_kling else None
 
     def build_mode_bundle(kp_cache, img_dict, mask_dict, neck_band_obj, is_kling):
         beat_frames = []
@@ -998,55 +1006,61 @@ def prepare_clip_data(rec, ci, tag, gt_beats, wilor_model_box, parity_done_box, 
             "is_kling_flags": [is_kling] * len(beat_frames),
         }
 
-    mb_kling = build_mode_bundle(kp_kling, ai_frames, ai_masks, neck_band_canon, True)
     mb_real = build_mode_bundle(kp_real, real_frames_g, real_masks_g, neck_band_real, False)
     mb_sharp = build_mode_bundle(kp_sharp, sharp_frames_g, real_masks_g, neck_band_real, False)
 
-    # Build kling_gated (frame-by-frame accept Kling vs fallback to real_sharp)
-    bf_gated = []
-    gated_flags = []
-    n_accept = n_fallback = n_gt_accept = n_gt_fallback = 0
-    for i, b in enumerate(kept_beats):
-        fi = b["fi_sync"]
-        skel_k = mb_kling["beat_frames"][i][3]
-        skel_s = mb_sharp["beat_frames"][i][3]
-        meta = meta_real[fi]
-        w_k_med = float(np.median([skel_k[fk]["f_c"] for fk in ("1", "2", "3", "4")]))
-        w_r_med = float(np.median([skel_s[fk]["f_c"] for fk in ("1", "2", "3", "4")]))
-        f_pos_r = meta["r_med"] + 0.75
-        accept_k = (
-            abs(w_k_med - w_r_med) <= 0.85
-            and abs((w_k_med + 0.40) - f_pos_r) <= 1.30
-            and (meta["r_lo"] - 1.0 <= w_k_med <= meta["r_hi"] + 2.0)
-        )
-        is_gt = f"{b['m']}:{b['bi']}" in gt_clip_bks
-        if accept_k:
-            bf_gated.append(mb_kling["beat_frames"][i])
-            gated_flags.append(True)
-            n_accept += 1
-            if is_gt:
-                n_gt_accept += 1
-        else:
-            bf_gated.append(mb_sharp["beat_frames"][i])
-            gated_flags.append(False)
-            n_fallback += 1
-            if is_gt:
-                n_gt_fallback += 1
-
-    # Optical flow stillness/motion on clean real_sharp frames
-    runs_gated = []
-    for r_lo, r_hi, _, pm, im in mb_sharp["run_bundles"]:
-        runs_gated.append((r_lo, r_hi, bf_gated[r_lo:r_hi], pm, im))
-    mb_gated = {
-        "beat_frames": bf_gated,
-        "run_bundles": runs_gated,
-        "is_kling_flags": gated_flags,
-        "stats": {
-            "accept": n_accept, "fallback": n_fallback,
-            "gt_accept": n_gt_accept, "gt_fallback": n_gt_fallback,
-        },
+    modes = {
+        "real": mb_real,
+        "real_sharp": mb_sharp,
     }
-    print(f"[{tag}:kling_gated] All kept: accept={n_accept}, fallback={n_fallback} | Golden: accept={n_gt_accept}, fallback={n_gt_fallback}", flush=True)
+    if has_kling:
+        kp_kling = ensure_wilor("kling", os.path.join(CACHE_DIR, f"{tag}_kling_sync240_wilor.json"), ai_frames, ai_masks, True)
+        mb_kling = build_mode_bundle(kp_kling, ai_frames, ai_masks, neck_band_canon, True)
+        bf_gated = []
+        gated_flags = []
+        n_accept = n_fallback = n_gt_accept = n_gt_fallback = 0
+        for i, b in enumerate(kept_beats):
+            fi = b["fi_sync"]
+            skel_k = mb_kling["beat_frames"][i][3]
+            skel_s = mb_sharp["beat_frames"][i][3]
+            meta = meta_real[fi]
+            w_k_med = float(np.median([skel_k[fk]["f_c"] for fk in ("1", "2", "3", "4")]))
+            w_r_med = float(np.median([skel_s[fk]["f_c"] for fk in ("1", "2", "3", "4")]))
+            f_pos_r = meta["r_med"] + 0.75
+            accept_k = (
+                abs(w_k_med - w_r_med) <= 0.85
+                and abs((w_k_med + 0.40) - f_pos_r) <= 1.30
+                and (meta["r_lo"] - 1.0 <= w_k_med <= meta["r_hi"] + 2.0)
+            )
+            is_gt = f"{b['m']}:{b['bi']}" in gt_clip_bks
+            if accept_k:
+                bf_gated.append(mb_kling["beat_frames"][i])
+                gated_flags.append(True)
+                n_accept += 1
+                if is_gt:
+                    n_gt_accept += 1
+            else:
+                bf_gated.append(mb_sharp["beat_frames"][i])
+                gated_flags.append(False)
+                n_fallback += 1
+                if is_gt:
+                    n_gt_fallback += 1
+
+        runs_gated = []
+        for r_lo, r_hi, _, pm, im in mb_sharp["run_bundles"]:
+            runs_gated.append((r_lo, r_hi, bf_gated[r_lo:r_hi], pm, im))
+        mb_gated = {
+            "beat_frames": bf_gated,
+            "run_bundles": runs_gated,
+            "is_kling_flags": gated_flags,
+            "stats": {
+                "accept": n_accept, "fallback": n_fallback,
+                "gt_accept": n_gt_accept, "gt_fallback": n_gt_fallback,
+            },
+        }
+        print(f"[{tag}:kling_gated] All kept: accept={n_accept}, fallback={n_fallback} | Golden: accept={n_gt_accept}, fallback={n_gt_fallback}", flush=True)
+        modes["kling"] = mb_kling
+        modes["kling_gated"] = mb_gated
 
     ai_frames.clear()
     real_frames_g.clear()
@@ -1067,12 +1081,7 @@ def prepare_clip_data(rec, ci, tag, gt_beats, wilor_model_box, parity_done_box, 
         "key_specs": key_specs,
         "key_specs_old": key_specs_old,
         "skel_fns": skel_fns,
-        "modes": {
-            "kling": mb_kling,
-            "real": mb_real,
-            "real_sharp": mb_sharp,
-            "kling_gated": mb_gated,
-        },
+        "modes": modes,
     }
 
 
@@ -1292,12 +1301,14 @@ def main():
         ("0.  Old Live Baseline (v2)", old_pred_map, None),
     ]
 
-    pA, _ = run_ablation(
-        clips_data, "kling", base_grips_old, use_old_key=True,
-        v3_key_mode=False, use_struck_audio=False, use_lookalike=False, use_coarse_pos=False,
-        aud_weight=1.40, vis_weight=1.0, filter_sb_skel=False,
-    )
-    ablation_specs.append(("A.  Sync -240ms only (Kling + base + old Dm)", pA, None))
+    has_kling = ("kling" in sk1_data["modes"]) and ("kling" in sk2_data["modes"])
+    if has_kling:
+        pA, _ = run_ablation(
+            clips_data, "kling", base_grips_old, use_old_key=True,
+            v3_key_mode=False, use_struck_audio=False, use_lookalike=False, use_coarse_pos=False,
+            aud_weight=1.40, vis_weight=1.0, filter_sb_skel=False,
+        )
+        ablation_specs.append(("A.  Sync -240ms only (Kling + base + old Dm)", pA, None))
 
     pB, _ = run_ablation(
         clips_data, "real_sharp", rule_grips_v30, use_old_key=False,
@@ -1334,19 +1345,21 @@ def main():
     )
     ablation_specs.append(("E2. Full v3.2 (real_sharp)", pE2, info_E2))
 
-    pE3, _ = run_ablation(
-        clips_data, "kling", rule_grips_v31, grip_to_cid=grip_to_cid, use_old_key=False,
-        v3_key_mode=True, use_struck_audio=True, use_lookalike=True, use_coarse_pos=True,
-        aud_weight=1.90, vis_weight=0.85, filter_sb_skel=True,
-    )
-    ablation_specs.append(("E3. Full v3.2 (kling)", pE3, None))
+    info_E4 = None
+    if has_kling:
+        pE3, _ = run_ablation(
+            clips_data, "kling", rule_grips_v31, grip_to_cid=grip_to_cid, use_old_key=False,
+            v3_key_mode=True, use_struck_audio=True, use_lookalike=True, use_coarse_pos=True,
+            aud_weight=1.90, vis_weight=0.85, filter_sb_skel=True,
+        )
+        ablation_specs.append(("E3. Full v3.2 (kling)", pE3, None))
 
-    pE4, info_E4 = run_ablation(
-        clips_data, "kling_gated", rule_grips_v31, grip_to_cid=grip_to_cid, use_old_key=False,
-        v3_key_mode=True, use_struck_audio=True, use_lookalike=True, use_coarse_pos=True,
-        aud_weight=1.90, vis_weight=0.85, filter_sb_skel=True,
-    )
-    ablation_specs.append(("E4. Full v3.2 (kling_gated)", pE4, info_E4))
+        pE4, info_E4 = run_ablation(
+            clips_data, "kling_gated", rule_grips_v31, grip_to_cid=grip_to_cid, use_old_key=False,
+            v3_key_mode=True, use_struck_audio=True, use_lookalike=True, use_coarse_pos=True,
+            aud_weight=1.90, vis_weight=0.85, filter_sb_skel=True,
+        )
+        ablation_specs.append(("E4. Full v3.2 (kling_gated)", pE4, info_E4))
 
     rows = [(lbl, eval_predictions(gt_beats, pm)) for lbl, pm, _ in ablation_specs]
 
@@ -1368,15 +1381,20 @@ def main():
         )
     print("=" * 134)
 
-    gated_stats = {
-        "sk1": sk1_data["modes"]["kling_gated"]["stats"],
-        "sk2": sk2_data["modes"]["kling_gated"]["stats"],
-    }
-    print(f"\nkling_gated stats: {json.dumps(gated_stats)}", flush=True)
+    gated_stats = {}
+    if has_kling:
+        gated_stats = {
+            "sk1": sk1_data["modes"]["kling_gated"]["stats"],
+            "sk2": sk2_data["modes"]["kling_gated"]["stats"],
+        }
+        print(f"\nkling_gated stats: {json.dumps(gated_stats)}", flush=True)
 
     ev_E2 = dict(rows)["E2. Full v3.2 (real_sharp)"]
-    ev_E4 = dict(rows)["E4. Full v3.2 (kling_gated)"]
-    use_e4 = (ev_E4["ex"], ev_E4["near"], ev_E4["top3_ex"]) >= (ev_E2["ex"], ev_E2["near"], ev_E2["top3_ex"])
+    if has_kling:
+        ev_E4 = dict(rows)["E4. Full v3.2 (kling_gated)"]
+        use_e4 = (ev_E4["ex"], ev_E4["near"], ev_E4["top3_ex"]) >= (ev_E2["ex"], ev_E2["near"], ev_E2["top3_ex"])
+    else:
+        use_e4 = False
     best_lbl = "E4. Full v3.2 (kling_gated)" if use_e4 else "E2. Full v3.2 (real_sharp)"
     best_info = info_E4 if use_e4 else info_E2
 
@@ -1388,11 +1406,9 @@ def main():
     for gb in gt_beats:
         key = (gb["clip"], gb["beatKey"])
         b_meta, rk2 = info_E2[key]
-        _, rk4 = info_E4[key]
         fi = b_meta["fi_sync"]
         m2 = float(rk2[0][3]["tot"]) - (float(rk2[1][3]["tot"]) if len(rk2) > 1 else -999.0)
-        m4 = float(rk4[0][3]["tot"]) - (float(rk4[1][3]["tot"]) if len(rk4) > 1 else -999.0)
-        out_beats.append({
+        item = {
             "id": gb["id"],
             "clip": gb["clip"],
             "beatKey": gb["beatKey"],
@@ -1402,10 +1418,14 @@ def main():
             "true_tab": gb["tab"],
             "true_is_single_bass": gb["is_single_bass"],
             "E2_top3": _format_top3_list(rk2),
-            "E4_top3": _format_top3_list(rk4),
             "E2_margin": round(m2, 4),
-            "E4_margin": round(m4, 4),
-        })
+        }
+        if info_E4 is not None:
+            _, rk4 = info_E4[key]
+            m4 = float(rk4[0][3]["tot"]) - (float(rk4[1][3]["tot"]) if len(rk4) > 1 else -999.0)
+            item["E4_top3"] = _format_top3_list(rk4)
+            item["E4_margin"] = round(m4, 4)
+        out_beats.append(item)
 
     out_json_path = os.path.join(CACHE_DIR, "v32_results.json")
     with open(out_json_path, "w", encoding="utf-8") as f:
