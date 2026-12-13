@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Build data/golden_review.json and pipeline/v2/golden_review_key.json for the
+blind 72-beat Golden Grip Review across all 4 clips (sk1, sk2, tom1, tom2).
+"""
+import json
+import os
+import pickle
+import random
+import subprocess
+import sys
+
+import cv2
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, HERE)
+
+import poc_grip_solver_sk1 as P  # noqa: E402
+from build_ab_widget_data import draw_neck_crop_b64  # noqa: E402
+from build_gh_ab_v2 import render_bar_spec_b64  # noqa: E402
+from grip_library_experiments import ABSTAIN  # noqa: E402
+from rebuild_fullneck_ai import M_3x3, gimbal_M  # noqa: E402
+from rollout_marg6_gimbal import fill_poses  # noqa: E402
+
+SEED = 20261213
+PC_NAMES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
+
+CLIP_CONFIGS = [
+    ("sk1", "Skinner 1", "skinner", 1, 0, "sk1", 0, True, (5, 4, 11)),
+    ("sk2", "Skinner 2", "skinner", 1, 1, "sk1", 1, True, (6, 4, 10)),
+    ("tom1", "Tom 1", "tom", 0, 0, "tom", 2, False, (5, 3, 10)),
+    ("tom2", "Tom 2", "tom", 0, 1, "tom", 3, False, (4, 2, 8)),
+]
+
+
+def clip_of(fk, m):
+    if fk == "tom":
+        return "tom1" if m <= 13 else "tom2"
+    return "sk1" if m <= 36 else "sk2"
+
+
+def load_pre_audit(fk):
+    raw = subprocess.check_output(
+        ["git", "show", f"4fc4c7c:data/voicings/{fk}.json"],
+        cwd=REPO,
+    )
+    return json.loads(raw.decode("utf-8"))
+
+
+def main():
+    rng = random.Random(SEED)
+
+    raw_js = open(os.path.join(REPO, "data/recordings.js"), "r", encoding="utf-8").read()
+    recs = json.loads(raw_js[raw_js.index("["):raw_js.rindex("]") + 1])
+
+    cur_vo = {
+        fk: json.load(open(os.path.join(REPO, f"data/voicings/{fk}.json"), "r", encoding="utf-8"))
+        for fk in ("sk1", "tom")
+    }
+    pre_vo = {fk: load_pre_audit(fk) for fk in ("sk1", "tom")}
+    ov = json.load(open(os.path.join(HERE, "visual_audit_overrides.json"), "r", encoding="utf-8"))
+    caps = pickle.load(open(os.path.join(HERE, "solver_inputs_cache.pkl"), "rb"))
+
+    audio_bank = {}
+    items = []
+    key_items = []
+    counts_by_clip = {}
+    counts_by_stratum = {"fix": 0, "low_margin": 0, "kept": 0}
+
+    def ensure_bar_audio(rec_key, rec, m_obj):
+        akey = f"{rec_key}_M{m_obj['num']}"
+        if akey in audio_bank:
+            return akey
+        beats_m = m_obj["beats"]
+        m_t0 = max(0.0, float(beats_m[0]["t"]) - 0.12)
+        m_t1 = float(beats_m[-1]["end"]) + 0.18
+        dur = min(3.2, max(1.4, m_t1 - m_t0))
+        prefix = "media/margaret1" if rec_key == "skinner" else "media/tom"
+        g100_fs = os.path.join(REPO, rec["audio"]["guitar"].split("?")[0])
+        audio_bank[akey] = {
+            "t0": round(m_t0, 3),
+            "dur": round(dur, 3),
+            "g100": f"{prefix}_guitar.mp3?v=2",
+            "g50": f"{prefix}_guitar_50.mp3?v=2",
+            "m100": f"{prefix}_mix.mp3?v=2",
+            "m50": f"{prefix}_mix_50.mp3?v=2",
+            "spec": render_bar_spec_b64(g100_fs, m_t0, dur),
+        }
+        return akey
+
+    for tag, clip_label, rec_key, rec_idx, clip_idx, fk, cap_idx, is_canon, quotas in CLIP_CONFIGS:
+        rec = recs[rec_idx]
+        clip = rec["hdClips"][clip_idx]
+        bt = rec["boardTracks"]
+        wN, w12 = bt["wNut"], bt["w12"]
+        m_map = {int(m["num"]): m for m in rec["measures"]}
+        cap = caps[cap_idx]
+        aud = cap["aud"]
+
+        # Map (m, sub) -> (key_pc, is_minor)
+        key_lookup = {}
+        if cap.get("key_specs") is not None:
+            for bf, ks in zip(cap["beat_frames"], cap["key_specs"]):
+                parts = bf[0].split()
+                key_lookup[(int(parts[0][1:]), parts[1])] = (int(ks[0]), bool(ks[1]))
+
+        # Partition non-abstain beats of this clip into 3 strata
+        strata = {"fix": [], "low_margin": [], "kept": []}
+        cur_beats = cur_vo[fk]["beats"]
+        pre_beats = pre_vo[fk]["beats"]
+        abstain_set = ABSTAIN[fk]
+        ov_keys = ov[fk]
+
+        clip_keys = [
+            k for k, b in cur_beats.items()
+            if clip_of(fk, int(b["m"])) == tag and k not in abstain_set
+        ]
+        clip_keys.sort(key=lambda k: (int(cur_beats[k]["m"]), int(cur_beats[k]["bi"])))
+
+        for k in clip_keys:
+            pc = pre_beats[k]["cands"]
+            margin = float(pc[0]["pr"]) - (float(pc[1]["pr"]) if len(pc) > 1 else 0.0)
+            if k in ov_keys:
+                strata["fix"].append((k, margin))
+            elif margin < 0.08:
+                strata["low_margin"].append((k, margin))
+            else:
+                strata["kept"].append((k, margin))
+
+        # Draw quotas, preferring unused half-bars (m, bi // 2) first
+        used_half_bars = set()
+        selected = []  # list of (k, stratum, margin)
+        for s_name, q in zip(("fix", "low_margin", "kept"), quotas):
+            pool = list(strata[s_name])
+            rng.shuffle(pool)
+            picked = []
+            leftovers = []
+            for k, margin in pool:
+                b = cur_beats[k]
+                hb = (int(b["m"]), int(b["bi"]) // 2)
+                if hb not in used_half_bars and len(picked) < q:
+                    picked.append((k, s_name, margin))
+                    used_half_bars.add(hb)
+                else:
+                    leftovers.append((k, margin))
+            for k, margin in leftovers:
+                if len(picked) >= q:
+                    break
+                b = cur_beats[k]
+                hb = (int(b["m"]), int(b["bi"]) // 2)
+                picked.append((k, s_name, margin))
+                used_half_bars.add(hb)
+            assert len(picked) == q, f"{tag} {s_name}: needed {q}, got {len(picked)}"
+            selected.extend(picked)
+
+        # Sort selected beats cleanly by (m, bi)
+        selected.sort(key=lambda x: (int(cur_beats[x[0]]["m"]), int(cur_beats[x[0]]["bi"])))
+
+        cap_ai = cv2.VideoCapture(os.path.join(REPO, clip["aiSrc"].split("?")[0]))
+        cap_real = cv2.VideoCapture(os.path.join(REPO, clip["src"].split("?")[0]))
+        P_fill = fill_poses(clip["p"])
+        H_canon = P.H_from_row(clip["aiCanonPose"], wN, w12) if is_canon else None
+
+        counts_by_clip[tag] = len(selected)
+        for k, s_name, margin in selected:
+            counts_by_stratum[s_name] += 1
+            b = cur_beats[k]
+            pb = pre_beats[k]
+            m_num = int(b["m"])
+            bi_num = int(b["bi"])
+            fi = int(b["fi"])
+            sub = b["sub"]
+            role = str(b.get("role", "boom")).upper()
+
+            # Blind union of pre-audit top-4 and audited top-1, deduped by tab, shuffled
+            pre4 = pb["cands"][:4]
+            cur0 = b["cands"][0]
+            seen_tabs = set()
+            opts = []
+            for c in pre4 + [cur0]:
+                t = c["tab"]
+                if t in seen_tabs:
+                    continue
+                seen_tabs.add(t)
+                opts.append({
+                    "name": c["name"],
+                    "tab": t,
+                    "frets": [int(x) for x in c["frets"]],
+                })
+            rng.shuffle(opts)
+
+            # Neck crops (560x182)
+            cap_ai.set(cv2.CAP_PROP_POS_FRAMES, fi)
+            ok_a, fr_ai = cap_ai.read()
+            assert ok_a, f"{tag} failed reading ai frame {fi}"
+            if is_canon:
+                fr_ai_crop_src = fr_ai
+                H_ai = H_canon
+            else:
+                M_a = gimbal_M(P_fill[fi], 960, 540)
+                H_ai = M_3x3(M_a) @ P.H_from_row(P_fill[fi], wN, w12)
+                fr_ai_crop_src = cv2.warpAffine(
+                    fr_ai, M_a, (960, 540), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+                )
+            img_ai = draw_neck_crop_b64(fr_ai_crop_src, H_ai, wN, w12, target_w=560, target_h=182)
+
+            real_fi = min(len(P_fill) - 1, fi)
+            cap_real.set(cv2.CAP_PROP_POS_FRAMES, real_fi)
+            ok_r, fr_real = cap_real.read()
+            assert ok_r, f"{tag} failed reading real frame {real_fi}"
+            M_r = gimbal_M(P_fill[real_fi], 960, 540)
+            H_r = M_3x3(M_r) @ P.H_from_row(P_fill[real_fi], wN, w12)
+            fr_real_g = cv2.warpAffine(
+                fr_real, M_r, (960, 540), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+            )
+            img_real = draw_neck_crop_b64(fr_real_g, H_r, wN, w12, target_w=560, target_h=182)
+
+            akey = ensure_bar_audio(rec_key, rec, m_map[m_num])
+            a_bank = audio_bank[akey]
+            a_t0 = a_bank["t0"]
+            a_item = aud[fi]
+            beat_start_rel = round(max(0.0, float(a_item["t_snap"]) - a_t0), 3)
+            beat_end_rel = round(max(beat_start_rel + 0.08, float(a_item["t_stop"]) - a_t0), 3)
+            assert 0.0 <= beat_start_rel < beat_end_rel <= a_bank["dur"] + 0.05, (
+                f"{tag} {k}: bounds ({beat_start_rel}, {beat_end_rel}) vs dur {a_bank['dur']}"
+            )
+
+            pc, is_minor = key_lookup.get((m_num, sub), (int(cap["key_pc"]), bool(cap["is_minor"])))
+            key_str = f"Key of {PC_NAMES[pc]}{'m' if is_minor else ''}"
+
+            item_id = f"{tag}_{m_num}_{bi_num}"
+            items.append({
+                "id": item_id,
+                "clip": tag,
+                "clipLabel": clip_label,
+                "beatKey": k,
+                "m": m_num,
+                "bi": bi_num,
+                "sub": sub,
+                "role": role,
+                "key": key_str,
+                "audioKey": akey,
+                "beatStart": beat_start_rel,
+                "beatEnd": beat_end_rel,
+                "peaks": a_item["peaks_str"],
+                "imgReal": img_real,
+                "imgAi": img_ai,
+                "options": opts,
+            })
+
+            key_items.append({
+                "id": item_id,
+                "clip": tag,
+                "fk": fk,
+                "beatKey": k,
+                "m": m_num,
+                "bi": bi_num,
+                "sub": sub,
+                "stratum": s_name,
+                "pre_top1_tab": pre4[0]["tab"],
+                "pre_top1_name": pre4[0]["name"],
+                "pre_margin": round(margin, 4),
+                "audit_top1_tab": cur0["tab"],
+                "audit_top1_name": cur0["name"],
+                "shuffled_tabs": [o["tab"] for o in opts],
+            })
+
+        cap_ai.release()
+        cap_real.release()
+
+    out_public = os.path.join(REPO, "data/golden_review.json")
+    with open(out_public, "w", encoding="utf-8") as f:
+        json.dump({"version": 1, "audio": audio_bank, "items": items}, f, separators=(",", ":"))
+
+    out_key = os.path.join(HERE, "golden_review_key.json")
+    with open(out_key, "w", encoding="utf-8") as f:
+        json.dump({
+            "seed": SEED,
+            "counts": {
+                "total": len(items),
+                "by_clip": counts_by_clip,
+                "by_stratum": counts_by_stratum,
+            },
+            "items": key_items,
+        }, f, indent=2)
+
+    size_kb = os.path.getsize(out_public) / 1024.0
+    print(f"Saved {out_public} ({size_kb:.1f} KB), {len(items)} items")
+    print(f"Saved {out_key}")
+    print(f"By clip: {counts_by_clip} | By stratum: {counts_by_stratum}")
+
+
+if __name__ == "__main__":
+    main()
