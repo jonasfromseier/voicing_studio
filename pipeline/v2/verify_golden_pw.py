@@ -60,12 +60,25 @@ async def main():
 
             await pg.goto("http://127.0.0.1:8776/golden.html", wait_until="networkidle")
             await pg.wait_for_selector("#cardBox:not(.hidden)")
+            await pg.wait_for_selector("#btnFramePrev:not([disabled])")
             await check_images_and_overflow(pg, "Desktop-init")
 
             pos0 = await pg.inner_text("#posCounter")
             assert pos0 == "1 / 72", f"Expected 1 / 72, got {pos0}"
             done0 = await pg.inner_text("#cntDone")
             assert done0 == "0 / 72", f"Expected 0 / 72, got {done0}"
+            assert await pg.inner_text("#frameInfo") == "0 ms (beat)"
+
+            # Frame stepper check: step back 1 frame, verify src updates and naturalWidth > 0, then return to 0
+            srcs0 = await pg.evaluate("Array.from(document.querySelectorAll('#imgGrid img')).map(i => i.src)")
+            await pg.click("#btnFramePrev")
+            finfo_m1 = await pg.inner_text("#frameInfo")
+            assert "-40 ms" in finfo_m1, f"Expected -40 ms in frameInfo, got {finfo_m1}"
+            srcs_m1 = await pg.evaluate("Array.from(document.querySelectorAll('#imgGrid img')).map(i => [i.src, i.naturalWidth, i.naturalHeight])")
+            assert all(w > 0 and h > 0 for _, w, h in srcs_m1), f"Broken -1f images: {srcs_m1}"
+            assert srcs_m1[0][0] != srcs0[0] and srcs_m1[1][0] != srcs0[1], "Images did not change on -1f step!"
+            await pg.click('.foff-btn[data-foff="0"]')
+            assert await pg.inner_text("#frameInfo") == "0 ms (beat)"
 
             # Hear button on option 1
             await pg.click('[data-synth="0"]')
@@ -146,6 +159,7 @@ async def main():
 
             await mpg.goto("http://127.0.0.1:8776/golden.html", wait_until="networkidle")
             await mpg.wait_for_selector("#cardBox:not(.hidden)")
+            await mpg.wait_for_selector("#btnFramePrev:not([disabled])")
             await check_images_and_overflow(mpg, "Mobile-init")
             assert await mpg.inner_text("#posCounter") == "1 / 72"
             await mpg.screenshot(path=os.path.join(ART, "golden_review_mobile.png"), full_page=True)
