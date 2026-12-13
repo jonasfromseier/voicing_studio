@@ -1132,6 +1132,9 @@
       const VOICING_FILES = {
         tom_anderson_auld_resting_chair: "data/voicings/tom.json?v=12",
         margaret_robertson_set1: "data/voicings/sk1.json?v=16",
+        margaret_robertson_set2: "data/voicings/tj.json?v=1",
+        margaret_robertson_reels: "data/voicings/reels.json?v=1",
+        margaret_robertson_jigs: "data/voicings/jigs.json?v=1",
       };
       const voicingCache = {};
       let showTabChords = true;
@@ -3341,11 +3344,20 @@
           rlist.appendChild(b);
         });
 
-        measures = (rec.measures || []).map((m, mi) => ({
-          num: m.num, start: m.start, end: m.end,
-          voicings: m.voicings || null,
-          beats: (m.beats || []).map(b => ({ ...b, mi })),
-        }));
+        measures = (rec.measures || []).map((m, mi) => {
+          const rawB = m.beats || [];
+          return {
+            num: m.num, start: m.start, end: m.end,
+            voicings: m.voicings || null,
+            beats: rawB.map((b, bi) => ({
+              ...b,
+              mi,
+              role: (b.role || b.type || (bi % 2 ? "chik" : "boom")).toLowerCase(),
+              sub: b.sub || b.lbl || String(Math.floor(bi / 2) + 1) + (bi % 2 ? "&" : ""),
+              end: b.end != null ? b.end : (bi + 1 < rawB.length ? rawB[bi + 1].t : m.end),
+            })),
+          };
+        });
         flatBeats = [];
         measures.forEach((m, mi) => m.beats.forEach(b => { b.idx = flatBeats.length; flatBeats.push(b); }));
         activeMeasureIdx = 0;
