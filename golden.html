@@ -95,6 +95,32 @@
       padding: 2px 6px; font-size: 11px; color: #f3f5f8; text-shadow: 0 1px 3px #000; pointer-events: none; user-select: none;
     }
 
+    .det-box { border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .det-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .det-lbl {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.03em; min-width: 108px;
+    }
+    .note-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .note-pill {
+      display: inline-flex; align-items: baseline; gap: 4px;
+      padding: 3px 8px; border-radius: 7px; font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+    }
+    .note-pill.bass {
+      border-color: var(--accent); background: rgba(249, 115, 22, 0.16); color: #fed7aa; font-weight: 700;
+    }
+    .note-pill.boom {
+      border-color: rgba(249, 115, 22, 0.45); background: rgba(249, 115, 22, 0.07); color: #fdba74;
+    }
+    .note-pill.hi {
+      border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.14); color: #dcfce7;
+    }
+    .note-pill.mid { border-color: #475569; background: var(--surface); color: var(--fg); }
+    .note-pill.lo { border-color: var(--border); background: var(--bg); color: var(--muted); }
+    .note-pill .pct { font-size: 10px; opacity: 0.78; font-weight: 400; }
+
     .opt-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 620px) { .opt-grid { grid-template-columns: 1fr 1fr; } }
     .slot {
@@ -183,7 +209,6 @@
             <span id="beatTitle" style="font-size:15px;font-weight:700;"></span>
             <span id="beatKey" class="pill muted"></span>
           </div>
-          <div id="beatPeaks" class="mono muted" style="font-size:12px;margin-top:4px;"></div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button id="btnPrev" class="btn" type="button">← Prev</button>
@@ -235,6 +260,7 @@
             <span>Bar end</span>
           </div>
         </div>
+        <div id="detectedAudio" class="det-box"></div>
       </div>
 
       <!-- Candidate Grips Grid -->
@@ -612,12 +638,28 @@
       if (!item) return;
       $("beatTitle").textContent = `${item.clipLabel} · Bar ${item.m}, Beat ${item.sub} (${item.role})`;
       $("beatKey").textContent = item.key;
-      $("beatPeaks").textContent = "Notes heard: " + (item.peaks || "")
-        .replace(/MIDI Bass:\s*/g, "bass ")
-        .replace(/\| Notes:\s*/g, "· ")
-        .replace(/\([0-9.]+\)/g, "")
-        .replace(/\s+/g, " ").trim();
       $("posCounter").textContent = `${state.idx + 1} / ${list.length}`;
+
+      const bassPills = [];
+      if (item.bass) {
+        bassPills.push(`<span class="note-pill bass"><strong>${escHtml(item.bass.note)}</strong><span class="pct">${item.bass.pct}%</span></span>`);
+      } else {
+        bassPills.push(`<span class="note-pill lo">None on this stroke</span>`);
+      }
+      if (item.role === "CHIK" && item.boomBass) {
+        bassPills.push(`<span class="note-pill boom">Prev boom: <strong>${escHtml(item.boomBass.note)}</strong><span class="pct">${item.boomBass.pct}%</span></span>`);
+      }
+      const notesList = item.notes || [];
+      const notePills = notesList.length
+        ? notesList.map(n => {
+            const tier = n.pct >= 50 ? "hi" : (n.pct >= 30 ? "mid" : "lo");
+            return `<span class="note-pill ${tier}"><strong>${escHtml(n.note)}</strong><span class="pct">${n.pct}%</span></span>`;
+          }).join("")
+        : `<span class="note-pill lo">None detected</span>`;
+      $("detectedAudio").innerHTML = `
+        <div class="det-row"><span class="det-lbl">Bass heard</span><div class="note-pills">${bassPills.join("")}</div></div>
+        <div class="det-row"><span class="det-lbl">Notes detected</span><div class="note-pills">${notePills}</div></div>
+      `;
 
       const ig = $("imgGrid");
       ig.className = "imgs" + (state.imgMode === "both" ? " both" : "");
@@ -827,7 +869,7 @@
       }
     });
 
-    fetch("data/golden_review.json?v=1")
+    fetch("data/golden_review.json?v=2")
       .then(r => {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();

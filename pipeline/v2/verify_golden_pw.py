@@ -16,12 +16,17 @@ async def check_images_and_overflow(pg, label):
         const doc = document.documentElement;
         const imgs = Array.from(document.querySelectorAll('#imgGrid img'));
         const spec = document.getElementById('barSpec');
+        const det = document.getElementById('detectedAudio');
+        const rows = det ? Array.from(det.querySelectorAll('.det-row')).map(r => r.querySelector('.det-lbl')?.textContent?.trim() || '') : [];
+        const pills = det ? Array.from(det.querySelectorAll('.note-pill')).map(el => el.textContent.trim()) : [];
         return {
             scrollWidth: doc.scrollWidth,
             clientWidth: doc.clientWidth,
             nImgs: imgs.length,
             imgDims: imgs.map(im => [im.naturalWidth, im.naturalHeight]),
             specDims: spec ? [spec.naturalWidth, spec.naturalHeight] : [0, 0],
+            detRows: rows,
+            detPills: pills,
         };
     })()""")
     print(f"[{label}] layout:", info)
@@ -29,6 +34,9 @@ async def check_images_and_overflow(pg, label):
     assert info["nImgs"] == 2, f"{label} expected 2 images in Both mode: {info}"
     assert all(w > 0 and h > 0 for w, h in info["imgDims"]), f"{label} broken neck img: {info}"
     assert info["specDims"][0] > 0 and info["specDims"][1] > 0, f"{label} broken spec img: {info}"
+    assert info["detRows"] == ["BASS HEARD", "NOTES DETECTED"] or [r.upper() for r in info["detRows"]] == ["BASS HEARD", "NOTES DETECTED"], f"{label} bad det rows: {info}"
+    assert len(info["detPills"]) >= 2, f"{label} expected note pills: {info}"
+    assert any("Prev boom:" in p for p in info["detPills"]), f"{label} expected Prev boom pill on card 1 (CHIK): {info}"
 
 
 async def main():

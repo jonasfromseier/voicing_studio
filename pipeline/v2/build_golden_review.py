@@ -25,6 +25,7 @@ from rollout_marg6_gimbal import fill_poses  # noqa: E402
 
 SEED = 20261213
 PC_NAMES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
+NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 
 CLIP_CONFIGS = [
     ("sk1", "Skinner 1", "skinner", 1, 0, "sk1", 0, True, (5, 4, 11)),
@@ -32,6 +33,28 @@ CLIP_CONFIGS = [
     ("tom1", "Tom 1", "tom", 0, 0, "tom", 2, False, (5, 3, 10)),
     ("tom2", "Tom 2", "tom", 0, 1, "tom", 3, False, (4, 2, 8)),
 ]
+
+
+def midi_str(m):
+    return f"{NOTE_NAMES[m % 12]}{m // 12 - 1}"
+
+
+def extract_detected_audio(p_midi):
+    bass = None
+    for m in range(40, 65):
+        p = float(p_midi[m - 21])
+        if p >= 0.28:
+            bass = {"note": midi_str(m), "midi": int(m), "pct": int(round(p * 100))}
+            break
+    hits = [
+        (float(p_midi[m - 21]), m)
+        for m in range(40, 77)
+        if float(p_midi[m - 21]) >= 0.18
+    ]
+    hits.sort(key=lambda x: (-x[0], x[1]))
+    top8 = sorted(hits[:8], key=lambda x: x[1])
+    notes = [{"note": midi_str(m), "midi": int(m), "pct": int(round(p * 100))} for p, m in top8]
+    return bass, notes
 
 
 def clip_of(fk, m):
@@ -229,6 +252,15 @@ def main():
             pc, is_minor = key_lookup.get((m_num, sub), (int(cap["key_pc"]), bool(cap["is_minor"])))
             key_str = f"Key of {PC_NAMES[pc]}{'m' if is_minor else ''}"
 
+            bass, notes = extract_detected_audio(a_item["P_midi"])
+            boom_bass = None
+            if role == "CHIK" and bi_num > 0:
+                prev_k = f"{m_num}:{bi_num - 1}"
+                if prev_k in cur_beats:
+                    prev_fi = int(cur_beats[prev_k]["fi"])
+                    if prev_fi in aud:
+                        boom_bass, _ = extract_detected_audio(aud[prev_fi]["P_midi"])
+
             item_id = f"{tag}_{m_num}_{bi_num}"
             items.append({
                 "id": item_id,
@@ -244,6 +276,9 @@ def main():
                 "beatStart": beat_start_rel,
                 "beatEnd": beat_end_rel,
                 "peaks": a_item["peaks_str"],
+                "bass": bass,
+                "boomBass": boom_bass,
+                "notes": notes,
                 "imgReal": img_real,
                 "imgAi": img_ai,
                 "options": opts,

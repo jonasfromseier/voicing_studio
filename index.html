@@ -776,13 +776,51 @@
     }
     .vp-peaks {
       font-family: ui-monospace, Menlo, monospace;
-      font-size: 10px;
+      font-size: 10.5px;
       color: #9ca3af;
-      margin-bottom: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin-bottom: 7px;
+      white-space: normal;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
+    .vp-pk-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .vp-pk-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: #9ca3af;
+      min-width: 40px;
+    }
+    .vp-pk-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #353944;
+      background: #161920;
+      color: #e5e7eb;
+      font-size: 10.5px;
+    }
+    .vp-pk-pill.bass {
+      border-color: rgba(249, 115, 22, 0.7);
+      background: rgba(249, 115, 22, 0.16);
+      color: #fed7aa;
+      font-weight: 700;
+    }
+    .vp-pk-pill.hi {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+      color: #dcfce7;
+    }
+    .vp-pk-pill.mid { border-color: #4b5563; background: #1c202a; color: #f3f4f6; }
+    .vp-pk-pill.lo { border-color: #2c303a; background: #14171d; color: #9ca3af; }
+    .vp-pk-pill .pct { font-size: 9px; opacity: 0.78; font-weight: 400; }
     .vp-svg-wrap {
       background: #141821;
       border: 1px solid #353944;
@@ -2697,6 +2735,36 @@
         if (msg) showToast(msg);
       }
 
+      function renderDetectedPeaksHtml(peaksStr) {
+        const raw = String(peaksStr || "").trim();
+        if (!raw) return "";
+        const parseTokens = s => {
+          const out = [];
+          const re = /([A-G][#b]?-?\d+)\(([0-9.]+)\)/g;
+          let m;
+          while ((m = re.exec(s)) !== null) {
+            out.push({ note: m[1], pct: Math.round(parseFloat(m[2]) * 100) });
+          }
+          return out;
+        };
+        const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const parts = raw.split("|");
+        const bassPart = parts[0] || "";
+        const notesPart = parts.slice(1).join("|");
+        const bassHits = parseTokens(bassPart);
+        const noteHits = parseTokens(notesPart);
+        const bassHtml = bassHits.length
+          ? bassHits.map(b => `<span class="vp-pk-pill bass">${esc(b.note)}<span class="pct">${b.pct}%</span></span>`).join("")
+          : `<span class="vp-pk-pill lo">None</span>`;
+        const notesHtml = noteHits.length
+          ? noteHits.map(n => {
+              const tier = n.pct >= 50 ? "hi" : (n.pct >= 30 ? "mid" : "lo");
+              return `<span class="vp-pk-pill ${tier}">${esc(n.note)}<span class="pct">${n.pct}%</span></span>`;
+            }).join("")
+          : `<span class="vp-pk-pill lo">None</span>`;
+        return `<div class="vp-pk-row"><span class="vp-pk-lbl">Bass:</span>${bassHtml}</div><div class="vp-pk-row"><span class="vp-pk-lbl">Notes:</span>${notesHtml}</div>`;
+      }
+
       function renderVoicingPopover() {
         const pop = $("popVoicing");
         if (!pop || !vpState) return;
@@ -2745,7 +2813,7 @@
           <div class="vp-beat-strip">${beatPillsHtml}</div>
           <select id="vpSelect" class="vp-select" aria-label="Choose chord voicing">${selectOpts}</select>
           <div class="vp-cand-list">${candRows}</div>
-          <div class="vp-peaks">${bv.raw.peaks || ""}</div>
+          <div class="vp-peaks">${renderDetectedPeaksHtml(bv.raw.peaks)}</div>
           <div id="vpSvgWrap" class="vp-svg-wrap">${renderEditorSvg(vpState.draftFrets, vpState.draftWinLo, vpState.draftFg, bv.edited)}</div>
           <div class="vp-edit-row">
             <input id="vpChordName" type="text" class="vp-name-inp" value="${vpState.draftName.replace(/"/g, "&quot;")}" aria-label="Chord name" />
