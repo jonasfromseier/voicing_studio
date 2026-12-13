@@ -1,6 +1,6 @@
 """Roll out the upgraded WiLoR 3D + >1-fret pairwise + BS-RoFormer/Apollo audio + motion-gated
 BOOM<->CHIK voicing solver to:
-  --target sk2 : margaret_robertson_set1 hdClips[1] (M60 2 .. M75, A Major -> D Minor modulation)
+  --target sk2 : margaret_robertson_set1 hdClips[1] (M60 2 .. M75, A Major -> Bb Major modulation)
                  merged cleanly with existing sk1 beats into data/voicings/sk1.json
   --target tom : tom_anderson_auld_resting_chair hdClips[0] (tom1 M4..M12) + hdClips[1] (tom2 M22..M27)
                  (D Major, gimbaled monochrome frames), saved into data/voicings/tom.json
@@ -230,8 +230,8 @@ def run_sk2(recs, grips):
         kp2d = np.array(wilor_cache[str(b["fi"])], dtype=np.float64)
         skel, fw_lo, fw_hi = P.extract_wilor_skeleton(kp2d, H_inv, wN, w12)
         beat_frames.append((b["bname"], b["fi"], b["role"], skel, fw_lo, fw_hi))
-        # M60..M66 = A Major (9, False); M67..M75 = D Minor (2, True)
-        key_specs.append((9, False) if b["m"] <= 66 else (2, True))
+        # M60..M66 = A Major (9, False); M67..M75 = Bb Major (10, False)
+        key_specs.append((9, False) if b["m"] <= 66 else (10, False))
 
     # Measure fretboard hand stillness on canonical AI frames
     frames_gray = {}
@@ -252,7 +252,7 @@ def run_sk2(recs, grips):
         os.path.join(SCRATCH, "fiddle_skel_skinner.json"),
         rec,
         os.path.join(REPO, rec["audio"]["violin"].split("?")[0]),
-        key_fn=lambda mn: (2, True) if mn >= 67 else (9, False),
+        key_fn=lambda mn: (10, False) if mn >= 67 else (9, False),
         all_beats=all_beats,
         strength=0.45,
     )
@@ -271,7 +271,7 @@ def run_sk2(recs, grips):
     payload = {
         "recId": rec["id"],
         "clipTag": "sk1+sk2",
-        "key": "A Major / D Minor",
+        "key": "A Major / Bb Major",
         "keyPc": 9,
         "t0": existing.get("t0", 57.0),
         "t1": t1_clip,
@@ -281,13 +281,13 @@ def run_sk2(recs, grips):
         json.dump(payload, f, separators=(",", ":"))
     print(f"[sk2] Merged into {sk1_json_p} ({len(merged_beats)} total beats, {os.path.getsize(sk1_json_p)} bytes)", flush=True)
 
-    print("\n=== sk2 PROGRESSION SUMMARY (M60..M66 A Major | M67..M75 D Minor) ===")
+    print("\n=== sk2 PROGRESSION SUMMARY (M60..M66 A Major | M67..M75 Bb Major) ===")
     for m_num in sorted(by_measure.keys()):
-        ktag = "Amaj" if m_num <= 66 else "Dmin"
+        ktag = "Amaj" if m_num <= 66 else "Bbmaj"
         items = " | ".join(f"{sub}:{nm}({tab})" for sub, nm, tab, _ in by_measure[m_num])
         print(f"  M{m_num:2d} [{ktag}]: {items}")
 
-    # Render 12-beat sampling proof sheet across BOTH A major (M60..M66) and D minor (M67..M75)
+    # Render 12-beat sampling proof sheet across BOTH A major (M60..M66) and Bb major (M67..M75)
     sample_targets = [
         (60, "2"), (61, "1"), (62, "1"), (63, "1"),
         (64, "1"), (66, "1"), (67, "1"), (68, "1"),
@@ -306,7 +306,7 @@ def run_sk2(recs, grips):
         _, _, _, skel, _, _ = beat_frames[match_idx]
         rk_vk, _, _ = res_vk[match_idx]
         rk_fl, mg_fl, pm_fl = res_fl[match_idx]
-        klabel = "A Maj" if b["m"] <= 66 else "D Min"
+        klabel = "A Maj" if b["m"] <= 66 else "Bb Maj"
         m_info = pair_motion.get(match_idx) or pair_motion.get(match_idx + 1)
         p1 = draw_panel1_crop(fr, skel, bt, H_canon, x_lo=140, x_hi=910)
         p2 = P.draw_panel2_prob_tab(rk_fl, mg_fl, pm_fl, b["role"])

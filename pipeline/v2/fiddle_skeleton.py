@@ -305,7 +305,7 @@ def extract_tune_skeleton(rec, violin_mp3, key_fn):
 
 MAJ_QUALS = {"", "6", "6/9", "maj7", "maj9", "7", "9", "13", "7b9", "7#9", "7b5", "7#5", "aug"}
 DOM_QUALS = {"7", "9", "13", "7b9", "7#9", "7b5", "7#5"}
-MIN_QUALS = {"m", "m6", "m6/9", "m7", "m9", "m7b5"}
+MIN_QUALS = {"m", "m6", "m6/9", "m7", "m9", "m7b5", "m(maj7)"}
 
 
 def skeleton_grip_bias(grip, slot, beat_sub, strength=0.45):
@@ -430,12 +430,12 @@ if __name__ == "__main__":
         parts = " | ".join(f"h{sl['half']+1}:{sl['chord']:4s}({','.join(sl['top_notes']):8s})" for sl in by_m[mn])
         print(f"  M{mn:2d}: {parts}")
 
-    # 2. Skinner Set 1 (A Major M1..M66, D Minor M67..M84)
+    # 2. Skinner Set 1 (A Major M1..M66, Bb Major M67..M84)
     rec_sk = recs[1]
     slots_s, _ = extract_tune_skeleton(
         rec_sk,
         os.path.join(REPO, "media/margaret1_violin.mp3"),
-        key_fn=lambda mn: (2, True) if mn >= 67 else (9, False),
+        key_fn=lambda mn: (10, False) if mn >= 67 else (9, False),
     )
     print("\n=== SKINNER SET 1 FIDDLE SKELETON (sk1 M24..M36 & sk2 M60..M75) ===")
     by_ms = {}
@@ -444,5 +444,5 @@ if __name__ == "__main__":
     for mn in list(range(24, 37)) + list(range(60, 76)):
         if mn in by_ms:
             parts = " | ".join(f"h{sl['half']+1}:{sl['chord']:4s}({','.join(sl['top_notes']):8s})" for sl in by_ms[mn])
-            ktag = "Dm" if mn >= 67 else "A "
+            ktag = "Bb" if mn >= 67 else "A "
             print(f"  M{mn:2d} [{ktag}]: {parts}")
