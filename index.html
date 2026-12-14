@@ -1130,12 +1130,29 @@
 
       // --- Voicing Data, TAB & Mini Chord Diagrams, Dropdown + Editor ---
       const VOICING_FILES = {
-        tom_anderson_auld_resting_chair: "data/voicings/tom.json?v=12",
+        tom_anderson_auld_resting_chair: "data/voicings/tom.json?v=13",
         margaret_robertson_set1: "data/voicings/sk1.json?v=16",
         margaret_robertson_set2: "data/voicings/tj.json?v=1",
         margaret_robertson_reels: "data/voicings/reels.json?v=1",
         margaret_robertson_jigs: "data/voicings/jigs.json?v=1",
       };
+      const REC_AV_OFFSET = {
+        margaret_robertson_set1: -0.24,
+        margaret_robertson_set2: -0.24,
+        margaret_robertson_reels: -0.24,
+        margaret_robertson_jigs: -0.24,
+      };
+      function recVideoOffset(rec) {
+        if (!rec) return 0;
+        if (Number.isFinite(rec.avOffset)) return rec.avOffset;
+        return REC_AV_OFFSET[rec.id] || 0;
+      }
+      function musToVideo(rec, mT) {
+        const raw = mT + recVideoOffset(rec);
+        const vEl = $("videoPlayer");
+        const vDur = vEl && Number.isFinite(vEl.duration) && vEl.duration > 0 ? vEl.duration : null;
+        return vDur !== null ? Math.max(0, Math.min(vDur, raw)) : Math.max(0, raw);
+      }
       const voicingCache = {};
       let showTabChords = true;
       try { if (localStorage.getItem("vs_showTabChords") === "0") showTabChords = false; } catch {}
@@ -1969,9 +1986,10 @@
         const vh = video.videoHeight || bt?.h || 368;
         const bw = bt?.w || vw, bh = bt?.h || vh;
         // Use exact decoded frame mediaTime when playing for zero-phase-error gimbal lock!
+        const vtFallback = musToVideo(rec, tHint);
         const vt = (isPlaying && videoMediaTime !== null)
           ? videoMediaTime
-          : (Number.isFinite(video.currentTime) ? video.currentTime : tHint);
+          : (Number.isFinite(video.currentTime) ? video.currentTime : vtFallback);
 
         // Seamless Real + Mild Sharp HD close-up playback when enabled, available & synced!
         const hdClip = (isGimbal && sharpenOn) ? findHdClip(rec, vt) : null;
@@ -2115,7 +2133,7 @@
         canvas.classList.toggle("hidden", !showPip);
         if (!showPip || !video || video.readyState < 2 || !video.videoWidth) return;
 
-        const vt = Number.isFinite(video.currentTime) ? video.currentTime : tHint;
+        const vt = Number.isFinite(video.currentTime) ? video.currentTime : musToVideo(rec, tHint);
         const [x0, y0, x1, y1] = interpKeyframes(vt, rec.pipKeyframes);
         const W = video.videoWidth, H = video.videoHeight;
         const sx = Math.max(0, Math.min(W - 2, x0 * W));
@@ -2394,16 +2412,17 @@
         const dur = rec?.timeline?.duration || 30;
         if (!bt || !bt.p || !bt.p.length || !dur) return;
         const fps = bt.fps || 10;
+        const off = recVideoOffset(rec);
         let inSpan = false, t0 = 0;
         for (let i = 0; i < bt.p.length; i++) {
           const row = bt.p[i];
           const on = Array.isArray(row) && (row[8] ?? 0) >= 0.35;
-          const t = i / fps;
+          const t = Math.max(0, Math.min(dur, i / fps - off));
           if (on && !inSpan) { inSpan = true; t0 = t; }
           else if (!on && inSpan) { inSpan = false; if (t - t0 >= 0.4) closeupSpans.push([t0, t]); }
         }
         if (inSpan) {
-          const tEnd = (bt.p.length - 1) / fps;
+          const tEnd = Math.max(0, Math.min(dur, (bt.p.length - 1) / fps - off));
           if (tEnd - t0 >= 0.4) closeupSpans.push([t0, tEnd]);
         }
         closeupSpans.forEach(([a, b]) => {
@@ -2667,7 +2686,11 @@
         const durMs = Math.max(180, ((stopAt - b.t + 0.04) / Math.max(0.25, playbackRate)) * 1000);
         isPlaying = true; setPlayUI(true);
         const video = $("videoPlayer");
-        if (video && !rec.audioOnly) { video.playbackRate = playbackRate; video.play().catch(() => {}); }
+        if (video && !rec.audioOnly) {
+          video.playbackRate = playbackRate;
+          if (t0 + recVideoOffset(rec) >= 0) video.play().catch(() => {});
+          else if (!video.paused) video.pause();
+        }
         syncHdPlayer(rec, t0, true, true);
         if (pendingAudioSeek === null) {
           audio.play().catch(() => { isPlaying = false; setPlayUI(false); });
@@ -3137,7 +3160,8 @@
           if (hd && !hd.paused) hd.pause();
           return;
         }
-        const clip = findHdClip(rec, t);
+        const vt = musToVideo(rec, t);
+        const clip = findHdClip(rec, vt);
         if (!clip) {
           if (!hd.paused) hd.pause();
           return;
@@ -3147,9 +3171,9 @@
           activeHdSrc = wantedSrc;
           hd.src = wantedSrc;
           hd.load();
-          hdMediaTime = Math.max(0, t - clip.t0);
+          hdMediaTime = Math.max(0, vt - clip.t0);
         }
-        const target = Math.max(0, Math.min(clip.t1 - clip.t0, t - clip.t0));
+        const target = Math.max(0, Math.min(clip.t1 - clip.t0, vt - clip.t0));
         const now = performance.now();
         if (hd.readyState >= 1) {
           if (forceSeek || (!hd.seeking && Math.abs((hd.currentTime || 0) - target) > 0.16 && now - lastHdSeekMs > 420)) {
@@ -3190,7 +3214,7 @@
             pendingAudioSeek = curTime;
           }
         }
-        if (video && !rec?.audioOnly) safeSeekVideo(video, curTime, !isScrubbing);
+        if (video && !rec?.audioOnly) safeSeekVideo(video, musToVideo(rec, curTime), !isScrubbing);
         syncHdPlayer(rec, curTime, isPlaying, !isScrubbing);
         syncBarFromTime(curTime, !isScrubbing);
         drawStage(curTime); drawPip(curTime);
@@ -3245,10 +3269,17 @@
             const aT = musToAudio(curTime);
             try { audio.currentTime = Math.min(audio.duration || aT, Math.max(0, aT)); } catch {}
             if (video && !rec.audioOnly) {
+              const rawV = curTime + recVideoOffset(rec);
+              const vT = musToVideo(rec, curTime);
               video.playbackRate = playbackRate;
-              if (Math.abs((video.currentTime || 0) - curTime) > 0.12) safeSeekVideo(video, curTime, true);
-              lastVideoPlayMs = performance.now();
-              video.play().catch(() => {});
+              if (Math.abs((video.currentTime || 0) - vT) > 0.12) safeSeekVideo(video, vT, true);
+              if (rawV >= 0) {
+                lastVideoPlayMs = performance.now();
+                video.play().catch(() => {});
+              } else if (!video.paused) {
+                video.pause();
+                lastVideoPlayMs = 0;
+              }
             }
             syncHdPlayer(rec, curTime, true, true);
             audio.play().catch(() => { isPlaying = false; setPlayUI(false); });
@@ -3269,29 +3300,37 @@
               curTime = lStart;
               const aStart = musToAudio(lStart);
               try { audio.currentTime = Math.min(audio.duration || aStart, Math.max(0, aStart)); } catch {}
-              if (video && !rec.audioOnly) safeSeekVideo(video, lStart, true);
+              if (video && !rec.audioOnly) safeSeekVideo(video, musToVideo(rec, lStart), true);
               syncHdPlayer(rec, lStart, true, true);
             }
           }
           if (video && !rec.audioOnly && video.readyState >= 2) {
             const now = performance.now();
-            // Auto-resume if mobile browser paused video after a seek or buffer hiccup
-            if (video.paused && !video.seeking && now - lastVideoPlayMs > 450) {
-              lastVideoPlayMs = now;
-              video.playbackRate = playbackRate;
-              video.play().catch(() => {});
-            }
-            // Never interrupt an in-flight video seek (prevents frozen-frame loop on mobile!)
-            if (!video.seeking) {
-              const drift = video.currentTime - curTime;
-              if (Math.abs(drift) > 0.20 && now - lastVideoSeekMs > 500) {
-                safeSeekVideo(video, curTime, true);
+            const rawV = curTime + recVideoOffset(rec);
+            const vTarget = musToVideo(rec, curTime);
+            if (rawV < 0) {
+              if (!video.paused) video.pause();
+              lastVideoPlayMs = 0;
+              if (!video.seeking && Math.abs((video.currentTime || 0) - 0) > 0.04) safeSeekVideo(video, 0, true);
+            } else {
+              // Auto-resume if mobile browser paused video after a seek or buffer hiccup
+              if (video.paused && !video.seeking && now - lastVideoPlayMs > 450) {
+                lastVideoPlayMs = now;
                 video.playbackRate = playbackRate;
-              } else if (Math.abs(drift) > 0.012) {
-                const corr = Math.max(-0.35 * playbackRate, Math.min(0.45 * playbackRate, -drift * 1.8));
-                video.playbackRate = Math.max(0.12, Math.min(2.0, playbackRate + corr));
-              } else {
-                video.playbackRate = playbackRate;
+                video.play().catch(() => {});
+              }
+              // Never interrupt an in-flight video seek (prevents frozen-frame loop on mobile!)
+              if (!video.seeking) {
+                const drift = video.currentTime - vTarget;
+                if (Math.abs(drift) > 0.20 && now - lastVideoSeekMs > 500) {
+                  safeSeekVideo(video, vTarget, true);
+                  video.playbackRate = playbackRate;
+                } else if (Math.abs(drift) > 0.012) {
+                  const corr = Math.max(-0.35 * playbackRate, Math.min(0.45 * playbackRate, -drift * 1.8));
+                  video.playbackRate = Math.max(0.12, Math.min(2.0, playbackRate + corr));
+                } else {
+                  video.playbackRate = playbackRate;
+                }
               }
             }
           }
@@ -3368,8 +3407,8 @@
         if (!rec.audioOnly && rec.video) {
           video.src = rec.video;
           video.load();
-          videoMediaTime = curTime;
-          video.onloadeddata = () => { video.currentTime = curTime; videoMediaTime = curTime; drawStage(curTime); drawPip(curTime); };
+          videoMediaTime = musToVideo(rec, curTime);
+          video.onloadeddata = () => { const vt0 = musToVideo(currentRec(), curTime); video.currentTime = vt0; videoMediaTime = vt0; drawStage(curTime); drawPip(curTime); };
           video.onseeked = () => { videoMediaTime = video.currentTime; drawStage(curTime); drawPip(curTime); };
         }
 
@@ -3383,12 +3422,14 @@
             hd.src = activeHdSrc;
             hd.load();
             hd.onloadeddata = () => {
-              const c = findHdClip(currentRec(), curTime);
+              const rNow = currentRec();
+              const vtNow = musToVideo(rNow, curTime);
+              const c = findHdClip(rNow, vtNow);
               if (c && activeHdSrc === getClipSrc(c)) {
-                const target = Math.max(0, Math.min(c.t1 - c.t0, curTime - c.t0));
+                const target = Math.max(0, Math.min(c.t1 - c.t0, vtNow - c.t0));
                 try { hd.currentTime = target; } catch {}
                 hdMediaTime = target;
-                if (isPlaying) syncHdPlayer(currentRec(), curTime, true, false);
+                if (isPlaying) syncHdPlayer(rNow, curTime, true, false);
               }
               drawStage(curTime);
             };
@@ -3708,10 +3749,17 @@
         }
         if (isPlaying && audio.paused) {
           if (video && rec && !rec.audioOnly) {
+            const rawV = curTime + recVideoOffset(rec);
+            const vT = musToVideo(rec, curTime);
             video.playbackRate = playbackRate;
-            if (Math.abs((video.currentTime || 0) - curTime) > 0.12) safeSeekVideo(video, curTime, true);
-            lastVideoPlayMs = performance.now();
-            video.play().catch(() => {});
+            if (Math.abs((video.currentTime || 0) - vT) > 0.12) safeSeekVideo(video, vT, true);
+            if (rawV >= 0) {
+              lastVideoPlayMs = performance.now();
+              video.play().catch(() => {});
+            } else if (!video.paused) {
+              video.pause();
+              lastVideoPlayMs = 0;
+            }
           }
           if (rec) syncHdPlayer(rec, curTime, true, true);
           audio.play().catch(() => { isPlaying = false; setPlayUI(false); });
@@ -3721,11 +3769,12 @@
       $("audioPlayer").addEventListener("ended", () => {
         const lr = getLoopRange();
         const audio = $("audioPlayer");
+        const rec = currentRec();
         if (loopOn && lr) {
           seekTo(lr[0]);
           audio.playbackRate = effectiveAudioRate();
           audio.play().catch(() => {});
-          if (!currentRec()?.audioOnly) $("videoPlayer").play().catch(() => {});
+          if (rec && !rec.audioOnly && lr[0] + recVideoOffset(rec) >= 0) $("videoPlayer").play().catch(() => {});
         } else {
           isPlaying = false;
           setPlayUI(false);
@@ -3737,7 +3786,7 @@
         hasVFC = true;
         const onVFrame = (_now, meta) => {
           videoMediaTime = meta.mediaTime;
-          drawStage(meta.mediaTime);
+          drawStage(curTime);
           vEl.requestVideoFrameCallback(onVFrame);
         };
         vEl.requestVideoFrameCallback(onVFrame);

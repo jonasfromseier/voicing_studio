@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Playwright verification across ALL 5 Peerie Willie video recordings:
-  rec=0: Tom Anderson (tom.json?v=12)
-  rec=1: Skinner Set 1 (sk1.json?v=16)
-  rec=2: Margaret Set 2 / Tom & Jerry (tj.json?v=1, M23..M32)
-  rec=3: Margaret Opening Reels (reels.json?v=1, r1a M15..M20, r1b M23..M27, r2 M63..M71)
-  rec=4: Margaret Three-Jig Set (jigs.json?v=1, jig M44..M50 + normalized role/sub/end)
+  rec=0: Tom Anderson (tom.json?v=13, 0ms A/V offset)
+  rec=1: Skinner Set 1 (sk1.json?v=16, -240ms A/V offset)
+  rec=2: Margaret Set 2 / Tom & Jerry (tj.json?v=1, M23..M32, -240ms A/V offset)
+  rec=3: Margaret Opening Reels (reels.json?v=1, r1a M15..M20, r1b M23..M27, r2 M63..M71, -240ms A/V offset)
+  rec=4: Margaret Three-Jig Set (jigs.json?v=1, jig M44..M50 + normalized role/sub/end, -240ms A/V offset)
 Checks desktop (1280x860) and mobile (390x844), HD decode, chord-card beat alignment,
-popover UI + audio preview button, zero 'undefined' strings, and zero console/HTTP errors.
+popover UI + audio preview button, live -240ms/0ms A/V + HD sync, zero 'undefined' strings, and zero console/HTTP errors.
 """
 import asyncio
 import os
@@ -20,12 +20,60 @@ ART = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p
 
 async def switch_rec_wait_tab(pg, rec_idx, expected_url_sub, min_tab_bars):
     await pg.evaluate(f"document.querySelectorAll('#recList > *')[{rec_idx}].click()")
-    for _ in range(40):
-        n_tb = await pg.evaluate("document.querySelectorAll('.wave-frame.has-tab').length")
-        if n_tb >= min_tab_bars:
+    for _ in range(45):
+        st = await pg.evaluate("""(() => {
+            const v = document.getElementById('videoPlayer');
+            const a = document.getElementById('audioPlayer');
+            return {
+                tabBars: document.querySelectorAll('.wave-frame.has-tab').length,
+                vr: v ? v.readyState : 0,
+                vw: v ? v.videoWidth : 0,
+                ar: a ? a.readyState : 0,
+            };
+        })()""")
+        if st["tabBars"] >= min_tab_bars and st["vr"] >= 2 and st["vw"] > 0 and st["ar"] >= 1:
             break
         await pg.wait_for_timeout(150)
     await pg.wait_for_timeout(150)
+
+
+async def seek_rail_to(pg, rec_idx, t_target):
+    await pg.evaluate(f"""(() => {{
+        const r = document.getElementById('progressRail').getBoundingClientRect();
+        const dur = window.__PRACTICE_RECORDINGS__[{rec_idx}].timeline.duration;
+        window.__pwSeek = {{ x: r.left + Math.max(0, Math.min(1, {t_target} / dur)) * r.width, y: r.top + r.height * 0.5 }};
+    }})()""")
+    pt = await pg.evaluate("window.__pwSeek")
+    await pg.mouse.click(pt["x"], pt["y"])
+    for _ in range(40):
+        done = await pg.evaluate("""(() => {
+            const v = document.getElementById('videoPlayer');
+            const a = document.getElementById('audioPlayer');
+            const hd = document.getElementById('hdPlayer');
+            return v && !v.seeking && a && !a.seeking && (!hd || !hd.src || (hd.readyState >= 2 && !hd.seeking));
+        })()""")
+        if done:
+            break
+        await pg.wait_for_timeout(100)
+    await pg.wait_for_timeout(150)
+
+
+async def snap_sync(pg, scale=1.0, hd_t0=None):
+    return await pg.evaluate(f"""(() => {{
+        const v = document.getElementById('videoPlayer');
+        const a = document.getElementById('audioPlayer');
+        const hd = document.getElementById('hdPlayer');
+        const musT = a.currentTime * {scale};
+        return {{
+            musT: +musT.toFixed(4),
+            vidT: +v.currentTime.toFixed(4),
+            vMinusM: +(v.currentTime - musT).toFixed(4),
+            vPaused: v.paused,
+            hdT: hd ? +hd.currentTime.toFixed(4) : null,
+            hdMinusTarget: (hd && {hd_t0 if hd_t0 is not None else 'null'} !== null) ? +(hd.currentTime - (v.currentTime - {hd_t0 or 0})).toFixed(4) : null,
+            hdW: hd ? hd.videoWidth : 0,
+        }};
+    }})()""")
 
 
 async def wait_hd_decode(pg, expected_substr):
@@ -147,21 +195,72 @@ async def main():
 
             pg.on("response", on_resp)
             await pg.goto("http://127.0.0.1:8778/index.html")
-            for _ in range(35):
-                if await pg.evaluate("document.querySelectorAll('.bar-chord-strip .chord-card').length > 0"):
+            for _ in range(40):
+                if await pg.evaluate("document.querySelectorAll('.bar-chord-strip .chord-card').length > 0 && document.getElementById('videoPlayer').readyState >= 2"):
                     break
                 await pg.wait_for_timeout(150)
 
-            # rec=0 Tom
+            # rec=0 Tom Anderson (tom.json?v=13, 0ms A/V sync)
             tom_n = await pg.evaluate("document.querySelectorAll('.wave-frame.has-tab').length")
             print("[rec=0 Tom] tabBars:", tom_n)
-            assert tom_n >= 14 and any("tom.json?v=12" in u for u in loaded_voicings)
+            assert tom_n >= 14 and any("tom.json?v=13" in u for u in loaded_voicings), loaded_voicings
+            tom_align_12 = await check_bar_cards_align(pg, 0, 12)
+            tom_align_13 = await check_bar_cards_align(pg, 0, 13)
+            tom_align_25 = await check_bar_cards_align(pg, 0, 25)
+            await pg.evaluate(f"document.querySelector('.bar-block[data-mi=\"{tom_align_13['mi'] - 1}\"]')?.scrollIntoView({{ block: 'start' }})")
+            await pg.locator(f".bar-block[data-mi='{tom_align_13['mi']}'] .wave-frame").click()
+            hd_tom = await wait_hd_decode(pg, "tom_hd_w1.mp4")
+            await pg.wait_for_timeout(250)
+            await pg.screenshot(path=os.path.join(ART, "tom_app_notation_desktop.png"))
+            pop_tom = await check_popover(pg, tom_align_13["mi"])
+            await pg.evaluate("document.querySelector('[data-spd=\"1\"]').click()")
+            await seek_rail_to(pg, 0, 12.0)
+            tom_sync_seek = await snap_sync(pg, 1.0, 9.5)
+            await pg.click("#btnPlay")
+            await pg.wait_for_timeout(1200)
+            tom_sync_play = await snap_sync(pg, 1.0, 9.5)
+            await pg.click("#btnPlay")
+            print("[rec=0 Tom align/HD/pop/sync]", tom_align_12, tom_align_25, hd_tom["hdW"], pop_tom["title"], tom_sync_seek, tom_sync_play)
+            assert abs(tom_sync_seek["vMinusM"]) <= 0.06 and abs(tom_sync_play["vMinusM"]) <= 0.06, (tom_sync_seek, tom_sync_play)
+            assert abs(tom_sync_play["hdMinusTarget"]) <= 0.08, tom_sync_play
 
-            # rec=1 Skinner
+            # rec=1 Skinner (-240ms A/V sync across t=0 startup, seek, 100%, 50%, closeup markers)
             await switch_rec_wait_tab(pg, 1, "sk1.json", 28)
             sk_n = await pg.evaluate("document.querySelectorAll('.wave-frame.has-tab').length")
             print("[rec=1 Skinner] tabBars:", sk_n)
             assert sk_n >= 28 and any("sk1.json?v=16" in u for u in loaded_voicings)
+            cu0 = await pg.evaluate("""(() => {
+                const dur = window.__PRACTICE_RECORDINGS__[1].timeline.duration;
+                const el = document.querySelector('#progressCloseups .progress-cu');
+                return el ? +(parseFloat(el.style.left) * dur / 100).toFixed(3) : null;
+            })()""")
+            assert cu0 is not None and abs(cu0 - 57.24) <= 0.25, f"Skinner closeup marker mismatch: {cu0}"
+            await pg.evaluate("document.querySelector('[data-spd=\"1\"]').click()")
+            await seek_rail_to(pg, 1, 0.0)
+            await pg.click("#btnPlay")
+            await pg.wait_for_timeout(120)
+            sk_t0 = await snap_sync(pg, 1.0, None)
+            await pg.wait_for_timeout(1150)
+            sk_t1 = await snap_sync(pg, 1.0, None)
+            await pg.click("#btnPlay")
+            assert sk_t0["vidT"] <= 0.05 and abs(sk_t1["vMinusM"] - (-0.240)) <= 0.08, (sk_t0, sk_t1)
+
+            await seek_rail_to(pg, 1, 65.0)
+            sk_seek = await snap_sync(pg, 1.0, 57.0)
+            await pg.click("#btnPlay")
+            await pg.wait_for_timeout(1200)
+            sk_p100 = await snap_sync(pg, 1.0, 57.0)
+            await pg.click("#btnPlay")
+            await pg.evaluate("document.querySelector('[data-spd=\"0.5\"]').click()")
+            await seek_rail_to(pg, 1, 65.0)
+            await pg.click("#btnPlay")
+            await pg.wait_for_timeout(1200)
+            sk_p50 = await snap_sync(pg, 0.5, 57.0)
+            await pg.click("#btnPlay")
+            print("[rec=1 Skinner sync]", {"cu0": cu0, "seek": sk_seek, "p100": sk_p100, "p50": sk_p50})
+            for st in (sk_seek, sk_p100, sk_p50):
+                assert abs(st["vMinusM"] - (-0.240)) <= 0.08, st
+                assert abs(st["hdMinusTarget"]) <= 0.08 and st["hdW"] == 960, st
 
             # rec=2 Tom & Jerry (tj)
             await switch_rec_wait_tab(pg, 2, "tj.json", 10)
@@ -178,9 +277,11 @@ async def main():
             await pg.locator(f".bar-block[data-mi='{tj_align['mi']}'] .wave-frame").click()
             hd_tj = await wait_hd_decode(pg, "margaret2_hd_w1.mp4")
             await pg.wait_for_timeout(300)
+            tj_sync = await snap_sync(pg, 0.5, 51.5)
+            assert abs(tj_sync["vMinusM"] - (-0.240)) <= 0.08 and abs(tj_sync["hdMinusTarget"]) <= 0.08, tj_sync
             await pg.screenshot(path=os.path.join(ART, "tj_app_notation_desktop.png"))
             pop_tj = await check_popover(pg, tj_align["mi"])
-            print("[rec=2 tj align/HD/pop]", tj_align, hd_tj["hdW"], pop_tj["title"])
+            print("[rec=2 tj align/HD/pop/sync]", tj_align, hd_tj["hdW"], pop_tj["title"], tj_sync)
 
             # rec=3 Opening Reels (r1a + r1b + r2)
             await switch_rec_wait_tab(pg, 3, "reels.json", 20)
@@ -199,15 +300,19 @@ async def main():
             await pg.evaluate(f"document.querySelector('.bar-block[data-mi=\"{r_align_66['mi'] - 1}\"]')?.scrollIntoView({{ block: 'start' }})")
             await pg.locator(f".bar-block[data-mi='{r_align_66['mi']}'] .wave-frame").click()
             hd_r2 = await wait_hd_decode(pg, "margaret_reels_hd_w2.mp4")
+            r2_sync = await snap_sync(pg, 0.5, 142.5)
+            assert abs(r2_sync["vMinusM"] - (-0.240)) <= 0.08 and abs(r2_sync["hdMinusTarget"]) <= 0.08, r2_sync
             pop_r2 = await check_popover(pg, r_align_66["mi"])
             # Screenshot on r1b M25 (G Major section)
             await pg.evaluate(f"document.querySelector('.bar-block[data-mi=\"{r_align_25['mi'] - 1}\"]')?.scrollIntoView({{ block: 'start' }})")
             await pg.locator(f".bar-block[data-mi='{r_align_25['mi']}'] .wave-frame").click()
             hd_r1b = await wait_hd_decode(pg, "margaret_reels_hd_w1b.mp4")
             await pg.wait_for_timeout(300)
+            r1b_sync = await snap_sync(pg, 0.5, 53.0)
+            assert abs(r1b_sync["vMinusM"] - (-0.240)) <= 0.08 and abs(r1b_sync["hdMinusTarget"]) <= 0.08, r1b_sync
             await pg.screenshot(path=os.path.join(ART, "reels_app_notation_desktop.png"))
             pop_r1b = await check_popover(pg, r_align_25["mi"])
-            print("[rec=3 reels align/HD/pop]", r_align_17, r_align_25, r_align_66, hd_r2["hdW"], hd_r1b["hdW"], pop_r1b["title"], pop_r2["title"])
+            print("[rec=3 reels align/HD/pop/sync]", r_align_17, r_align_25, r_align_66, hd_r2["hdW"], hd_r1b["hdW"], pop_r1b["title"], pop_r2["title"], r1b_sync, r2_sync)
 
             # rec=4 Three-Jig Set (jig) + verify normalized beat fields
             await switch_rec_wait_tab(pg, 4, "jigs.json", 7)
@@ -234,6 +339,8 @@ async def main():
             await pg.locator(f".bar-block[data-mi='{j_align['mi']}'] .wave-frame").click()
             hd_jig = await wait_hd_decode(pg, "margaret_jigs_hd_w1.mp4")
             await pg.wait_for_timeout(300)
+            jig_sync = await snap_sync(pg, 0.5, 101.5)
+            assert abs(jig_sync["vMinusM"] - (-0.240)) <= 0.08 and abs(jig_sync["hdMinusTarget"]) <= 0.08, jig_sync
             await pg.screenshot(path=os.path.join(ART, "jigs_app_notation_desktop.png"))
             pop_jig = await check_popover(pg, j_align["mi"])
             # Explicitly cycle through all 8 beat pills on M46 to verify normalized role/sub on every beat
@@ -249,7 +356,7 @@ async def main():
                 assert "undefined" not in t_txt.lower() and ("(boom)" in t_txt or "(chik)" in t_txt), f"Bad pill {k} title: {t_txt}"
             await pg.locator("#vpClose").click()
             await pg.wait_for_timeout(120)
-            print("[rec=4 jigs align/HD/pop]", j_align, hd_jig["hdW"], pop_jig["title"], pop_jig["pills"], "all8 ok")
+            print("[rec=4 jigs align/HD/pop/sync]", j_align, hd_jig["hdW"], pop_jig["title"], pop_jig["pills"], jig_sync, "all8 ok")
 
             await ctx.close()
 
