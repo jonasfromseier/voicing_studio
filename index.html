@@ -1663,7 +1663,7 @@
         return true;
       }
 
-      function drawBoardFretsOnCtx(ctx, bt, vt, mapPt, fontPx = 12) {
+      function drawBoardFretsOnCtx(ctx, bt, vt, mapPt, fontPx = 12, opts = null) {
         if (!bt || !bt.p || !bt.p.length) return;
         const [i0, i1, a] = poseIndex(bt, vt);
         const r0 = bt.p[i0], r1 = bt.p[i1];
@@ -1688,6 +1688,12 @@
         const h = homog4([pl(0, 0), pl(0, 1), pl(0.5, 0), pl(0.5, 1)], P4);
         if (!h) return;
 
+        const sb = opts?.srcBounds || null;
+        const inSrc = (p, pad = 0) => !sb || (
+          p[0] >= sb.x0 + pad && p[0] <= sb.x1 - pad &&
+          p[1] >= sb.y0 + pad && p[1] <= sb.y1 - pad
+        );
+
         ctx.save();
         ctx.lineCap = "round";
         ctx.font = `700 ${fontPx}px ui-monospace, monospace`;
@@ -1697,37 +1703,98 @@
         const showGrid = fretStyle === "grid";
 
         if (showGrid) {
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
-          ctx.lineWidth = 1;
+          ctx.save();
+          if (sb) {
+            const k0 = mapPt([sb.x0, sb.y0]);
+            const k1 = mapPt([sb.x1, sb.y0]);
+            const k2 = mapPt([sb.x1, sb.y1]);
+            const k3 = mapPt([sb.x0, sb.y1]);
+            ctx.beginPath();
+            ctx.moveTo(k0[0], k0[1]);
+            ctx.lineTo(k1[0], k1[1]);
+            ctx.lineTo(k2[0], k2[1]);
+            ctx.lineTo(k3[0], k3[1]);
+            ctx.closePath();
+            ctx.clip();
+          }
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+          ctx.lineWidth = 0.95;
           for (const vRail of [0, 1]) {
             const ra = mapPt(applyH(h, pl(uOf(0), vRail)));
-            const rb = mapPt(applyH(h, pl(uOf(20.4), vRail)));
+            const rb = mapPt(applyH(h, pl(uOf(19), vRail)));
             ctx.beginPath(); ctx.moveTo(ra[0], ra[1]); ctx.lineTo(rb[0], rb[1]); ctx.stroke();
           }
+          for (let f = 0; f <= 19; f++) {
+            const u = uOf(f);
+            const sA = applyH(h, pl(u, 0));
+            const sB = applyH(h, pl(u, 1));
+            if (sb && !inSrc(sA, -40) && !inSrc(sB, -40)) continue;
+            const fa = mapPt(sA);
+            const fb = mapPt(sB);
+            const isNut = f === 0;
+            const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 15 || f === 17;
+            ctx.strokeStyle = isNut
+              ? "rgba(232, 93, 38, 0.92)"
+              : (isDot ? "rgba(253, 224, 71, 0.80)" : "rgba(255, 255, 255, 0.36)");
+            ctx.lineWidth = isNut ? 2.0 : (f === 12 ? 1.55 : (isDot ? 1.15 : 0.85));
+            ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
+          }
+          ctx.restore();
         }
 
         if (fretsOn) {
-          for (let f = 0; f <= 20; f++) {
-            const u = uOf(f);
-            const isNut = f === 0;
-            const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 15 || f === 17;
-            if (showGrid) {
-              const fa = mapPt(applyH(h, pl(u, -0.02)));
-              const fb = mapPt(applyH(h, pl(u, 1.02)));
-              ctx.strokeStyle = isNut ? "rgba(232, 93, 38, 0.95)" : (isDot ? "rgba(253, 224, 71, 0.90)" : "rgba(255, 255, 255, 0.45)");
-              ctx.lineWidth = (isNut || f === 12) ? 1.8 : (isDot ? 1.2 : 0.9);
-              ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
-            }
+          const pNutTop = mapPt(applyH(h, pl(0, 0)));
+          const pNutBot = mapPt(applyH(h, pl(0, 1)));
+          const p12Top = mapPt(applyH(h, pl(uOf(12), 0)));
+          const p12Bot = mapPt(applyH(h, pl(uOf(12), 1)));
+          const tx = p12Top[0] - pNutTop[0], ty = p12Top[1] - pNutTop[1];
+          const tLen = Math.max(1e-3, Math.hypot(tx, ty));
+          let nxUp = -ty / tLen, nyUp = tx / tLen;
+          const bx = pNutBot[0] - pNutTop[0], by = pNutBot[1] - pNutTop[1];
+          if (nxUp * bx + nyUp * by > 0) { nxUp = -nxUp; nyUp = -nyUp; }
+          const boardPx = 0.5 * (Math.hypot(bx, by) + Math.hypot(p12Bot[0] - p12Top[0], p12Bot[1] - p12Top[1]));
+          const liftPx = Math.max(fontPx * 1.45, Math.min(boardPx * 1.05, 68));
+          const vwLim = opts?.viewW || ctx.canvas.width;
+          const vhLim = opts?.viewH || ctx.canvas.height;
+          const padX = fontPx * 0.9 + 4;
+          const padY = fontPx * 0.85 + 6;
+          const minLabelDist = fontPx * 1.85;
+          const drawnPts = [];
+          const pillH = fontPx + 6;
 
-            if (f === 0 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 15 || f === 17) {
-              // In numbers-only mode, center fret numbers right above each fret space (0 on nut, 3/5/7/9/12/15/17 centered in their fret space) with zero lines over the fingers!
-              const uNum = (!showGrid && f > 0) ? 0.5 * (uOf(f - 1) + u) : (u - 0.004);
-              const pt = mapPt(applyH(h, pl(uNum, -0.45)));
-              ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
-              ctx.fillText(String(f), pt[0] + 1, pt[1] + 1);
-              ctx.fillStyle = isNut ? "#ff9a72" : "#fef08a";
-              ctx.fillText(String(f), pt[0], pt[1]);
-            }
+          for (const f of [0, 3, 5, 7, 9, 12, 15, 17]) {
+            const isNut = f === 0;
+            const uNum = isNut ? 0 : 0.5 * (uOf(f - 1) + uOf(f));
+            const sTop = applyH(h, pl(uNum, 0));
+            const sMid = applyH(h, pl(uNum, 0.5));
+            if (sb && (!inSrc(sTop, isNut ? 2 : 10) || !inSrc(sMid, isNut ? 2 : 10))) continue;
+            const topPt = mapPt(sTop);
+            const lx = topPt[0] + nxUp * liftPx;
+            const lyRaw = topPt[1] + nyUp * liftPx;
+            if (lx < padX || lx > vwLim - padX) continue;
+            const ly = Math.max(padY, Math.min(vhLim - padY, lyRaw));
+            if (drawnPts.some(([px, py]) => Math.hypot(lx - px, ly - py) < minLabelDist)) continue;
+            drawnPts.push([lx, ly]);
+
+            const txt = String(f);
+            const tw = ctx.measureText(txt).width;
+            const pillW = Math.max(fontPx * 1.35, tw + 8);
+            const rx = lx - pillW * 0.5, ry = ly - pillH * 0.5, rad = 4;
+            ctx.beginPath();
+            ctx.moveTo(rx + rad, ry);
+            ctx.arcTo(rx + pillW, ry, rx + pillW, ry + pillH, rad);
+            ctx.arcTo(rx + pillW, ry + pillH, rx, ry + pillH, rad);
+            ctx.arcTo(rx, ry + pillH, rx, ry, rad);
+            ctx.arcTo(rx, ry, rx + pillW, ry, rad);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(8, 10, 14, 0.78)";
+            ctx.fill();
+            ctx.strokeStyle = isNut ? "rgba(255, 154, 114, 0.45)" : "rgba(254, 240, 138, 0.32)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = isNut ? "#ff9a72" : "#fef08a";
+            ctx.fillText(txt, lx, ly + 0.5);
           }
         }
         ctx.restore();
@@ -2084,7 +2151,12 @@
                 outY + (vx * sinR + vy * cosR) * sc,
               ];
             };
-            drawBoardFretsOnCtx(ctx, hdBt, ht, mapPt, viewMode === "hand" ? 15 : 13);
+            const fPx = w < 520 ? (viewMode === "hand" ? 13 : 11) : (viewMode === "hand" ? 15 : 13);
+            drawBoardFretsOnCtx(ctx, hdBt, ht, mapPt, fPx, {
+              srcBounds: { x0: 2, y0: 2, x1: hdClip.w - 2, y1: hdClip.h - 2 },
+              viewW: w,
+              viewH: h,
+            });
           }
           return;
         }
@@ -2115,7 +2187,12 @@
                 g.outY + (vx * sinR + vy * cosR) * g.sc,
               ];
             };
-            drawBoardFretsOnCtx(ctx, bt, vt, mapPt, viewMode === "follow" ? 13 : 15);
+            const fPx = w < 520 ? (viewMode === "hand" ? 13 : 11) : (viewMode === "hand" ? 15 : 13);
+            drawBoardFretsOnCtx(ctx, bt, vt, mapPt, fPx, {
+              srcBounds: { x0: 2, y0: 2, x1: bw - 2, y1: bh - 2 },
+              viewW: w,
+              viewH: h,
+            });
           }
           return;
         }
@@ -2123,7 +2200,13 @@
         const sc = Math.min(w / vw, h / vh);
         const ox = (w - vw * sc) * 0.5, oy = (h - vh * sc) * 0.5;
         const sxR = (vw / bw) * sc, syR = (vh / bh) * sc;
-        if (hasFrets) drawBoardFretsOnCtx(ctx, bt, vt, ([nx, ny]) => [ox + nx * sxR, oy + ny * syR], 11);
+        if (hasFrets) {
+          drawBoardFretsOnCtx(ctx, bt, vt, ([nx, ny]) => [ox + nx * sxR, oy + ny * syR], w < 520 ? 10 : 11, {
+            srcBounds: { x0: 2, y0: 2, x1: bw - 2, y1: bh - 2 },
+            viewW: w,
+            viewH: h,
+          });
+        }
       }
 
       function drawPip(tHint = curTime) {
@@ -2157,7 +2240,17 @@
           drawBoardFretsOnCtx(
             ctx, bt, vt,
             ([nx, ny]) => [dx + (nx * (W / bw) - sx) * sc, dy + (ny * (H / bh) - sy) * sc],
-            14
+            12,
+            {
+              srcBounds: {
+                x0: sx * (bw / W) + 2,
+                y0: sy * (bh / H) + 2,
+                x1: (sx + sw) * (bw / W) - 2,
+                y1: (sy + sh) * (bh / H) - 2,
+              },
+              viewW: cw,
+              viewH: ch,
+            }
           );
         }
       }
