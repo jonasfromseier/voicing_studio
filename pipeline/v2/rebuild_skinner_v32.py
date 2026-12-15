@@ -707,10 +707,10 @@ def run_stage_publish(src_path, lock_golden=False):
     atomic_json_save(LIVE_SK1_JSON, payload, compact=True)
 
     html = open(INDEX_HTML, "r", encoding="utf-8").read()
-    new_html, n_sub = re.subn(r'data/voicings/sk1\.json\?v=\d+', 'data/voicings/sk1.json?v=18', html)
+    new_html, n_sub = re.subn(r'data/voicings/sk1\.json\?v=\d+', 'data/voicings/sk1.json?v=19', html)
     assert n_sub == 1, f"Expected 1 sk1.json cache-buster replacement in index.html, got {n_sub}"
     open(INDEX_HTML, "w", encoding="utf-8").write(new_html)
-    print(f"Published {final_backup} -> {LIVE_SK1_JSON} ({len(payload['beats'])} beats, {os.path.getsize(LIVE_SK1_JSON)} bytes) and bumped index.html to sk1.json?v=18", flush=True)
+    print(f"Published {final_backup} -> {LIVE_SK1_JSON} ({len(payload['beats'])} beats, {os.path.getsize(LIVE_SK1_JSON)} bytes) and bumped index.html to sk1.json?v=19", flush=True)
 
 
 def main():

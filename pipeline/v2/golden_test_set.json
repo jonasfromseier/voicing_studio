@@ -9,10 +9,10 @@
     "sk2": 20
   },
   "summary": {
-    "in_1273_dict": 24,
-    "missing_from_1273_dict": 16,
-    "single_bass_count": 4,
-    "unique_shapes": 24,
+    "in_1273_dict": 22,
+    "missing_from_1273_dict": 18,
+    "single_bass_count": 7,
+    "unique_shapes": 22,
     "solver_exact": 7,
     "solver_near_miss_or_exact": 15,
     "audit_exact": 9,
@@ -681,47 +681,35 @@
       "fi_sync": 488,
       "fi_old": 495,
       "av_offset_s": -0.25,
-      "tab": "5-7-7-6-5-x",
+      "tab": "5-x-x-x-x-x",
       "frets": [
         5,
-        7,
-        7,
-        6,
-        5,
+        -1,
+        -1,
+        -1,
+        -1,
         -1
       ],
       "midi_notes": [
-        45,
-        52,
-        57,
-        61,
-        64
+        45
       ],
       "note_names": [
-        "A2",
-        "E3",
-        "A3",
-        "C#4",
-        "E4"
+        "A2"
       ],
       "pcs": [
-        1,
-        4,
         9
       ],
       "pc_names": [
-        "Db",
-        "E",
         "A"
       ],
       "bass_midi": 45,
       "bass_note": "A2",
-      "n_strings": 5,
-      "is_single_bass": false,
+      "n_strings": 1,
+      "is_single_bass": true,
       "was_none": false,
-      "in_1273_dict": true,
-      "dict_name": "A",
-      "shape_norm": "0-2-2-1-0-x",
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-x-x-x-x-x",
       "pre_top1_tab": "5-7-7-6-5-x",
       "pre_top1_name": "A",
       "audit_top1_tab": "5-7-7-6-5-x",
@@ -1049,43 +1037,35 @@
       "fi_sync": 630,
       "fi_old": 637,
       "av_offset_s": -0.25,
-      "tab": "7-9-7-x-x-x",
+      "tab": "7-x-x-x-x-x",
       "frets": [
         7,
-        9,
-        7,
+        -1,
+        -1,
         -1,
         -1,
         -1
       ],
       "midi_notes": [
-        47,
-        54,
-        57
+        47
       ],
       "note_names": [
-        "B2",
-        "F#3",
-        "A3"
+        "B2"
       ],
       "pcs": [
-        6,
-        9,
         11
       ],
       "pc_names": [
-        "F#",
-        "A",
         "B"
       ],
       "bass_midi": 47,
       "bass_note": "B2",
-      "n_strings": 3,
-      "is_single_bass": false,
+      "n_strings": 1,
+      "is_single_bass": true,
       "was_none": true,
       "in_1273_dict": false,
       "dict_name": null,
-      "shape_norm": "0-2-0-x-x-x",
+      "shape_norm": "0-x-x-x-x-x",
       "pre_top1_tab": "5-x-6-6-5-x",
       "pre_top1_name": "Amaj7",
       "audit_top1_tab": "5-x-6-6-5-x",
@@ -1869,45 +1849,35 @@
       "fi_sync": 473,
       "fi_old": 481,
       "av_offset_s": -0.27,
-      "tab": "1-x-3-2-1-x",
+      "tab": "1-x-x-x-x-x",
       "frets": [
         1,
         -1,
-        3,
-        2,
-        1,
+        -1,
+        -1,
+        -1,
         -1
       ],
       "midi_notes": [
-        41,
-        53,
-        57,
-        60
+        41
       ],
       "note_names": [
-        "F2",
-        "F3",
-        "A3",
-        "C4"
+        "F2"
       ],
       "pcs": [
-        0,
-        5,
-        9
+        5
       ],
       "pc_names": [
-        "C",
-        "F",
-        "A"
+        "F"
       ],
       "bass_midi": 41,
       "bass_note": "F2",
-      "n_strings": 4,
-      "is_single_bass": false,
+      "n_strings": 1,
+      "is_single_bass": true,
       "was_none": false,
-      "in_1273_dict": true,
-      "dict_name": "F",
-      "shape_norm": "0-x-2-1-0-x",
+      "in_1273_dict": false,
+      "dict_name": null,
+      "shape_norm": "0-x-x-x-x-x",
       "pre_top1_tab": "x-x-3-2-4-x",
       "pre_top1_name": "F7",
       "audit_top1_tab": "x-x-3-2-1-x",

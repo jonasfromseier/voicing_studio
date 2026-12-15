@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Playwright verification across ALL 5 Peerie Willie video recordings:
-  rec=0: Skinner Set 1 (sk1.json?v=18, -240ms A/V offset)
+  rec=0: Skinner Set 1 (sk1.json?v=19, -240ms A/V offset)
   rec=1: Margaret Set 2 / Tom & Jerry (tj.json?v=2, M23..M32, -240ms A/V offset)
   rec=2: Margaret Opening Reels (reels.json?v=2, r1a M15..M20, r1b M23..M27, r2 M63..M71, -240ms A/V offset)
   rec=3: Margaret Three-Jig Set (jigs.json?v=2, jig M44..M50 + normalized role/sub/end, -240ms A/V offset)
@@ -224,7 +224,7 @@ async def main():
             sk_n = await pg.evaluate("document.querySelectorAll('.wave-frame.has-tab').length")
             sk_chk = await pg.evaluate("document.querySelectorAll('.chord-card.checked').length")
             print("[rec=0 Skinner] tabBars:", sk_n, "checkedCards:", sk_chk)
-            assert sk_n >= 28 and sk_chk >= 30 and any("sk1.json?v=18" in u for u in loaded_voicings), (sk_n, sk_chk, loaded_voicings)
+            assert sk_n >= 28 and sk_chk >= 30 and any("sk1.json?v=19" in u for u in loaded_voicings), (sk_n, sk_chk, loaded_voicings)
             cu0 = await pg.evaluate("""(() => {
                 const dur = window.__PRACTICE_RECORDINGS__[0].timeline.duration;
                 const el = document.querySelector('#progressCloseups .progress-cu');

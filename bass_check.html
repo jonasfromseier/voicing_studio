@@ -277,8 +277,8 @@
 
     <div class="pill-row" id="filterRow">
       <button class="btn sm on" data-filter="booms" type="button">BOOMs (23)</button>
-      <button class="btn sm" data-filter="chord_booms" type="button">Chord BOOMs (19)</button>
-      <button class="btn sm" data-filter="sb" type="button">Already Single Bass (4)</button>
+      <button class="btn sm" data-filter="chord_booms" type="button">Chord BOOMs (16)</button>
+      <button class="btn sm" data-filter="sb" type="button">Already Single Bass (7)</button>
       <button class="btn sm" data-filter="all" type="button">All 40 Labels</button>
       <button class="btn sm" id="btnReset" type="button" style="margin-left:auto;">Reset Checks</button>
     </div>
@@ -378,7 +378,7 @@
   <script>
   (() => {
     const $ = id => document.getElementById(id);
-    const LS_KEY = "vs_bass_check_v1";
+    const LS_KEY = "vs_bass_check_v2";
     const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
     const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
     const STR_NAMES = ["E", "A", "D", "G", "B", "e"];
@@ -395,13 +395,13 @@
       {id:"sk1_30_4",clip:"sk1",beatKey:"30:4",role:"BOOM",tab:"7-x-7-8-x-x",name:"B7",sb:false},
       {id:"sk1_30_6",clip:"sk1",beatKey:"30:6",role:"BOOM",tab:"7-x-6-7-x-x",name:"Bdim7",sb:false},
       {id:"sk1_31_4",clip:"sk1",beatKey:"31:4",role:"BOOM",tab:"9-x-7-9-x-x",name:"A/C#",sb:false},
-      {id:"sk1_32_4",clip:"sk1",beatKey:"32:4",role:"BOOM",tab:"5-7-7-6-5-x",name:"A",sb:false},
+      {id:"sk1_32_4",clip:"sk1",beatKey:"32:4",role:"BOOM",tab:"5-x-x-x-x-x",name:"A (bass)",sb:true},
       {id:"sk1_32_7",clip:"sk1",beatKey:"32:7",role:"CHIK",tab:"5-7-7-6-5-x",name:"A",sb:false},
       {id:"sk1_34_0",clip:"sk1",beatKey:"34:0",role:"BOOM",tab:"5-7-7-6-5-x",name:"A",sb:false},
       {id:"sk1_34_5",clip:"sk1",beatKey:"34:5",role:"CHIK",tab:"5-7-7-6-5-x",name:"A",sb:false},
       {id:"sk1_35_0",clip:"sk1",beatKey:"35:0",role:"BOOM",tab:"7-9-9-7-7-x",name:"Bm",sb:false},
       {id:"sk1_35_5",clip:"sk1",beatKey:"35:5",role:"CHIK",tab:"6-x-7-7-x-x",name:"Bbmaj7",sb:false},
-      {id:"sk1_35_6",clip:"sk1",beatKey:"35:6",role:"BOOM",tab:"7-9-7-x-x-x",name:"Bm7",sb:false},
+      {id:"sk1_35_6",clip:"sk1",beatKey:"35:6",role:"BOOM",tab:"7-x-x-x-x-x",name:"B (bass)",sb:true},
       {id:"sk1_36_1",clip:"sk1",beatKey:"36:1",role:"CHIK",tab:"5-7-7-6-5-x",name:"A",sb:false},
       {id:"sk1_36_4",clip:"sk1",beatKey:"36:4",role:"BOOM",tab:"5-7-6-6-5-x",name:"Amaj7",sb:false},
       {id:"sk2_60_7",clip:"sk2",beatKey:"60:7",role:"CHIK",tab:"x-0-2-2-2-x",name:"A",sb:false},
@@ -415,7 +415,7 @@
       {id:"sk2_68_0",clip:"sk2",beatKey:"68:0",role:"BOOM",tab:"x-6-x-3-4-x",name:"Eb",sb:false},
       {id:"sk2_68_2",clip:"sk2",beatKey:"68:2",role:"BOOM",tab:"x-5-x-x-x-x",name:"D (bass)",sb:true},
       {id:"sk2_68_4",clip:"sk2",beatKey:"68:4",role:"BOOM",tab:"x-3-x-x-x-x",name:"C (bass)",sb:true},
-      {id:"sk2_68_6",clip:"sk2",beatKey:"68:6",role:"BOOM",tab:"1-x-3-2-1-x",name:"F",sb:false},
+      {id:"sk2_68_6",clip:"sk2",beatKey:"68:6",role:"BOOM",tab:"1-x-x-x-x-x",name:"F (bass)",sb:true},
       {id:"sk2_69_2",clip:"sk2",beatKey:"69:2",role:"BOOM",tab:"6-8-8-7-6-x",name:"Bb",sb:false},
       {id:"sk2_70_1",clip:"sk2",beatKey:"70:1",role:"CHIK",tab:"8-10-10-8-x-x",name:"Cm",sb:false},
       {id:"sk2_70_2",clip:"sk2",beatKey:"70:2",role:"BOOM",tab:"8-10-10-8-x-x",name:"Cm",sb:false},
