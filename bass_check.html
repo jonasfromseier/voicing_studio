@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Single-Bass Flashcard Check — Voicing Studio</title>
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --panel: #151922;
+      --panel2: #1c222e;
+      --border: #2a3140;
+      --fg: #f3f5f8;
+      --muted: #9aa4b5;
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font-family: inherit; }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 12px 14px 36px;
+    }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .btn {
+      background: var(--panel2); color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px; font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      user-select: none;
+    }
+    .btn:hover:not(:disabled) { background: #252d3c; border-color: #3d475c; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn.on { background: var(--accent-soft); border-color: var(--accent); color: #fed7aa; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: #ea580c; }
+    .btn.green { background: var(--green-soft); border-color: var(--green); color: #bbf7d0; }
+    .btn.blue { background: var(--blue-soft); border-color: var(--blue); color: #bae6fd; }
+    .btn.amber { background: var(--amber-soft); border-color: var(--amber); color: #fde68a; }
+    .btn.sm { padding: 5px 9px; font-size: 12px; }
+    .progress-bar {
+      height: 5px; border-radius: 99px; background: var(--panel2); overflow: hidden; margin-bottom: 12px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.2s ease;
+    }
+    .stats {
+      display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted);
+      margin-bottom: 10px; align-items: center; justify-content: space-between;
+    }
+    .stat-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .stat strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .beat-badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 6px;
+      font-size: 12px; font-weight: 700;
+      background: var(--panel2); border: 1px solid var(--border); color: var(--fg);
+    }
+    .tag.boom { background: var(--accent-soft); border-color: rgba(249,115,22,0.45); color: #fdba74; }
+    .tag.chik { background: rgba(148,163,184,0.14); border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
+    .tag.sb { background: var(--blue-soft); border-color: rgba(56,189,248,0.5); color: #7dd3fc; }
+    .tag.warn { background: var(--amber-soft); border-color: rgba(245,158,11,0.5); color: #fde68a; }
+    .nav-btns { display: flex; align-items: center; gap: 6px; }
+    .idx-label { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 56px; text-align: center; }
+
+    .img-wrap {
+      position: relative;
+      background: #060709;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .img-wrap img {
+      display: block; width: 100%; height: auto; max-height: 290px; object-fit: contain;
+    }
+    .img-cap {
+      position: absolute; top: 8px; left: 8px;
+      background: rgba(8, 10, 14, 0.82); color: #fde68a;
+      border: 1px solid rgba(254, 240, 138, 0.35);
+      border-radius: 6px; padding: 2px 8px; font-size: 11.5px; font-weight: 600;
+    }
+    .frame-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 12px;
+    }
+    .frame-btns { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .frame-info { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .audio-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 9px 10px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .heard-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 8px 10px;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+    }
+    .heard-lbl { color: var(--muted); font-weight: 600; }
+    .note-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 700;
+      background: var(--panel2); border: 1px solid var(--border);
+    }
+    .note-chip.bass { border-color: rgba(249,115,22,0.6); color: #fdba74; background: var(--accent-soft); }
+    .note-chip.none { border-color: rgba(245,158,11,0.5); color: #fde68a; background: var(--amber-soft); }
+
+    .label-box {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 12px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .label-meta { min-width: 0; }
+    .label-kicker { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .label-chord { font-size: 20px; font-weight: 800; margin: 2px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+    .label-tab { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: #cbd5e1; font-weight: 600; }
+    .label-status { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+
+    .decision-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 620px) {
+      .decision-grid { grid-template-columns: 1fr; }
+    }
+    .dec-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--panel2);
+      color: var(--fg);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    }
+    .dec-btn:hover { background: #242c3b; border-color: #445069; }
+    .dec-btn:active { transform: scale(0.99); }
+    .dec-btn .dec-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .dec-btn .dec-sub { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .dec-btn.sel-keep { background: var(--green-soft); border-color: var(--green); }
+    .dec-btn.sel-sb { background: var(--blue-soft); border-color: var(--blue); }
+    .dec-btn.sel-unsure { background: var(--amber-soft); border-color: var(--amber); }
+
+    .sb-picker {
+      padding: 10px 12px;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .sb-picker.hidden { display: none; }
+    .sb-input {
+      background: var(--bg); color: var(--fg);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 8px; font-size: 13px; width: 130px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .dot-strip {
+      display: flex; flex-wrap: wrap; gap: 5px;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .dot {
+      padding: 3px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel2); color: var(--muted);
+      cursor: pointer; font-variant-numeric: tabular-nums;
+    }
+    .dot.cur { border-color: var(--fg); color: var(--fg); }
+    .dot.keep { background: var(--green-soft); border-color: rgba(34,197,94,0.6); color: #bbf7d0; }
+    .dot.sb { background: var(--blue-soft); border-color: rgba(56,189,248,0.7); color: #bae6fd; }
+    .dot.unsure { background: var(--amber-soft); border-color: rgba(245,158,11,0.7); color: #fde68a; }
+    .dot.flagged::after { content: " •"; color: var(--amber); }
+
+    .kbd-hint {
+      font-size: 11.5px; color: var(--muted); margin-top: 10px; line-height: 1.5;
+    }
+    .kbd {
+      display: inline-block; padding: 1px 5px; border-radius: 4px;
+      background: var(--panel2); border: 1px solid var(--border);
+      color: var(--fg); font-family: ui-monospace, monospace; font-size: 11px;
+    }
+    .export-box {
+      margin-top: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .export-pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      background: #090b0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .loading {
+      padding: 40px 16px; text-align: center; color: var(--muted); font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="title">Single-Bass Flashcard Check</div>
+        <div class="sub">Flash through your labeled Skinner beats — hear the guitar, check the hand, and flag any single-note bass hits you want changed.</div>
+      </div>
+      <div class="top-actions">
+        <a href="index.html" class="btn sm" style="text-decoration:none;">← Back to Studio</a>
+        <button id="btnAutoNext" class="btn sm on" type="button">Auto-next: On</button>
+        <button id="btnCopy" class="btn sm primary" type="button">Copy Results</button>
+      </div>
+    </div>
+
+    <div class="pill-row" id="filterRow">
+      <button class="btn sm on" data-filter="booms" type="button">BOOMs (23)</button>
+      <button class="btn sm" data-filter="chord_booms" type="button">Chord BOOMs (19)</button>
+      <button class="btn sm" data-filter="sb" type="button">Already Single Bass (4)</button>
+      <button class="btn sm" data-filter="all" type="button">All 40 Labels</button>
+      <button class="btn sm" id="btnReset" type="button" style="margin-left:auto;">Reset Checks</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-group">
+        <span class="stat">Checked: <strong id="stDone">0 / 23</strong></span>
+        <span class="stat">Kept: <strong id="stKeep">0</strong></span>
+        <span class="stat">Changed to Single Bass: <strong id="stSb">0</strong></span>
+        <span class="stat">Other / Unsure: <strong id="stUnsure">0</strong></span>
+      </div>
+      <span id="copyToast" style="color:var(--green);font-weight:600;"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+
+    <div id="loading" class="loading">Loading your 40 labeled frames and guitar audio…</div>
+
+    <div id="cardBox" class="card" style="display:none;">
+      <div class="card-head">
+        <div class="beat-badge-row" id="badgeRow"></div>
+        <div class="nav-btns">
+          <button id="btnPrev" class="btn sm" type="button">← Prev</button>
+          <span class="idx-label" id="idxLabel">1 / 23</span>
+          <button id="btnNext" class="btn sm" type="button">Next →</button>
+        </div>
+      </div>
+
+      <div class="img-wrap">
+        <div class="img-cap" id="imgCap" style="display:none;"></div>
+        <img id="neckImg" alt="Guitar neck close-up" />
+      </div>
+
+      <div class="frame-row">
+        <div class="frame-btns">
+          <button class="btn sm" data-foff="-3" type="button">-3f</button>
+          <button class="btn sm" data-foff="-2" type="button">-2f</button>
+          <button class="btn sm" data-foff="-1" type="button">-1f</button>
+          <button class="btn sm on" data-foff="0" type="button">Beat</button>
+          <button class="btn sm" data-foff="1" type="button">+1f</button>
+          <button class="btn sm" data-foff="2" type="button">+2f</button>
+        </div>
+        <span class="frame-info" id="frameInfo">0 ms (beat)</span>
+      </div>
+
+      <div class="audio-bar">
+        <button id="btnPlayBeat" class="btn sm primary" type="button">▶ Play Beat</button>
+        <button id="btnPlayBar" class="btn sm" type="button">▶ Whole Bar</button>
+        <button id="btnSpd50" class="btn sm on" type="button">50%</button>
+        <button id="btnSpd100" class="btn sm" type="button">100%</button>
+        <button id="btnStemG" class="btn sm on" type="button">Guitar</button>
+        <button id="btnStemM" class="btn sm" type="button">Full Mix</button>
+        <button id="btnLoop" class="btn sm" type="button">Loop: Off</button>
+      </div>
+
+      <div class="heard-row" id="heardRow"></div>
+
+      <div class="label-box">
+        <div id="chordSvg"></div>
+        <div class="label-meta">
+          <div class="label-kicker" id="labelKicker">Your current label</div>
+          <div class="label-chord">
+            <span id="labelName">A</span>
+            <span class="label-tab" id="labelTab">5-7-7-6-5-x</span>
+          </div>
+          <div class="label-status" id="labelStatus"></div>
+        </div>
+      </div>
+
+      <div class="decision-grid" id="decGrid"></div>
+
+      <div class="sb-picker hidden" id="sbPicker">
+        <span style="font-size:12px;font-weight:700;color:#bae6fd;">Single-bass string/fret:</span>
+        <div id="sbQuickBtns" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+        <input id="sbCustomInput" class="sb-input" type="text" placeholder="e.g. 5-x-x-x-x-x" />
+        <button id="sbCustomApply" class="btn sm blue" type="button">Use TAB</button>
+      </div>
+
+      <div class="dot-strip" id="dotStrip"></div>
+
+      <div class="kbd-hint">
+        Shortcuts: <span class="kbd">Space</span> play beat · <span class="kbd">B</span> whole bar ·
+        <span class="kbd">1</span> keep · <span class="kbd">2</span> single bass · <span class="kbd">3</span> unsure ·
+        <span class="kbd">←</span>/<span class="kbd">→</span> next/prev · <span class="kbd">,</span>/<span class="kbd">.</span> frame step.
+        Dots with an orange dot (•) had few or no upper notes heard in the guitar audio — extra worth double-checking.
+      </div>
+    </div>
+
+    <div class="export-box" id="exportBox" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <strong style="font-size:13px;">Ready to paste back into chat</strong>
+        <button id="btnCopy2" class="btn sm primary" type="button">Copy Results</button>
+      </div>
+      <pre class="export-pre" id="exportPre"></pre>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const LS_KEY = "vs_bass_check_v1";
+    const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+    const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+    const STR_NAMES = ["E", "A", "D", "G", "B", "e"];
+
+    const GOLDEN_40 = [
+      {id:"sk1_25_1",clip:"sk1",beatKey:"25:1",role:"CHIK",tab:"5-7-7-6-5-x",name:"A",sb:false},
+      {id:"sk1_25_3",clip:"sk1",beatKey:"25:3",role:"CHIK",tab:"x-5-4-2-3-x",name:"D",sb:false},
+      {id:"sk1_26_1",clip:"sk1",beatKey:"26:1",role:"CHIK",tab:"5-7-x-6-5-x",name:"A",sb:false},
+      {id:"sk1_26_5",clip:"sk1",beatKey:"26:5",role:"CHIK",tab:"7-x-6-7-5-x",name:"E7/B",sb:false},
+      {id:"sk1_28_1",clip:"sk1",beatKey:"28:1",role:"CHIK",tab:"7-x-6-7-x-x",name:"Bdim7",sb:false},
+      {id:"sk1_28_6",clip:"sk1",beatKey:"28:6",role:"BOOM",tab:"2-x-x-x-x-x",name:"F# (bass)",sb:true},
+      {id:"sk1_30_0",clip:"sk1",beatKey:"30:0",role:"BOOM",tab:"5-7-x-6-7-x",name:"A6",sb:false},
+      {id:"sk1_30_3",clip:"sk1",beatKey:"30:3",role:"CHIK",tab:"6-x-5-6-x-x",name:"Bbdim7",sb:false},
+      {id:"sk1_30_4",clip:"sk1",beatKey:"30:4",role:"BOOM",tab:"7-x-7-8-x-x",name:"B7",sb:false},
+      {id:"sk1_30_6",clip:"sk1",beatKey:"30:6",role:"BOOM",tab:"7-x-6-7-x-x",name:"Bdim7",sb:false},
+      {id:"sk1_31_4",clip:"sk1",beatKey:"31:4",role:"BOOM",tab:"9-x-7-9-x-x",name:"A/C#",sb:false},
+      {id:"sk1_32_4",clip:"sk1",beatKey:"32:4",role:"BOOM",tab:"5-7-7-6-5-x",name:"A",sb:false},
+      {id:"sk1_32_7",clip:"sk1",beatKey:"32:7",role:"CHIK",tab:"5-7-7-6-5-x",name:"A",sb:false},
+      {id:"sk1_34_0",clip:"sk1",beatKey:"34:0",role:"BOOM",tab:"5-7-7-6-5-x",name:"A",sb:false},
+      {id:"sk1_34_5",clip:"sk1",beatKey:"34:5",role:"CHIK",tab:"5-7-7-6-5-x",name:"A",sb:false},
+      {id:"sk1_35_0",clip:"sk1",beatKey:"35:0",role:"BOOM",tab:"7-9-9-7-7-x",name:"Bm",sb:false},
+      {id:"sk1_35_5",clip:"sk1",beatKey:"35:5",role:"CHIK",tab:"6-x-7-7-x-x",name:"Bbmaj7",sb:false},
+      {id:"sk1_35_6",clip:"sk1",beatKey:"35:6",role:"BOOM",tab:"7-9-7-x-x-x",name:"Bm7",sb:false},
+      {id:"sk1_36_1",clip:"sk1",beatKey:"36:1",role:"CHIK",tab:"5-7-7-6-5-x",name:"A",sb:false},
+      {id:"sk1_36_4",clip:"sk1",beatKey:"36:4",role:"BOOM",tab:"5-7-6-6-5-x",name:"Amaj7",sb:false},
+      {id:"sk2_60_7",clip:"sk2",beatKey:"60:7",role:"CHIK",tab:"x-0-2-2-2-x",name:"A",sb:false},
+      {id:"sk2_62_2",clip:"sk2",beatKey:"62:2",role:"BOOM",tab:"x-0-2-2-2-0",name:"A",sb:false},
+      {id:"sk2_62_6",clip:"sk2",beatKey:"62:6",role:"BOOM",tab:"x-4-2-2-2-x",name:"A/C#",sb:false},
+      {id:"sk2_63_6",clip:"sk2",beatKey:"63:6",role:"BOOM",tab:"x-7-6-7-x-x",name:"E7",sb:false},
+      {id:"sk2_65_0",clip:"sk2",beatKey:"65:0",role:"BOOM",tab:"x-3-4-2-x-x",name:"D7/C",sb:false},
+      {id:"sk2_65_5",clip:"sk2",beatKey:"65:5",role:"CHIK",tab:"x-7-6-7-5-x",name:"E7",sb:false},
+      {id:"sk2_65_7",clip:"sk2",beatKey:"65:7",role:"CHIK",tab:"5-7-7-6-5-x",name:"A",sb:false},
+      {id:"sk2_67_4",clip:"sk2",beatKey:"67:4",role:"BOOM",tab:"6-8-x-7-6-x",name:"Bb",sb:false},
+      {id:"sk2_68_0",clip:"sk2",beatKey:"68:0",role:"BOOM",tab:"x-6-x-3-4-x",name:"Eb",sb:false},
+      {id:"sk2_68_2",clip:"sk2",beatKey:"68:2",role:"BOOM",tab:"x-5-x-x-x-x",name:"D (bass)",sb:true},
+      {id:"sk2_68_4",clip:"sk2",beatKey:"68:4",role:"BOOM",tab:"x-3-x-x-x-x",name:"C (bass)",sb:true},
+      {id:"sk2_68_6",clip:"sk2",beatKey:"68:6",role:"BOOM",tab:"1-x-3-2-1-x",name:"F",sb:false},
+      {id:"sk2_69_2",clip:"sk2",beatKey:"69:2",role:"BOOM",tab:"6-8-8-7-6-x",name:"Bb",sb:false},
+      {id:"sk2_70_1",clip:"sk2",beatKey:"70:1",role:"CHIK",tab:"8-10-10-8-x-x",name:"Cm",sb:false},
+      {id:"sk2_70_2",clip:"sk2",beatKey:"70:2",role:"BOOM",tab:"8-10-10-8-x-x",name:"Cm",sb:false},
+      {id:"sk2_70_4",clip:"sk2",beatKey:"70:4",role:"BOOM",tab:"8-10-9-8-x-x",name:"C",sb:false},
+      {id:"sk2_70_7",clip:"sk2",beatKey:"70:7",role:"CHIK",tab:"8-x-7-8-x-x",name:"Cdim7",sb:false},
+      {id:"sk2_71_3",clip:"sk2",beatKey:"71:3",role:"CHIK",tab:"1-3-x-2-1-x",name:"F",sb:false},
+      {id:"sk2_72_6",clip:"sk2",beatKey:"72:6",role:"BOOM",tab:"3-x-x-x-x-x",name:"G (bass)",sb:true},
+      {id:"sk2_73_7",clip:"sk2",beatKey:"73:7",role:"CHIK",tab:"10-x-8-10-x-x",name:"Bb/D",sb:false},
+    ];
+
+    const state = {
+      filter: "booms",
+      idx: 0,
+      frameOff: 0,
+      speed: 50,
+      stem: "guitar",
+      loop: false,
+      autoNext: true,
+      playMode: null,
+      checks: {},
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+      if (saved && typeof saved === "object") state.checks = saved;
+    } catch (_) {}
+
+    let DATA = null;
+    let ITEMS = [];
+    const frameCache = new Map();
+    const framePending = new Set();
+    let audioCtx = null;
+    const bufferCache = new Map();
+    let activeSrc = null;
+    let loopTimer = null;
+    let autoTimer = null;
+
+    function saveChecks() {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state.checks)); } catch (_) {}
+    }
+
+    function parseTab(tab) {
+      return tab.split("-").map(x => (x === "x" || x === "X" ? -1 : parseInt(x, 10)));
+    }
+    function fretsToTab(frets) {
+      return frets.map(f => (f < 0 ? "x" : String(f))).join("-");
+    }
+    function lowestStringInfo(tab) {
+      const frets = parseTab(tab);
+      for (let s = 0; s < 6; s++) {
+        if (frets[s] >= 0) {
+          const midi = OPEN_MIDI[s] + frets[s];
+          const sbFrets = [-1, -1, -1, -1, -1, -1];
+          sbFrets[s] = frets[s];
+          return {
+            s, fret: frets[s], midi,
+            note: NOTE_NAMES[midi % 12],
+            tab: fretsToTab(sbFrets),
+            label: `${NOTE_NAMES[midi % 12]} (bass)`,
+          };
+        }
+      }
+      return { s: 0, fret: 0, midi: 40, note: "E", tab: "0-x-x-x-x-x", label: "E (bass)" };
+    }
+
+    function singleBassOptions(item) {
+      const low = lowestStringInfo(item.gold.tab);
+      const opts = [];
+      const seen = new Set();
+      const addOpt = (s, f, tag) => {
+        if (s < 0 || s > 2 || f < 0 || f > 12) return;
+        const fr = [-1, -1, -1, -1, -1, -1];
+        fr[s] = f;
+        const tab = fretsToTab(fr);
+        if (seen.has(tab)) return;
+        seen.add(tab);
+        const pc = (OPEN_MIDI[s] + f) % 12;
+        opts.push({ tab, label: `${NOTE_NAMES[pc]} (bass)`, desc: `${STR_NAMES[s]}:${f} · ${tab}${tag ? " (" + tag + ")" : ""}` });
+      };
+      // 1. Lowest string from their current labeled chord
+      addOpt(low.s, low.fret, "from label");
+      // 2. Same pitch class on E / A / D strings (e.g. open A vs 5th-fret E)
+      const pcTarget = low.midi % 12;
+      for (let s = 0; s <= 2; s++) {
+        const f = (pcTarget - (OPEN_MIDI[s] % 12) + 12) % 12;
+        addOpt(s, f, f === 0 ? "open" : "");
+      }
+      // 3. If audio heard a different bass note, include that too
+      if (item.bass && typeof item.bass.midi === "number") {
+        const bpc = item.bass.midi % 12;
+        for (let s = 0; s <= 2; s++) {
+          const f = item.bass.midi - OPEN_MIDI[s];
+          if (f >= 0 && f <= 12) addOpt(s, f, "heard");
+        }
+      }
+      return opts;
+    }
+
+    function isSuspectSingleBass(item) {
+      if (item.gold.sb) return false;
+      if (item.role !== "BOOM") return false;
+      const nNotes = (item.notes || []).length;
+      const bassNote = item.bass?.note || "";
+      const nonBass = (item.notes || []).filter(n => n.note !== bassNote && (!item.bass || (n.midi % 12) !== (item.bass.midi % 12)));
+      return nNotes <= 2 || nonBass.length === 0;
+    }
+
+    function renderChordSvg(tab) {
+      const frets = parseTab(tab);
+      const pos = frets.filter(f => f > 0);
+      const minF = pos.length ? Math.min(...pos) : 1;
+      const maxF = pos.length ? Math.max(...pos) : 4;
+      const startFret = maxF <= 4 ? 1 : minF;
+      const bassIdx = frets.findIndex(f => f >= 0);
+      const W = 94, H = 96, x0 = 20, y0 = 20, gx = 12, gy = 16;
+      let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;flex-shrink:0;">`;
+      if (startFret === 1) {
+        svg += `<line x1="${x0}" y1="${y0}" x2="${x0 + 5 * gx}" y2="${y0}" stroke="#f3f5f8" stroke-width="3"/>`;
+      } else {
+        svg += `<text x="${x0 - 6}" y="${y0 + 11}" fill="#f97316" font-size="11" font-weight="700" text-anchor="end">${startFret}f</text>`;
+      }
+      for (let r = 0; r <= 4; r++) {
+        const y = y0 + r * gy;
+        svg += `<line x1="${x0}" y1="${y}" x2="${x0 + 5 * gx}" y2="${y}" stroke="#475569" stroke-width="1"/>`;
+      }
+      for (let s = 0; s < 6; s++) {
+        const x = x0 + s * gx;
+        svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + 4 * gy}" stroke="#64748b" stroke-width="${s < 3 ? 1.4 : 1}"/>`;
+        const f = frets[s];
+        if (f < 0) {
+          svg += `<text x="${x}" y="${y0 - 6}" fill="#64748b" font-size="10" font-weight="700" text-anchor="middle">×</text>`;
+        } else if (f === 0) {
+          svg += `<circle cx="${x}" cy="${y0 - 9}" r="3.6" fill="none" stroke="${s === bassIdx ? "#f97316" : "#f3f5f8"}" stroke-width="1.6"/>`;
+        } else {
+          const cy = y0 + (f - startFret + 0.5) * gy;
+          svg += `<circle cx="${x}" cy="${cy}" r="5.2" fill="${s === bassIdx ? "#f97316" : "#f3f5f8"}"/>`;
+        }
+      }
+      return svg + `</svg>`;
+    }
+
+    function ensureClipFrames(clip) {
+      if (!clip || frameCache.has(clip) || framePending.has(clip)) return;
+      framePending.add(clip);
+      fetch(`data/golden_frames_${clip}.json?v=2`)
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(obj => {
+          frameCache.set(clip, obj);
+          framePending.delete(clip);
+          const cur = currentItem();
+          if (cur && cur.clip === clip) renderFrame(cur);
+        })
+        .catch(() => { framePending.delete(clip); });
+    }
+
+    function ensureCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function loadBuffer(url) {
+      if (bufferCache.has(url)) return bufferCache.get(url);
+      const p = fetch(url)
+        .then(r => r.arrayBuffer())
+        .then(ab => ensureCtx().decodeAudioData(ab))
+        .catch(err => { bufferCache.delete(url); throw err; });
+      bufferCache.set(url, p);
+      return p;
+    }
+
+    function stopAudio() {
+      if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+      if (activeSrc) { try { activeSrc.stop(); } catch (_) {} activeSrc = null; }
+      state.playMode = null;
+      updateAudioButtons();
+    }
+
+    function updateAudioButtons() {
+      $("btnPlayBeat").textContent = state.playMode === "beat" ? "⏸ Stop Beat" : "▶ Play Beat";
+      $("btnPlayBar").textContent = state.playMode === "bar" ? "⏸ Stop Bar" : "▶ Whole Bar";
+      $("btnSpd50").classList.toggle("on", state.speed === 50);
+      $("btnSpd100").classList.toggle("on", state.speed === 100);
+      $("btnStemG").classList.toggle("on", state.stem === "guitar");
+      $("btnStemM").classList.toggle("on", state.stem === "mix");
+      $("btnLoop").textContent = state.loop ? "Loop: On" : "Loop: Off";
+      $("btnLoop").classList.toggle("on", state.loop);
+    }
+
+    async function playAudio(mode) {
+      if (state.playMode === mode) { stopAudio(); return; }
+      stopAudio();
+      const item = currentItem();
+      if (!item) return;
+      const bank = DATA.audio[item.audioKey];
+      if (!bank) return;
+      const is50 = state.speed === 50;
+      const key = (state.stem === "guitar" ? "g" : "m") + (is50 ? "50" : "100");
+      const url = bank[key];
+      const scale = is50 ? 2.0 : 1.0;
+      const relStart = mode === "beat" ? Math.max(0, item.beatStart) : 0;
+      const relEnd = mode === "beat" ? Math.min(bank.dur, item.beatEnd) : bank.dur;
+      const absStart = Math.max(0, (bank.t0 + relStart) * scale);
+      const dur = Math.max(0.06, (relEnd - relStart) * scale);
+
+      state.playMode = mode;
+      updateAudioButtons();
+      const c = ensureCtx();
+      let buf;
+      try { buf = await loadBuffer(url); } catch (_) { stopAudio(); return; }
+      if (state.playMode !== mode) return;
+
+      const fire = () => {
+        const src = c.createBufferSource();
+        const gain = c.createGain();
+        src.buffer = buf;
+        const now = c.currentTime + 0.01;
+        const fade = Math.min(0.005, dur * 0.15);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(1.0, now + fade);
+        gain.gain.setValueAtTime(1.0, now + dur - fade);
+        gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+        src.connect(gain);
+        gain.connect(c.destination);
+        src.start(now, absStart, dur);
+        activeSrc = src;
+        if (state.loop) {
+          const gap = mode === "beat" ? 0.16 : 0.08;
+          loopTimer = setTimeout(() => { if (state.playMode === mode) fire(); }, Math.round((dur + gap) * 1000));
+        } else {
+          src.onended = () => {
+            if (activeSrc === src) { activeSrc = null; state.playMode = null; updateAudioButtons(); }
+          };
+        }
+      };
+      fire();
+    }
+
+    function getFiltered() {
+      if (state.filter === "booms") return ITEMS.filter(it => it.role === "BOOM");
+      if (state.filter === "chord_booms") return ITEMS.filter(it => it.role === "BOOM" && !it.gold.sb);
+      if (state.filter === "sb") return ITEMS.filter(it => it.gold.sb);
+      return ITEMS;
+    }
+
+    function currentItem() {
+      const list = getFiltered();
+      if (!list.length) return null;
+      if (state.idx >= list.length) state.idx = list.length - 1;
+      if (state.idx < 0) state.idx = 0;
+      return list[state.idx];
+    }
+
+    function renderFrame(item) {
+      const loaded = frameCache.has(item.clip);
+      const off = state.frameOff;
+      const ms = Math.round((off * 1000) / (item.fps || 25));
+      document.querySelectorAll("[data-foff]").forEach(btn => {
+        const v = Number(btn.dataset.foff);
+        btn.classList.toggle("on", v === off);
+        btn.disabled = v !== 0 && !loaded;
+      });
+      if (!loaded) $("frameInfo").textContent = "Loading nearby frames…";
+      else if (off === 0) $("frameInfo").textContent = "0 ms (beat)";
+      else $("frameInfo").textContent = `${ms > 0 ? "+" : ""}${ms} ms (${off > 0 ? "+" : ""}${off}f)`;
+
+      const extra = off !== 0 ? (frameCache.get(item.clip)?.[item.id]?.[String(off)] || null) : null;
+      $("neckImg").src = (extra && extra.real) || item.imgReal;
+      if (off !== 0) {
+        $("imgCap").style.display = "block";
+        $("imgCap").textContent = `${off > 0 ? "+" : ""}${off}f (${ms > 0 ? "+" : ""}${ms} ms)`;
+      } else {
+        $("imgCap").style.display = "none";
+      }
+    }
+
+    function setCheck(item, decision, advance = true) {
+      if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+      state.checks[item.id] = decision;
+      saveChecks();
+      renderAll();
+      if (advance && state.autoNext) {
+        autoTimer = setTimeout(() => {
+          autoTimer = null;
+          const list = getFiltered();
+          if (state.idx + 1 < list.length) {
+            stopAudio();
+            state.idx += 1;
+            state.frameOff = 0;
+            renderAll();
+          }
+        }, 180);
+      }
+    }
+
+    function buildExportText() {
+      const booms = ITEMS.filter(it => it.role === "BOOM");
+      let kept = 0, toSb = [], toChord = [], unsure = [];
+      for (const it of ITEMS) {
+        const ch = state.checks[it.id];
+        if (!ch) continue;
+        if (ch.action === "keep") kept++;
+        else if (ch.action === "sb") toSb.push(`${it.clip} ${it.beatKey}: ${it.gold.tab} -> ${ch.tab} (${ch.label})`);
+        else if (ch.action === "to_chord") toChord.push(`${it.clip} ${it.beatKey}: ${it.gold.tab} -> CHORD (revert single bass)`);
+        else if (ch.action === "unsure") unsure.push(`${it.clip} ${it.beatKey}: UNSURE (was ${it.gold.tab})`);
+      }
+      const doneBooms = booms.filter(it => state.checks[it.id]).length;
+      const lines = [
+        `# Single-Bass Label Check (BOOMs ${doneBooms}/${booms.length} | kept ${kept} | to_single_bass ${toSb.length} | revert_to_chord ${toChord.length} | unsure ${unsure.length})`,
+      ];
+      if (toSb.length) {
+        lines.push("", "Changed to single bass:");
+        lines.push(...toSb);
+      }
+      if (toChord.length) {
+        lines.push("", "Revert to chord:");
+        lines.push(...toChord);
+      }
+      if (unsure.length) {
+        lines.push("", "Unsure:");
+        lines.push(...unsure);
+      }
+      if (!toSb.length && !toChord.length && !unsure.length) {
+        lines.push("No changes flagged so far.");
+      }
+      return lines.join("\n");
+    }
+
+    function renderAll() {
+      const list = getFiltered();
+      const item = currentItem();
+      if (!item) return;
+
+      ensureClipFrames(item.clip);
+
+      // Update counters for current filter
+      let cDone = 0, cKeep = 0, cSb = 0, cUns = 0;
+      for (const it of list) {
+        const ch = state.checks[it.id];
+        if (!ch) continue;
+        cDone++;
+        if (ch.action === "keep") cKeep++;
+        else if (ch.action === "sb") cSb++;
+        else cUns++;
+      }
+      $("stDone").textContent = `${cDone} / ${list.length}`;
+      $("stKeep").textContent = String(cKeep);
+      $("stSb").textContent = String(cSb);
+      $("stUnsure").textContent = String(cUns);
+      $("progFill").style.width = list.length ? `${((cDone / list.length) * 100).toFixed(1)}%` : "0%";
+
+      $("idxLabel").textContent = `${state.idx + 1} / ${list.length}`;
+      $("btnPrev").disabled = state.idx <= 0;
+      $("btnNext").disabled = state.idx >= list.length - 1;
+
+      const suspect = isSuspectSingleBass(item);
+      const clipTxt = item.clip === "sk1" ? "Skinner 1" : "Skinner 2";
+      let badges = `
+        <span class="tag">${clipTxt} · Bar ${item.m} · Beat ${item.sub}</span>
+        <span class="tag ${item.role === "BOOM" ? "boom" : "chik"}">${item.role}</span>
+        <span class="tag">${item.key}</span>
+      `;
+      if (item.gold.sb) badges += `<span class="tag sb">Already labeled: Single Bass</span>`;
+      else if (suspect) badges += `<span class="tag warn">Check me — few upper notes heard</span>`;
+      $("badgeRow").innerHTML = badges;
+
+      renderFrame(item);
+      updateAudioButtons();
+
+      // Audio heard chips
+      let heardHtml = `<span class="heard-lbl">Heard in audio:</span>`;
+      if (item.bass) {
+        heardHtml += `<span class="note-chip bass">Bass ${item.bass.note} (${item.bass.pct}%)</span>`;
+      } else {
+        heardHtml += `<span class="note-chip none">Bass: none</span>`;
+      }
+      const notes = item.notes || [];
+      if (notes.length) {
+        heardHtml += `<span class="heard-lbl">Notes:</span>`;
+        heardHtml += notes.slice(0, 5).map(n => `<span class="note-chip">${n.note} (${n.pct}%)</span>`).join("");
+      } else {
+        heardHtml += `<span class="note-chip none">Upper notes: none</span>`;
+      }
+      $("heardRow").innerHTML = heardHtml;
+
+      // Current label box
+      const chk = state.checks[item.id] || null;
+      const shownTab = (chk && chk.action === "sb") ? chk.tab : item.gold.tab;
+      const shownName = (chk && chk.action === "sb") ? chk.label : item.gold.name;
+      $("chordSvg").innerHTML = renderChordSvg(shownTab);
+      $("labelKicker").textContent = (chk && chk.action === "sb") ? "Updated to single bass" : "Your current label";
+      $("labelName").textContent = shownName;
+      $("labelTab").textContent = shownTab;
+      if (chk) {
+        if (chk.action === "keep") $("labelStatus").textContent = "Checked: keeping your original label.";
+        else if (chk.action === "sb") $("labelStatus").textContent = `Changed from ${item.gold.name} (${item.gold.tab}) → ${chk.label} (${chk.tab}).`;
+        else if (chk.action === "to_chord") $("labelStatus").textContent = "Flagged to switch from single bass back to a chord.";
+        else $("labelStatus").textContent = "Marked unsure for a closer look.";
+      } else {
+        $("labelStatus").textContent = item.gold.sb
+          ? "Already marked as a single-note bass hit."
+          : "Currently marked as a chord grip — listen to check if only the bass note sounded.";
+      }
+
+      // Decision buttons
+      const low = lowestStringInfo(item.gold.tab);
+      const grid = $("decGrid");
+      if (item.gold.sb) {
+        grid.innerHTML = `
+          <button class="dec-btn ${chk?.action === "keep" ? "sel-keep" : ""}" id="decKeep" type="button">
+            <span class="dec-title">1 · ✓ Keep Single Bass</span>
+            <span class="dec-sub">${item.gold.name} · ${item.gold.tab}</span>
+          </button>
+          <button class="dec-btn ${chk?.action === "to_chord" ? "sel-sb" : ""}" id="decAlt" type="button">
+            <span class="dec-title">2 · Actually a Chord</span>
+            <span class="dec-sub">Flag to change off single bass</span>
+          </button>
+          <button class="dec-btn ${chk?.action === "unsure" ? "sel-unsure" : ""}" id="decUnsure" type="button">
+            <span class="dec-title">3 · Unsure</span>
+            <span class="dec-sub">Revisit later</span>
+          </button>
+        `;
+        $("decKeep").onclick = () => setCheck(item, { action: "keep" });
+        $("decAlt").onclick = () => setCheck(item, { action: "to_chord" });
+        $("decUnsure").onclick = () => setCheck(item, { action: "unsure" });
+        $("sbPicker").classList.add("hidden");
+      } else {
+        const pickedSbTab = (chk && chk.action === "sb") ? chk.tab : low.tab;
+        const pickedSbLabel = (chk && chk.action === "sb") ? chk.label : low.label;
+        grid.innerHTML = `
+          <button class="dec-btn ${chk?.action === "keep" ? "sel-keep" : ""}" id="decKeep" type="button">
+            <span class="dec-title">1 · ✓ Keep Chord</span>
+            <span class="dec-sub">${item.gold.name} · ${item.gold.tab}</span>
+          </button>
+          <button class="dec-btn ${chk?.action === "sb" ? "sel-sb" : ""}" id="decSb" type="button">
+            <span class="dec-title">2 · ● Single Bass Only</span>
+            <span class="dec-sub">${pickedSbLabel} · ${pickedSbTab}</span>
+          </button>
+          <button class="dec-btn ${chk?.action === "unsure" ? "sel-unsure" : ""}" id="decUnsure" type="button">
+            <span class="dec-title">3 · Unsure</span>
+            <span class="dec-sub">Revisit later</span>
+          </button>
+        `;
+        $("decKeep").onclick = () => setCheck(item, { action: "keep" });
+        $("decSb").onclick = () => setCheck(item, { action: "sb", tab: pickedSbTab, label: pickedSbLabel });
+        $("decUnsure").onclick = () => setCheck(item, { action: "unsure" });
+
+        // Show single-bass fret picker when marked as single bass (or always available right below if they want a specific bass string)
+        const sbOpts = singleBassOptions(item);
+        $("sbPicker").classList.toggle("hidden", chk?.action !== "sb");
+        $("sbQuickBtns").innerHTML = sbOpts.map(o =>
+          `<button type="button" class="btn sm ${chk?.tab === o.tab ? "blue" : ""}" data-sbtab="${o.tab}" data-sblbl="${o.label}">${o.desc}</button>`
+        ).join("");
+        $("sbQuickBtns").querySelectorAll("[data-sbtab]").forEach(b => {
+          b.onclick = () => setCheck(item, { action: "sb", tab: b.dataset.sbtab, label: b.dataset.sblbl }, false);
+        });
+        $("sbCustomInput").value = chk?.tab || low.tab;
+      }
+
+      // Dot strip for instant jumping
+      $("dotStrip").innerHTML = list.map((it, i) => {
+        const c = state.checks[it.id];
+        const cls = [
+          "dot",
+          i === state.idx ? "cur" : "",
+          c?.action === "keep" ? "keep" : "",
+          c?.action === "sb" || c?.action === "to_chord" ? "sb" : "",
+          c?.action === "unsure" ? "unsure" : "",
+          isSuspectSingleBass(it) ? "flagged" : "",
+        ].filter(Boolean).join(" ");
+        return `<button type="button" class="${cls}" data-jump="${i}" title="${it.clip} ${it.beatKey} (${it.gold.tab})">${it.beatKey}</button>`;
+      }).join("");
+      $("dotStrip").querySelectorAll("[data-jump]").forEach(b => {
+        b.onclick = () => {
+          stopAudio();
+          state.idx = Number(b.dataset.jump);
+          state.frameOff = 0;
+          renderAll();
+        };
+      });
+
+      const exp = buildExportText();
+      $("exportPre").textContent = exp;
+      $("exportBox").style.display = Object.keys(state.checks).length ? "block" : "none";
+    }
+
+    function copyResults() {
+      const txt = buildExportText();
+      const done = () => {
+        $("copyToast").textContent = "Copied to clipboard!";
+        setTimeout(() => { $("copyToast").textContent = ""; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done).catch(() => {
+          $("exportBox").style.display = "block";
+          done();
+        });
+      } else {
+        $("exportBox").style.display = "block";
+        done();
+      }
+    }
+
+    // Wire static controls
+    $("filterRow").querySelectorAll("[data-filter]").forEach(b => {
+      b.onclick = () => {
+        stopAudio();
+        state.filter = b.dataset.filter;
+        state.idx = 0;
+        state.frameOff = 0;
+        $("filterRow").querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("on", x === b));
+        renderAll();
+      };
+    });
+    $("btnPrev").onclick = () => { if (state.idx > 0) { stopAudio(); state.idx--; state.frameOff = 0; renderAll(); } };
+    $("btnNext").onclick = () => {
+      const list = getFiltered();
+      if (state.idx + 1 < list.length) { stopAudio(); state.idx++; state.frameOff = 0; renderAll(); }
+    };
+    document.querySelectorAll("[data-foff]").forEach(b => {
+      b.onclick = () => {
+        const it = currentItem(); if (!it) return;
+        const v = Number(b.dataset.foff);
+        if (v !== 0 && !frameCache.has(it.clip)) return;
+        state.frameOff = v;
+        renderFrame(it);
+      };
+    });
+    $("btnPlayBeat").onclick = () => playAudio("beat");
+    $("btnPlayBar").onclick = () => playAudio("bar");
+    $("btnSpd50").onclick = () => { state.speed = 50; updateAudioButtons(); if (state.playMode) playAudio(state.playMode); };
+    $("btnSpd100").onclick = () => { state.speed = 100; updateAudioButtons(); if (state.playMode) playAudio(state.playMode); };
+    $("btnStemG").onclick = () => { state.stem = "guitar"; updateAudioButtons(); if (state.playMode) playAudio(state.playMode); };
+    $("btnStemM").onclick = () => { state.stem = "mix"; updateAudioButtons(); if (state.playMode) playAudio(state.playMode); };
+    $("btnLoop").onclick = () => { state.loop = !state.loop; updateAudioButtons(); };
+    $("btnAutoNext").onclick = () => {
+      state.autoNext = !state.autoNext;
+      $("btnAutoNext").textContent = state.autoNext ? "Auto-next: On" : "Auto-next: Off";
+      $("btnAutoNext").classList.toggle("on", state.autoNext);
+    };
+    $("btnCopy").onclick = copyResults;
+    $("btnCopy2").onclick = copyResults;
+    $("btnReset").onclick = () => {
+      if (!Object.keys(state.checks).length) return;
+      state.checks = {};
+      saveChecks();
+      renderAll();
+    };
+    $("sbCustomApply").onclick = () => {
+      const it = currentItem(); if (!it) return;
+      const raw = $("sbCustomInput").value.trim().toLowerCase();
+      if (!/^([0-9x]+-){5}[0-9x]+$/.test(raw)) return;
+      const low = lowestStringInfo(raw);
+      setCheck(it, { action: "sb", tab: raw, label: low.label }, false);
+    };
+
+    window.addEventListener("keydown", e => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      const it = currentItem(); if (!it) return;
+      if (e.code === "Space") { e.preventDefault(); playAudio("beat"); }
+      else if (e.key === "b" || e.key === "B") { e.preventDefault(); playAudio("bar"); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); $("btnPrev").click(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); $("btnNext").click(); }
+      else if (e.key === "1") { e.preventDefault(); $("decKeep")?.click(); }
+      else if (e.key === "2") { e.preventDefault(); ($("decSb") || $("decAlt"))?.click(); }
+      else if (e.key === "3") { e.preventDefault(); $("decUnsure")?.click(); }
+      else if (e.key === ",") {
+        e.preventDefault();
+        if (frameCache.has(it.clip) && state.frameOff > -3) { state.frameOff--; renderFrame(it); }
+      } else if (e.key === ".") {
+        e.preventDefault();
+        if (frameCache.has(it.clip) && state.frameOff < 2) { state.frameOff++; renderFrame(it); }
+      }
+    });
+
+    fetch("data/golden_review.json?v=4")
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(data => {
+        DATA = data;
+        const byId = new Map(data.items.map(x => [x.id, x]));
+        ITEMS = GOLDEN_40.map(g => {
+          const it = byId.get(g.id);
+          return it ? { ...it, gold: g } : null;
+        }).filter(Boolean);
+        $("loading").style.display = "none";
+        $("cardBox").style.display = "block";
+        renderAll();
+      })
+      .catch(err => {
+        $("loading").textContent = "Failed to load golden review data: " + err.message;
+      });
+  })();
+  </script>
+</body>
+</html>
