@@ -66,7 +66,7 @@ def _key_fn_jigs(mn):
 
 GROUPS = {
     "tj": {
-        "rec_idx": 2,
+        "rec_idx": 1,
         "rec_id": "margaret_robertson_set2",
         "clipTag": "tj",
         "key": "A Major",
@@ -81,7 +81,7 @@ GROUPS = {
         "live": os.path.join(REPO, "data/voicings/tj.json"),
     },
     "reels": {
-        "rec_idx": 3,
+        "rec_idx": 2,
         "rec_id": "margaret_robertson_reels",
         "clipTag": "r1a+r1b+r2",
         "key": "D Major / G Major",
@@ -96,7 +96,7 @@ GROUPS = {
         "live": os.path.join(REPO, "data/voicings/reels.json"),
     },
     "jigs": {
-        "rec_idx": 4,
+        "rec_idx": 3,
         "rec_id": "margaret_robertson_jigs",
         "clipTag": "jig",
         "key": "D Major",
@@ -279,7 +279,7 @@ def run_stage_solve():
     collisions_mid = []
 
     for gname, gcfg in GROUPS.items():
-        rec = recs[gcfg["rec_idx"]]
+        rec = next(r for r in recs if r["id"] == gcfg["rec_id"])
         assert rec["id"] == gcfg["rec_id"], f"Recording mismatch: {rec['id']} != {gcfg['rec_id']}"
         bt = rec["boardTracks"]
         bt_by_group[gname] = bt
@@ -792,7 +792,7 @@ def run_stage_apply_rerank(picks_path):
             d = diag["beats"][p["key"]]
             tag, fi = d["clip"], d["fi_sync"]
             fr = cv2.imread(os.path.join(FRAMES_DIR, f"{tag}_f{fi}.png"))
-            bt = recs[GROUPS[p["group"]]["rec_idx"]]["boardTracks"]
+            bt = next(r for r in recs if r["id"] == GROUPS[p["group"]]["rec_id"])["boardTracks"]
             H_mat = np.array(d["H_r"], dtype=np.float64)
             crop = B.draw_clean_neck_crop(fr, bt, H_mat, x_lo=100, x_hi=920, tw=tw, th=th)
             panel = np.full((th, 500, 3), (20, 23, 30), np.uint8)

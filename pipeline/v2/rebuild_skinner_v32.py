@@ -67,7 +67,7 @@ def atomic_json_save(path, obj, compact=False):
 def load_skinner_context():
     raw_js = open(os.path.join(REPO, "data/recordings.js"), "r", encoding="utf-8").read()
     recs = json.loads(raw_js[raw_js.index("["):raw_js.rindex("]") + 1])
-    rec = recs[1]
+    rec = next(r for r in recs if r["id"] == "margaret_robertson_set1")
     gt = json.load(open(os.path.join(HERE, "golden_test_set.json"), "r", encoding="utf-8"))
     live_sk1 = json.load(open(LIVE_SK1_JSON, "r", encoding="utf-8"))
     return rec, gt["beats"], live_sk1

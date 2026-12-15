@@ -59,7 +59,7 @@ def atomic_json_save(path, obj, compact=False):
 def load_tom_context():
     raw_js = open(os.path.join(REPO, "data/recordings.js"), "r", encoding="utf-8").read()
     recs = json.loads(raw_js[raw_js.index("[") : raw_js.rindex("]") + 1])
-    rec = recs[0]
+    rec = next(r for r in recs if r["id"] == "tom_anderson_auld_resting_chair")
     live_tom = json.load(open(LIVE_TOM_JSON, "r", encoding="utf-8"))
     overrides = json.load(open(os.path.join(HERE, "visual_audit_overrides.json"), "r", encoding="utf-8"))["tom"]
     return rec, live_tom, overrides

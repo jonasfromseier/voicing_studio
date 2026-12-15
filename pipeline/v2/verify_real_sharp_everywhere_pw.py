@@ -109,20 +109,20 @@ async def main():
 
             # Test all 5 video recordings HD close-up loading
             targets = [
-                (0, 14.0, "tom_hd_w1.mp4"),
-                (1, 62.0, "margaret1_hd_w1.mp4"),
-                (2, 58.0, "margaret2_hd_w1.mp4"),
-                (3, 38.0, "margaret_reels_hd_w1a.mp4"),
-                (4, 108.0, "margaret_jigs_hd_w1.mp4"),
+                (0, 62.0, "margaret1_hd_w1.mp4"),
+                (1, 58.0, "margaret2_hd_w1.mp4"),
+                (2, 38.0, "margaret_reels_hd_w1a.mp4"),
+                (3, 108.0, "margaret_jigs_hd_w1.mp4"),
+                (4, 14.0, "tom_hd_w1.mp4"),
             ]
             for ri, t_seek, substr in targets:
                 st = await verify_index_hd_clip(pg, ri, t_seek, substr)
                 print(f"[HD decode rec={ri}]", st)
 
-            # Test Clean Board and Studio Black on tom1 (rec=0) and sk1 (rec=1)
+            # Test Clean Board and Studio Black on sk1 (rec=0) and tom1 (rec=4)
             for ri, t_seek, substr, hand_tag in [
-                (0, 14.0, "tom_hd_w1.mp4", "tom1.json"),
-                (1, 62.0, "margaret1_hd_w1.mp4", "sk1.json"),
+                (0, 62.0, "margaret1_hd_w1.mp4", "sk1.json"),
+                (4, 14.0, "tom_hd_w1.mp4", "tom1.json"),
             ]:
                 await verify_index_hd_clip(pg, ri, t_seek, substr)
                 for hmode in ("board", "studio"):
@@ -142,7 +142,7 @@ async def main():
                 await pg.evaluate("document.getElementById('popView')?.classList.add('hidden')")
 
             # Desktop screenshot on Skinner sk1 M25 (in HD close-up window)
-            await verify_index_hd_clip(pg, 1, 59.5, "margaret1_hd_w1.mp4")
+            await verify_index_hd_clip(pg, 0, 59.5, "margaret1_hd_w1.mp4")
             await pg.wait_for_timeout(300)
             out_idx_desk = os.path.join(ART, "real_sharp_everywhere_index_desktop.png")
             await pg.screenshot(path=out_idx_desk)
@@ -162,7 +162,7 @@ async def main():
                 await mpg.wait_for_timeout(150)
             mob_ov = await mpg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             assert mob_ov <= 1, f"Mobile horizontal overflow: {mob_ov}"
-            await verify_index_hd_clip(mpg, 0, 12.0, "tom_hd_w1.mp4")
+            await verify_index_hd_clip(mpg, 4, 12.0, "tom_hd_w1.mp4")
             await mpg.wait_for_timeout(300)
             out_idx_mob = os.path.join(ART, "real_sharp_everywhere_index_mobile.png")
             await mpg.screenshot(path=out_idx_mob)
