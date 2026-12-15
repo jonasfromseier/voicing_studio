@@ -1,0 +1,458 @@
+#!/usr/bin/env python3
+"""Solve the 55 non-closeup (audio-only) bars of Margaret & Willie's Skinner MSR
+using the verified Z6 audio-only solver (Peerie Willie style rules + high-E muting +
+neck<=10 habit + movable shapes from other 4 tunes & 40 hand-checked Skinner beats +
+smooth neck flow & boom-chik pairing), preserving all 216 camera+audio beats untouched.
+"""
+import argparse
+import json
+import math
+import os
+import sys
+import time
+from collections import Counter
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, HERE)
+
+import bench_solver_v3 as B  # noqa: E402
+import fiddle_skeleton as FS  # noqa: E402
+import neural_amt as NA  # noqa: E402
+from hand_rule_grips import build_hand_rule_grip_library  # noqa: E402
+
+
+def frets_from_tab(tab):
+    return [-1 if x == "x" else int(x) for x in tab.split("-")]
+
+
+def tab_from_frets(frets):
+    return "-".join("x" if x < 0 else str(x) for x in frets)
+
+
+def shape_sig(frets):
+    snd = [(s, f) for s, f in enumerate(frets) if f >= 0]
+    if len(snd) == 1:
+        s, f = snd[0]
+        return ("open_sb", s) if f == 0 else ("sb", s)
+    if any(f == 0 for _, f in snd):
+        return ("open", tuple(frets))
+    fmin = min(f for _, f in snd)
+    return ("mov", tuple(-1 if f < 0 else (f - fmin) for f in frets))
+
+
+def grip_neck_center(g):
+    pos = [f for f in g["frets"] if f > 0]
+    return float(np.mean(pos)) if pos else 1.0
+
+
+def neck_zone_pen_hard10(frets):
+    pos = [f for f in frets if f > 0]
+    if not pos:
+        return 0.0
+    mx = max(pos)
+    mn = min(pos)
+    pen = 0.0
+    if mx > 10:
+        pen += 3.00 + 0.80 * (mx - 10)
+    if mx > 8:
+        pen += 0.30 * (mx - 8)
+    if mn > 6:
+        pen += 0.25 * (mn - 6)
+    return pen
+
+
+def is_bc_pair(b0, b1):
+    return (
+        b0["role"] == "boom"
+        and b1["role"] == "chik"
+        and b0["m"] == b1["m"]
+        and b1["bi"] == b0["bi"] + 1
+    )
+
+
+def build_pw_shape_bonus_fn(gt_beats):
+    """Build Peerie Willie movable-shape bonus from the other 4 video-verified tunes
+    plus the 40 hand-checked Skinner beats (3x weight).
+    """
+    counts = Counter()
+    for fn in ("tj.json", "reels.json", "jigs.json", "tom.json"):
+        d = json.load(open(os.path.join(REPO, "data/voicings", fn), "r", encoding="utf-8"))
+        for v in d["beats"].values():
+            if v.get("cands"):
+                counts[shape_sig(frets_from_tab(v["cands"][0]["tab"]))] += 1
+    for b in gt_beats:
+        counts[shape_sig(frets_from_tab(b["tab"]))] += 3
+
+    boost_scale = 0.55
+    unseen_pen = 0.30
+
+    def bonus_fn(sig):
+        c = counts.get(sig, 0)
+        if c > 0:
+            return boost_scale * (0.75 + 0.38 * math.log(c))
+        return -unseen_pen
+
+    return bonus_fn
+
+
+def audio_only_forward_backward(
+    node_cands, is_pair_edge, temp=1.2, top_k=28,
+    same_pair_bonus=1.8, chord_pair_bonus=0.9,
+    pos_sigma=2.8, pos_weight=0.45,
+    inter_same_bonus=0.65, inter_chord_bonus=0.35,
+):
+    T = len(node_cands)
+    if T <= 1:
+        return node_cands
+
+    pruned = [sorted(cs, key=lambda x: -x[0])[:top_k] for cs in node_cands]
+    centers = [[grip_neck_center(c[4]) for c in cs] for cs in pruned]
+    keys_f = [[tuple(c[4]["frets"]) for c in cs] for cs in pruned]
+    keys_rq = [[(c[4]["root_pc"], c[4]["quality"]) for c in cs] for cs in pruned]
+    is_sb = [[(c[4].get("family") == "single_bass") for c in cs] for cs in pruned]
+    bass_pcs = [[int(c[4]["bass_midi"]) % 12 for c in cs] for cs in pruned]
+    pcs_list = [[c[4]["pcs"] for c in cs] for cs in pruned]
+
+    def trans_score(t_prev, i, t_cur, j):
+        dc = abs(centers[t_cur][j] - centers[t_prev][i])
+        sc = -pos_weight * math.log1p((dc / pos_sigma) ** 2)
+        within_pair = is_pair_edge[t_cur]
+        if is_sb[t_prev][i]:
+            if within_pair:
+                bpc = bass_pcs[t_prev][i]
+                sc += 0.35 if (bpc in pcs_list[t_cur][j]) else 0.15
+            return sc
+        if is_sb[t_cur][j]:
+            return sc
+        same_g = (keys_f[t_prev][i] == keys_f[t_cur][j])
+        same_rq = (keys_rq[t_prev][i] == keys_rq[t_cur][j])
+        if within_pair:
+            if same_g:
+                sc += same_pair_bonus
+            elif same_rq:
+                sc += chord_pair_bonus
+        else:
+            if same_g:
+                sc += inter_same_bonus
+            elif same_rq:
+                sc += inter_chord_bonus
+        return sc
+
+    alpha = [[c[0] / temp for c in pruned[0]]]
+    for t in range(1, T):
+        prev_a = alpha[t - 1]
+        cur_a = []
+        for j, cj in enumerate(pruned[t]):
+            vals = [prev_a[i] + trans_score(t - 1, i, t, j) / temp for i in range(len(pruned[t - 1]))]
+            mv = max(vals)
+            lse = mv + math.log(sum(math.exp(v - mv) for v in vals))
+            cur_a.append(cj[0] / temp + lse)
+        ma = max(cur_a)
+        alpha.append([v - ma for v in cur_a])
+
+    beta = [None] * T
+    beta[T - 1] = [0.0] * len(pruned[T - 1])
+    for t in range(T - 2, -1, -1):
+        nxt_b = beta[t + 1]
+        cur_b = []
+        for i in range(len(pruned[t])):
+            vals = [
+                (pruned[t + 1][j][0] + trans_score(t, i, t + 1, j)) / temp + nxt_b[j]
+                for j in range(len(pruned[t + 1]))
+            ]
+            mv = max(vals)
+            lse = mv + math.log(sum(math.exp(v - mv) for v in vals))
+            cur_b.append(lse)
+        mb = max(cur_b)
+        beta[t] = [v - mb for v in cur_b]
+
+    out = []
+    for t in range(T):
+        c_new = []
+        for i, item in enumerate(pruned[t]):
+            tot_m = temp * (alpha[t][i] + beta[t][i])
+            c_new.append((tot_m, item[1], item[2], item[3], item[4], item[5]))
+        c_new.sort(key=lambda x: -x[0])
+        out.append(c_new)
+    return out
+
+
+def solve_segment(
+    seg_tag, seg_beats, guitar_mp3, violin_mp3, rec, skel_json,
+    grips, grip_to_cid, tab_to_grip, shape_bonus_fn,
+    left_anchor_tab=None, left_anchor_beat=None,
+    right_anchor_tab=None, right_anchor_beat=None,
+):
+    temp = 1.2
+    aud_weight = 1.90
+    mute_high_e_pen = 0.75
+    sb_base_pen = -1.65
+
+    t0_seg = min(b["t"] for b in seg_beats)
+    t1_seg = max(b["end"] for b in seg_beats)
+    aud_map = NA.extract_neural_amt_beats(
+        seg_tag, guitar_mp3, seg_beats, clip_t0=t0_seg, clip_t1=t1_seg
+    )
+
+    skinner_key_fn = lambda mn: (10, False) if mn >= 67 else (9, False)
+    _, skel_fns = FS.get_clip_skeleton_bias_fns(
+        skel_json, rec, violin_mp3, key_fn=skinner_key_fn, all_beats=seg_beats, strength=0.35
+    )
+
+    z_cache = [neck_zone_pen_hard10(g["frets"]) for g in grips]
+    sh_cache = [shape_bonus_fn(shape_sig(g["frets"])) for g in grips]
+
+    raw_all = []
+    for idx, b in enumerate(seg_beats):
+        fi = b["fi"]
+        role = b["role"]
+        aud_item = aud_map[fi]
+        kp_i, im_i = skinner_key_fn(b["m"])
+        sfn = skel_fns[idx]
+
+        cands = []
+        for gi, g in enumerate(grips):
+            is_sb = (g.get("family") == "single_bass")
+            if is_sb and role != "boom":
+                continue
+            kp = B.v3_key_harmonic_prior(g, kp_i, is_minor=im_i)
+            sa = B.score_grip_struck_audio(g, aud_item, role)
+            sb = 0.0 if is_sb else sfn(g)
+            he_pen = (-mute_high_e_pen) if ((not is_sb) and g["frets"][5] >= 0) else 0.0
+            tot = (kp + sb) + aud_weight * sa + float(g["prior"]) + he_pen + sh_cache[gi] - z_cache[gi]
+            cands.append((tot, 0.0, sa, kp + sb, g, g["fingers"]))
+        cands = B.collapse_lookalike_cands(cands, grip_to_cid, skel=None)
+        raw_all.append(cands)
+
+    # Audio-only chik-aware single-bass adjustment
+    for idx in range(len(seg_beats)):
+        if seg_beats[idx]["role"] != "boom":
+            continue
+        has_chik = (idx + 1 < len(seg_beats) and is_bc_pair(seg_beats[idx], seg_beats[idx + 1]))
+        Pm_b = aud_map[seg_beats[idx]["fi"]]["P_midi"]
+        chik_pc_prob = {}
+        if has_chik and raw_all[idx + 1]:
+            top_c = raw_all[idx + 1][:15]
+            mc = top_c[0][0]
+            ws = [math.exp((nt[0] - mc) / temp) for nt in top_c]
+            wt = sum(ws) + 1e-12
+            for wv, nt in zip(ws, top_c):
+                pw = wv / wt
+                for pc in nt[4]["pcs"]:
+                    chik_pc_prob[pc] = chik_pc_prob.get(pc, 0.0) + pw
+
+        adj = []
+        for tot, sv, sa, kp, g, fg in raw_all[idx]:
+            if g.get("family") == "single_bass":
+                bpc = int(g["bass_midi"]) % 12
+                max_up = max((float(Pm_b[m - 21]) for m in range(40, 77) if (m % 12) != bpc), default=0.0)
+                is_solo = (max_up < 0.28)
+                if has_chik:
+                    not_in_chik = 1.0 - min(1.0, chik_pc_prob.get(bpc, 0.0))
+                    pen = sb_base_pen
+                    if not_in_chik > 0.0:
+                        pen = max(pen, sb_base_pen * (1.0 - not_in_chik) + (-0.25) * not_in_chik)
+                    if is_solo:
+                        pen = max(pen, -0.45)
+                    tot = tot + pen
+                else:
+                    tot = tot + (-0.45 if is_solo else sb_base_pen)
+            adj.append((tot, sv, sa, kp, g, fg))
+        adj.sort(key=lambda x: -x[0])
+        raw_all[idx] = adj
+
+    # Optionally wrap with boundary camera-beat anchors so transitions across seams stay smooth
+    chain_beats = list(seg_beats)
+    chain_nodes = list(raw_all)
+    offset = 0
+    if left_anchor_tab and left_anchor_tab in tab_to_grip and left_anchor_beat is not None:
+        ga = tab_to_grip[left_anchor_tab]
+        chain_beats.insert(0, left_anchor_beat)
+        chain_nodes.insert(0, [(10.0, 0.0, 0.0, 0.0, ga, ga["fingers"])])
+        offset = 1
+    if right_anchor_tab and right_anchor_tab in tab_to_grip and right_anchor_beat is not None:
+        ga = tab_to_grip[right_anchor_tab]
+        chain_beats.append(right_anchor_beat)
+        chain_nodes.append([(10.0, 0.0, 0.0, 0.0, ga, ga["fingers"])])
+
+    is_pair_edge = [False] * len(chain_beats)
+    for idx in range(1, len(chain_beats)):
+        if is_bc_pair(chain_beats[idx - 1], chain_beats[idx]):
+            is_pair_edge[idx] = True
+
+    solved_chain = audio_only_forward_backward(chain_nodes, is_pair_edge, temp=temp)
+    solved = solved_chain[offset:offset + len(seg_beats)]
+
+    entries = {}
+    for idx, b in enumerate(seg_beats):
+        bk = f"{b['m']}:{b['bi']}"
+        c_list = solved[idx][:6]
+        m_sc = c_list[0][0]
+        ws = [math.exp((c[0] - m_sc) / temp) for c in c_list]
+        w_sum = sum(ws) + 1e-12
+        cands_out = []
+        for wv, c in zip(ws[:4], c_list[:4]):
+            g = c[4]
+            cands_out.append({
+                "name": g["name"],
+                "frets": [int(x) for x in g["frets"]],
+                "fg": [f if f is not None else "" for f in g["fingers"]],
+                "tab": tab_from_frets(g["frets"]),
+                "pr": round(float(wv / w_sum), 3),
+            })
+        entries[bk] = {
+            "m": int(b["m"]),
+            "bi": int(b["bi"]),
+            "sub": b["sub"],
+            "role": b["role"],
+            "t": round(float(b["t"]), 3),
+            "end": round(float(b["end"]), 3),
+            "audioOnly": True,
+            "peaks": aud_map[b["fi"]].get("peaks_str", ""),
+            "cands": cands_out,
+        }
+    return entries
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--write", action="store_true", help="Write merged 660-beat payload to data/voicings/sk1.json")
+    args = ap.parse_args()
+
+    t0 = time.time()
+    raw_js = open(os.path.join(REPO, "data/recordings.js"), "r", encoding="utf-8").read()
+    recs = json.loads(raw_js[raw_js.index("["):raw_js.rindex("]") + 1])
+    rec = next(r for r in recs if r["id"] == "margaret_robertson_set1")
+
+    live_path = os.path.join(REPO, "data/voicings/sk1.json")
+    live_sk1 = json.load(open(live_path, "r", encoding="utf-8"))
+    # Keep ONLY original non-audioOnly camera beats intact so reruns are idempotent!
+    cam_beats = {k: v for k, v in live_sk1["beats"].items() if not v.get("audioOnly")}
+    assert len(cam_beats) == 216, f"Expected 216 camera beats, got {len(cam_beats)}"
+    n_chk = sum(1 for v in cam_beats.values() if v.get("checked"))
+    assert n_chk == 40, f"Expected 40 checked beats, got {n_chk}"
+
+    gt_beats = json.load(open(os.path.join(HERE, "golden_test_set.json"), "r", encoding="utf-8"))["beats"]
+    v3_grips = B.apply_peerie_willie_style_bias_v3(build_hand_rule_grip_library())
+    grip_to_cid = B.build_lookalike_classes(v3_grips)
+    tab_to_grip = {tab_from_frets(g["frets"]): g for g in v3_grips}
+    shape_bonus_fn = build_pw_shape_bonus_fn(gt_beats)
+
+    # Flatten all 660 beats in chronological order and partition missing beats into contiguous segments
+    all_chron = []
+    fid = 1
+    for m in rec["measures"]:
+        mn = int(m["num"])
+        for bi, b in enumerate(m["beats"]):
+            bk = f"{mn}:{bi}"
+            all_chron.append({
+                "fi": fid,
+                "m": mn,
+                "bi": bi,
+                "sub": b["sub"],
+                "role": str(b["role"]).lower(),
+                "t": float(b["t"]),
+                "end": float(b["end"]),
+                "bk": bk,
+            })
+            fid += 1
+
+    segments = []
+    cur = []
+    for idx, b in enumerate(all_chron):
+        if b["bk"] not in cam_beats:
+            if not cur:
+                left_idx = idx - 1 if idx > 0 else None
+                cur_meta = {"left_idx": left_idx, "beats": []}
+            cur.append(b)
+        else:
+            if cur:
+                cur_meta["beats"] = cur
+                cur_meta["right_idx"] = idx
+                segments.append(cur_meta)
+                cur = []
+    if cur:
+        cur_meta["beats"] = cur
+        cur_meta["right_idx"] = None
+        segments.append(cur_meta)
+
+    print(f"Found {len(segments)} audio-only segments covering {sum(len(s['beats']) for s in segments)} missing beats:", flush=True)
+    for si, seg in enumerate(segments):
+        bs = seg["beats"]
+        print(f"  Seg {si+1}: {bs[0]['bk']}..{bs[-1]['bk']} ({len(bs)} beats, {bs[0]['t']:.1f}s..{bs[-1]['end']:.1f}s)", flush=True)
+
+    guitar_mp3 = os.path.join(REPO, rec["audio"]["guitar"].split("?")[0])
+    violin_mp3 = os.path.join(REPO, rec["audio"]["violin"].split("?")[0])
+    skel_json = os.path.join(HERE, "fiddle_skel_skinner.json")
+
+    merged_beats = dict(cam_beats)
+    for si, seg in enumerate(segments):
+        bs = seg["beats"]
+        l_beat = all_chron[seg["left_idx"]] if seg["left_idx"] is not None else None
+        r_beat = all_chron[seg["right_idx"]] if seg["right_idx"] is not None else None
+        l_tab = cam_beats[l_beat["bk"]]["cands"][0]["tab"] if (l_beat and l_beat["bk"] in cam_beats) else None
+        r_tab = cam_beats[r_beat["bk"]]["cands"][0]["tab"] if (r_beat and r_beat["bk"] in cam_beats) else None
+
+        entries = solve_segment(
+            f"sk_ao{si+1}", bs, guitar_mp3, violin_mp3, rec, skel_json,
+            v3_grips, grip_to_cid, tab_to_grip, shape_bonus_fn,
+            left_anchor_tab=l_tab, left_anchor_beat=l_beat,
+            right_anchor_tab=r_tab, right_anchor_beat=r_beat,
+        )
+        merged_beats.update(entries)
+        print(f"[{time.time()-t0:.1f}s] Solved Seg {si+1} ({len(entries)} beats)", flush=True)
+
+    assert len(merged_beats) == len(all_chron), f"Expected {len(all_chron)} beats, got {len(merged_beats)}"
+
+    # Order merged_beats chronologically
+    ordered_beats = {b["bk"]: merged_beats[b["bk"]] for b in all_chron}
+
+    # Print clean bar-by-bar summary of audio-only bars
+    print("\n=== AUDIO-ONLY BARS SUMMARY (Skinner MSR) ===", flush=True)
+    for m in rec["measures"]:
+        mn = int(m["num"])
+        m_bs = [ordered_beats[f"{mn}:{bi}"] for bi in range(len(m["beats"]))]
+        if all(not x.get("audioOnly") for x in m_bs):
+            continue
+        ktag = "A" if mn <= 66 else "Bb"
+        # Compact chord changes per measure
+        seq = []
+        for x in m_bs:
+            c0 = x["cands"][0]
+            tag_ao = "" if x.get("audioOnly") else "[CAM]"
+            lbl = f"{c0['name']}({c0['tab']}){tag_ao}"
+            if not seq or seq[-1][1] != lbl:
+                seq.append([x["sub"], lbl])
+        items = " | ".join(f"{sub}:{lbl}" for sub, lbl in seq)
+        print(f"  M{mn:2d} [{ktag:2s}]: {items}")
+
+    n_ao = sum(1 for v in ordered_beats.values() if v.get("audioOnly"))
+    n_cam = sum(1 for v in ordered_beats.values() if not v.get("audioOnly"))
+    n_sb_ao = sum(1 for v in ordered_beats.values() if v.get("audioOnly") and "(bass)" in v["cands"][0]["name"])
+    print(f"\nTotals: {len(ordered_beats)} beats | Camera+Audio: {n_cam} (checked={n_chk}) | Audio-only: {n_ao} (single-bass={n_sb_ao})", flush=True)
+
+    out_payload = dict(live_sk1)
+    out_payload["clipTag"] = "sk1+sk2+ao"
+    out_payload["t0"] = round(float(all_chron[0]["t"]), 3)
+    out_payload["t1"] = round(float(all_chron[-1]["end"]), 3)
+    out_payload["beats"] = ordered_beats
+
+    staged_p = "/tmp/skinner_v32_audit/sk1_full84_staged.json"
+    os.makedirs(os.path.dirname(staged_p), exist_ok=True)
+    with open(staged_p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(out_payload, f, separators=(",", ":"))
+    os.replace(staged_p + ".tmp", staged_p)
+    print(f"Staged {staged_p} ({os.path.getsize(staged_p)} bytes)", flush=True)
+
+    if args.write:
+        with open(live_path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(out_payload, f, separators=(",", ":"))
+        os.replace(live_path + ".tmp", live_path)
+        print(f"Published {live_path} ({os.path.getsize(live_path)} bytes)", flush=True)
+
+
+if __name__ == "__main__":
+    main()
