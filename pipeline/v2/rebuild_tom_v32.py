@@ -120,14 +120,10 @@ def run_stage_solve():
     wN, w12 = float(bt["wNut"]), float(bt["w12"])
 
     rule_grips = B.apply_peerie_willie_style_bias_v3(build_hand_rule_grip_library())
-    n_sb_tuned = 0
-    for g in rule_grips:
-        if g.get("family") == "single_bass":
-            g["prior"] = -2.0
-            n_sb_tuned += 1
+    n_sb = sum(1 for g in rule_grips if g.get("family") == "single_bass")
     grip_to_cid = B.build_lookalike_classes(rule_grips)
     n_classes = len(set(grip_to_cid.values()))
-    print(f"Grip library: {len(rule_grips)} grips -> {n_classes} lookalike classes (single_bass={n_sb_tuned}, prior=-2.0)", flush=True)
+    print(f"Grip library: {len(rule_grips)} grips -> {n_classes} lookalike classes (single_bass={n_sb}, chik_aware_sb=True)", flush=True)
 
     wilor_box = [None]
     parity_box = [False]
@@ -285,6 +281,7 @@ def run_stage_solve():
             use_struck_audio=True,
             use_lookalike=True,
             use_coarse_pos=False,
+            chik_aware_sb=True,
             aud_weight=1.90,
             vis_weight=0.85,
         )
@@ -710,10 +707,10 @@ def run_stage_publish(src_path):
 
     atomic_json_save(LIVE_TOM_JSON, payload, compact=True)
     html = open(INDEX_HTML, "r", encoding="utf-8").read()
-    new_html, n_sub = re.subn(r"data/voicings/tom\.json\?v=\d+", "data/voicings/tom.json?v=13", html)
+    new_html, n_sub = re.subn(r"data/voicings/tom\.json\?v=\d+", "data/voicings/tom.json?v=14", html)
     assert n_sub == 1, f"Expected 1 tom.json cache-buster replacement in index.html, got {n_sub}"
     open(INDEX_HTML, "w", encoding="utf-8").write(new_html)
-    print(f"Published {src_path} -> {LIVE_TOM_JSON} ({len(payload['beats'])} beats) and bumped index.html to tom.json?v=13", flush=True)
+    print(f"Published {src_path} -> {LIVE_TOM_JSON} ({len(payload['beats'])} beats) and bumped index.html to tom.json?v=14", flush=True)
 
 
 def main():

@@ -503,12 +503,15 @@ def score_single_fingering_v3(frets, fg, skel, is_single_bass=False):
         return -50.0
     s, f, fk = active[0]
     if f == 0:
-        pen = 0.0
+        sv_s = float(P.STR_V[s])
+        pen = -0.95
         for fkc in ("1", "2", "3", "4"):
             vis = skel[fkc]
-            if vis["on_board"] and vis["f_c"] >= 1.5:
-                pen -= 0.60
-        return float(max(-2.40, pen))
+            if vis["on_board"] and abs(vis["v"] - sv_s) < 0.14 and vis["f_c"] >= 0.8:
+                pen -= 0.45
+        if s == 0 and skel["T"]["v"] < 0.10 and skel["T"]["f_c"] >= 0.8:
+            pen -= 0.35
+        return float(max(-2.10, pen))
 
     if fk == "T":
         vis_t = skel["T"]
@@ -519,7 +522,7 @@ def score_single_fingering_v3(frets, fg, skel, is_single_bass=False):
         sc = P._df_pen(df_t, sig=0.90, cap_c=1.20) + t_bonus
         for fkc in ("1", "2", "3", "4"):
             if skel[fkc]["on_board"]:
-                sc -= 0.50
+                sc -= 0.35
         return float(sc)
 
     vis = skel[fk]
@@ -527,7 +530,7 @@ def score_single_fingering_v3(frets, fg, skel, is_single_bass=False):
     sc = P._df_pen(df) + P._dv_pen_finger(float(P.STR_V[s]), fk, vis) + 0.35
     for fkc in ("1", "2", "3", "4"):
         if fkc != fk and skel[fkc]["on_board"]:
-            sc -= 0.50
+            sc -= 0.35
     return float(sc)
 
 
@@ -581,8 +584,10 @@ def solve_sequence_custom(
     grips, beat_frames, aud, key_specs, pair_motion, inter_motion, skeleton_bias_fns,
     meta_map=None, is_kling_flags=None, grip_to_cid=None,
     v3_key_mode=False, use_struck_audio=False, use_lookalike=False, use_coarse_pos=False,
-    aud_weight=1.40, vis_weight=1.0,
+    chik_aware_sb=None, aud_weight=1.40, vis_weight=1.0,
 ):
+    if chik_aware_sb is None:
+        chik_aware_sb = bool(use_struck_audio)
     temp = 1.2
     raw_all = []
     for i_bf, (bname, fi, role, skel, fw_lo, fw_hi) in enumerate(beat_frames):
@@ -599,10 +604,7 @@ def solve_sequence_custom(
             is_sb = (g.get("family") == "single_bass")
             if is_sb:
                 f_val = next(f for f in g["frets"] if f >= 0)
-                if f_val == 0:
-                    if fw_lo > 4:
-                        continue
-                elif f_val < fw_lo - 3 or f_val > fw_hi + 3:
+                if f_val > 0 and (f_val < fw_lo - 3 or f_val > fw_hi + 3):
                     continue
             else:
                 pos_f = [f for f in g["frets"] if f > 0]
@@ -687,6 +689,50 @@ def solve_sequence_custom(
                 cands_b = collapse_lookalike_cands(cands_b, grip_to_cid, skel=beat_frames[idx][3])
                 cands_c = collapse_lookalike_cands(cands_c, grip_to_cid, skel=beat_frames[idx + 1][3])
 
+            if chik_aware_sb and cands_c:
+                top_c_prob = cands_c[:15]
+                mc = top_c_prob[0][0]
+                w_cs = [math.exp((nt[0] - mc) / temp) for nt in top_c_prob]
+                w_tot = sum(w_cs) + 1e-12
+                chik_pc_prob = {}
+                chik_root_prob = {}
+                for w_v, nt in zip(w_cs, top_c_prob):
+                    p_w = w_v / w_tot
+                    r_pc = int(nt[4]["root_pc"])
+                    b_pc = int(nt[4]["bass_midi"]) % 12
+                    chik_root_prob[r_pc] = chik_root_prob.get(r_pc, 0.0) + p_w
+                    if b_pc != r_pc:
+                        chik_root_prob[b_pc] = chik_root_prob.get(b_pc, 0.0) + 0.7 * p_w
+                    for pc in nt[4]["pcs"]:
+                        chik_pc_prob[pc] = chik_pc_prob.get(pc, 0.0) + p_w
+
+                Pm_b = aud[beat_frames[idx][1]]["P_midi"]
+                skel_b = beat_frames[idx][3]
+                n_on_b = sum(1 for k in ("1", "2", "3", "4") if skel_b[k]["on_board"])
+                pen_match, pen_mis, pen_jmp = -2.0, -0.35, -0.50
+                adj_b = []
+                for tot, sv, sa, kp, g, best_fg in cands_b:
+                    if g.get("family") == "single_bass":
+                        bpc = int(g["bass_midi"]) % 12
+                        not_in_chik = 1.0 - min(1.0, chik_pc_prob.get(bpc, 0.0))
+                        not_root_chik = 1.0 - min(1.0, chik_root_prob.get(bpc, 0.0))
+                        max_up = max((float(Pm_b[m - 21]) for m in range(40, 77) if (m % 12) != bpc), default=0.0)
+                        is_solo = (max_up < 0.28)
+                        ev_mis = not_in_chik
+                        jump_s = (
+                            float(np.clip((med_df - 0.60) / 0.45, 0.0, 1.0))
+                            * float(np.clip((0.25 - s_still) / 0.15, 0.0, 1.0))
+                        )
+                        ev_jmp = jump_s * (1.0 if (is_solo or (n_on_b <= 1 and max_up < 0.50)) else 0.0) * (0.45 + 0.55 * not_root_chik)
+                        sb_pen = pen_match
+                        if ev_mis > 0.0:
+                            sb_pen = max(sb_pen, pen_match * (1.0 - ev_mis) + pen_mis * ev_mis)
+                        if ev_jmp > 0.0:
+                            sb_pen = max(sb_pen, pen_match * (1.0 - ev_jmp) + pen_jmp * ev_jmp)
+                        tot = tot + sb_pen
+                    adj_b.append((tot, sv, sa, kp, g, best_fg))
+                cands_b = sorted(adj_b, key=lambda x: x[0], reverse=True)
+
             rb_same = 2.40 * s_still if s_still >= 0.15 else 0.0
             rb_chord = 1.20 * s_still if s_still >= 0.15 else 0.0
             if s_still < 0.05 and med_df >= 1.5:
@@ -727,6 +773,16 @@ def solve_sequence_custom(
             cs = raw_all[idx]
             if use_lookalike and grip_to_cid is not None:
                 cs = collapse_lookalike_cands(cs, grip_to_cid, skel=beat_frames[idx][3])
+            if chik_aware_sb and beat_frames[idx][2] == "boom":
+                cs = sorted(
+                    [
+                        (tot - 2.0, sv, sa, kp, g, best_fg) if g.get("family") == "single_bass"
+                        else (tot, sv, sa, kp, g, best_fg)
+                        for tot, sv, sa, kp, g, best_fg in cs
+                    ],
+                    key=lambda x: x[0],
+                    reverse=True,
+                )
             chain_nodes.append({"shared": False, "beats": [idx], "cands": cs, "start_idx": idx, "end_idx": idx})
             idx += 1
 

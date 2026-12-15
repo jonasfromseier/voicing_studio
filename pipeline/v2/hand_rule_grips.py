@@ -141,9 +141,10 @@ def build_hand_rule_grip_library():
                 add_grip(fr2, fg2, 0, g["quality"], g["family"], prior=g["prior"] * 0.92,
                          root_pc_override=g["root_pc"], custom_name=g["name"])
 
-    # 3. Rule B — Single-note walking bass runs on strings 6 & 5 (frets 0..12)
-    for s in (0, 1):
-        for f in range(0, 13):
+    # 3. Rule B — Single-note walking bass runs on strings 6 & 5 (frets 0..12) and string 4 (frets 0..7)
+    for s in (0, 1, 2):
+        max_f = 13 if s in (0, 1) else 8
+        for f in range(0, max_f):
             fr = [-1] * 6
             fr[s] = f
             pc = (OPEN_MIDI[s] + f) % 12
@@ -152,8 +153,10 @@ def build_hand_rule_grip_library():
                 fgs = [[None] * 6]
             elif s == 0:
                 fgs = [[fk if i == 0 else None for i in range(6)] for fk in ("T", "1", "2", "3")]
-            else:
+            elif s == 1:
                 fgs = [[fk if i == 1 else None for i in range(6)] for fk in ("1", "2", "3", "4")]
+            else:
+                fgs = [[fk if i == 2 else None for i in range(6)] for fk in ("1", "2", "3", "4")]
             for fg in fgs:
                 add_grip(fr, fg, s, "bass", "single_bass", prior=0.08, root_pc_override=pc, custom_name=nm)
 

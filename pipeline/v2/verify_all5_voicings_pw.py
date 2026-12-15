@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Playwright verification across ALL 5 Peerie Willie video recordings:
-  rec=0: Tom Anderson (tom.json?v=13, 0ms A/V offset)
+  rec=0: Tom Anderson (tom.json?v=14, 0ms A/V offset)
   rec=1: Skinner Set 1 (sk1.json?v=16, -240ms A/V offset)
   rec=2: Margaret Set 2 / Tom & Jerry (tj.json?v=1, M23..M32, -240ms A/V offset)
   rec=3: Margaret Opening Reels (reels.json?v=1, r1a M15..M20, r1b M23..M27, r2 M63..M71, -240ms A/V offset)
@@ -200,16 +200,16 @@ async def main():
                     break
                 await pg.wait_for_timeout(150)
 
-            # rec=0 Tom Anderson (tom.json?v=13, 0ms A/V sync)
+            # rec=0 Tom Anderson (tom.json?v=14, 0ms A/V sync)
             tom_n = await pg.evaluate("document.querySelectorAll('.wave-frame.has-tab').length")
             print("[rec=0 Tom] tabBars:", tom_n)
-            assert tom_n >= 14 and any("tom.json?v=13" in u for u in loaded_voicings), loaded_voicings
+            assert tom_n >= 14 and any("tom.json?v=14" in u for u in loaded_voicings), loaded_voicings
             tom_align_12 = await check_bar_cards_align(pg, 0, 12)
             tom_align_13 = await check_bar_cards_align(pg, 0, 13)
             tom_align_25 = await check_bar_cards_align(pg, 0, 25)
-            await pg.evaluate(f"document.querySelector('.bar-block[data-mi=\"{tom_align_13['mi'] - 1}\"]')?.scrollIntoView({{ block: 'start' }})")
             await pg.locator(f".bar-block[data-mi='{tom_align_13['mi']}'] .wave-frame").click()
             hd_tom = await wait_hd_decode(pg, "tom_hd_w1.mp4")
+            await pg.evaluate(f"document.querySelector('.bar-block[data-mi=\"{tom_align_12['mi']}\"]')?.scrollIntoView({{ block: 'center' }})")
             await pg.wait_for_timeout(250)
             await pg.screenshot(path=os.path.join(ART, "tom_app_notation_desktop.png"))
             pop_tom = await check_popover(pg, tom_align_13["mi"])
