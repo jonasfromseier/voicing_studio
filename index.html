@@ -965,7 +965,7 @@
     </div>
     <div class="pop-sep"></div>
     <div class="pop-list">
-      <button type="button" id="popFretsToggle" class="pop-item"><span>Fret Markers</span><span>OFF</span></button>
+      <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Grid</span></button>
       <button type="button" id="popTabToggle" class="pop-item on"><span>TAB &amp; Chords</span><span>ON</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>HD Sharpen</span><span>ON</span></button>
     </div>
@@ -1033,8 +1033,8 @@
 
       let recIdx = 0;
       let viewMode = "follow";
-      let fretStyle = "off"; // "off" (default) | "numbers" | "grid"
-      let fretsOn = false;
+      let fretStyle = "grid"; // "grid" (default) | "off" | "numbers"
+      let fretsOn = true;
       let sharpenOn = true;
       const getClipSrc = clip => (clip ? clip.src : "");
       let pipOn = false;
