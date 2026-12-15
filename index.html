@@ -314,6 +314,18 @@
       border-color: #e85d26;
       box-shadow: 0 0 0 1px rgba(232, 93, 38, 0.25);
     }
+    .chord-card.checked {
+      background: #f0f9ff;
+      border-color: #7dd3fc;
+    }
+    .chord-card.checked:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+    }
+    .chord-card.checked.active {
+      background: #fff3ed;
+      border-color: #e85d26;
+    }
     .chord-card.edited {
       background: #ecfdf5;
       border-color: #10b981;
@@ -330,6 +342,15 @@
       color: #181a1f;
       white-space: nowrap;
       text-align: center;
+    }
+    .chord-chk {
+      color: #0284c7;
+      font-weight: 800;
+      margin-left: 2px;
+      font-size: 9px;
+    }
+    .chord-card.checked .chord-card-nm {
+      color: #0369a1;
     }
     .chord-card.edited .chord-card-nm {
       color: #047857;
@@ -730,9 +751,27 @@
       border-color: var(--orange);
       color: #ff9a72;
     }
+    .vp-beat-pill.checked {
+      border-color: #38bdf8;
+      color: #7dd3fc;
+    }
     .vp-beat-pill.edited {
       border-color: #10b981;
       color: #6ee7b7;
+    }
+    .vp-chk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+      margin-left: 6px;
+      vertical-align: middle;
     }
     .vp-select {
       width: 100%;
@@ -1131,7 +1170,7 @@
       // --- Voicing Data, TAB & Mini Chord Diagrams, Dropdown + Editor ---
       const VOICING_FILES = {
         tom_anderson_auld_resting_chair: "data/voicings/tom.json?v=14",
-        margaret_robertson_set1: "data/voicings/sk1.json?v=17",
+        margaret_robertson_set1: "data/voicings/sk1.json?v=18",
         margaret_robertson_set2: "data/voicings/tj.json?v=2",
         margaret_robertson_reels: "data/voicings/reels.json?v=2",
         margaret_robertson_jigs: "data/voicings/jigs.json?v=2",
@@ -1233,7 +1272,7 @@
         if (!raw || !raw.cands || !raw.cands.length) return null;
         const edits = loadVoicingEdits(recId);
         const ed = edits[key] || null;
-        return { raw, active: ed || raw.cands[0], cands: raw.cands, edited: Boolean(ed), key };
+        return { raw, active: ed || raw.cands[0], cands: raw.cands, edited: Boolean(ed), checked: Boolean(raw.checked && !ed), key };
       }
 
       function loadVoicingData(recId) {
@@ -2405,11 +2444,12 @@
         }
 
         // Draw noteheads + beat labels
-        ctx.font = "500 9.5px -apple-system, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "alphabetic";
         const subY = hasTab ? 66 : (h - 6);
-        for (const p of pts) {
+        for (let bi = 0; bi < pts.length; bi++) {
+          const p = pts[bi];
+          const bvSub = hasTab ? getBeatVoicing(rec.id, m.num, bi) : null;
           const col = p.active ? "#e85d26" : "#181a1f";
           if (p.role === "chik") {
             ctx.strokeStyle = col;
@@ -2428,7 +2468,9 @@
             ctx.fill();
             ctx.restore();
           }
-          ctx.fillStyle = p.active ? "#e85d26" : "#9ca3af";
+          const isChk = Boolean(bvSub && bvSub.checked);
+          ctx.font = isChk ? "700 9.5px -apple-system, sans-serif" : "500 9.5px -apple-system, sans-serif";
+          ctx.fillStyle = p.active ? "#e85d26" : (isChk ? "#0284c7" : "#9ca3af");
           ctx.fillText(p.sub, p.x, subY);
         }
 
@@ -2448,7 +2490,7 @@
             const p = pts[bi];
             const inCustom = lr && p.t >= lr[0] - 0.005 && p.t <= lr[1] + 0.005;
             const koFill = (inBarLoop || inCustom) ? "#fff1ea" : "#ffffff";
-            const txtCol = p.active ? "#e85d26" : (bv.edited ? "#059669" : "#181a1f");
+            const txtCol = p.active ? "#e85d26" : (bv.edited ? "#059669" : (bv.checked ? "#0284c7" : "#181a1f"));
             const frets = bv.active.frets;
             for (let s = 0; s < 6; s++) {
               const f = frets[s];
@@ -2655,6 +2697,10 @@
             prev.bis.push(bi);
             prev.lastBi = bi;
             prev.lastSub = b.sub;
+            if (bv.checked) {
+              prev.checked = true;
+              prev.checkedSubs.push(b.sub);
+            }
           } else {
             groups.push({
               bis: [bi],
@@ -2666,22 +2712,25 @@
               name: bv.active.name,
               frets: bv.active.frets,
               edited: bv.edited,
+              checked: bv.checked,
+              checkedSubs: bv.checked ? [b.sub] : [],
             });
           }
         });
         for (const g of groups) {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "chord-card" + (g.edited ? " edited" : "");
+          btn.className = "chord-card" + (g.edited ? " edited" : (g.checked ? " checked" : ""));
           btn.dataset.mi = String(mi);
           btn.dataset.bi = String(g.bis[0]);
           btn.dataset.bt = String(g.firstT);
           btn.dataset.bis = g.bis.join(",");
           btn._bisSet = new Set(g.bis);
           const subLbl = g.bis.length > 1 ? `${g.firstSub}–${g.lastSub}` : g.firstSub;
-          btn.title = `${subLbl}: ${g.name} (${g.tab}) — tap to change/edit`;
+          const chkTip = g.checked ? ` · ✓ Hand-checked (${g.checkedSubs.join(", ")})` : "";
+          btn.title = `${subLbl}: ${g.name} (${g.tab})${chkTip} — tap to change/edit`;
           btn.innerHTML = `
-            <div class="chord-card-nm">${g.name}</div>
+            <div class="chord-card-nm">${g.name}${g.checked ? `<span class="chord-chk" aria-label="Hand-checked">✓</span>` : ""}</div>
             ${renderMiniChordSvg(g.frets, g.edited, false)}
           `;
           btn.addEventListener("click", e => {
@@ -2878,11 +2927,12 @@
           : (!bv.edited ? 0 : -1);
 
         const beatPillsHtml = (m.beats || []).map((b, k) => {
-          const hasV = Boolean(getBeatVoicing(recId, mNum, k));
-          if (!hasV) return "";
+          const bkV = getBeatVoicing(recId, mNum, k);
+          if (!bkV) return "";
           const isOn = k === bi;
           const isEd = Boolean(edits[`${mNum}:${k}`]);
-          return `<button type="button" class="vp-beat-pill${isOn ? " on" : ""}${isEd ? " edited" : ""}" data-vbi="${k}">${b.sub}</button>`;
+          const isChk = Boolean(bkV.checked);
+          return `<button type="button" class="vp-beat-pill${isOn ? " on" : ""}${isEd ? " edited" : (isChk ? " checked" : "")}" data-vbi="${k}"${isChk ? ' title="Hand-checked beat"' : ""}>${b.sub}${isChk ? " ✓" : ""}</button>`;
         }).join("");
 
         const selectOpts = bv.cands.map((c, ci) =>
@@ -2900,9 +2950,10 @@
         }).join("");
 
         const nSavedEdits = Object.keys(edits).length;
+        const chkBadge = bv.checked ? `<span class="vp-chk-badge">✓ Hand-checked</span>` : "";
         pop.innerHTML = `
           <div class="vp-head">
-            <span class="vp-title">Bar ${mNum} · Beat ${curBeat?.sub || ""} (${curBeat?.role || ""})</span>
+            <span class="vp-title">Bar ${mNum} · Beat ${curBeat?.sub || ""} (${curBeat?.role || ""})${chkBadge}</span>
             <div class="vp-head-btns">
               <button type="button" id="vpPlayBeat" class="vp-mini-btn">▶ Beat</button>
               <button type="button" id="vpClose" class="vp-mini-btn" aria-label="Close">✕</button>
