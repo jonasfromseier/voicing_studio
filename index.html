@@ -393,6 +393,21 @@
     .chord-card.active .chord-card-nm {
       color: #c2410c;
     }
+    .bar-chord-strip.compact .chord-card {
+      min-width: 26px;
+      padding: 1px 0;
+    }
+    .bar-chord-strip.compact .chord-card-nm {
+      font-size: 8.8px;
+      letter-spacing: -0.04em;
+      max-width: 44px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-chord-strip.compact .chord-card svg {
+      width: 26px;
+      height: 29px;
+    }
 
     /* Engraved Rhythm Staff Container (pure white; grows when 6-line TAB is attached) */
     .wave-frame {
@@ -2674,6 +2689,52 @@
         return { mi, t: timeFromBarClientX(mi, wf.getBoundingClientRect(), clientX, snapEighth) };
       }
 
+      function solveSingleRow1D(items, w, gap) {
+        const n = items.length;
+        let totalW = 0;
+        for (let i = 0; i < n; i++) totalW += items[i].cw + (i > 0 ? gap : 0);
+        if (totalW > w) return null;
+
+        const off = new Array(n);
+        let acc = 0;
+        for (let i = 0; i < n; i++) {
+          off[i] = acc;
+          acc += items[i].cw + gap;
+        }
+        const maxY = w - totalW;
+        const blocks = [];
+        for (let i = 0; i < n; i++) {
+          const target = Math.max(0, Math.min(maxY, (items[i].beatX - items[i].cw * 0.5) - off[i]));
+          blocks.push({ start: i, end: i, sum: target, count: 1, val: target });
+          while (blocks.length >= 2 && blocks[blocks.length - 2].val > blocks[blocks.length - 1].val) {
+            const b = blocks.pop();
+            const a = blocks[blocks.length - 1];
+            a.end = b.end;
+            a.sum += b.sum;
+            a.count += b.count;
+            a.val = Math.max(0, Math.min(maxY, a.sum / a.count));
+          }
+        }
+        const lefts = new Array(n);
+        let maxShift = 0;
+        for (const b of blocks) {
+          const y = Math.max(0, Math.min(maxY, b.val));
+          for (let i = b.start; i <= b.end; i++) {
+            lefts[i] = Math.round(y + off[i]);
+            maxShift = Math.max(maxShift, Math.abs((lefts[i] + items[i].cw * 0.5) - items[i].beatX));
+          }
+        }
+        for (let i = 1; i < n; i++) {
+          const minL = lefts[i - 1] + items[i - 1].cw + gap;
+          if (lefts[i] < minL) lefts[i] = minL;
+        }
+        for (let i = n - 1; i >= 0; i--) {
+          const maxL = i === n - 1 ? w - items[i].cw : lefts[i + 1] - gap - items[i].cw;
+          if (lefts[i] > maxL) lefts[i] = maxL;
+        }
+        return { lefts, maxShift };
+      }
+
       // --- Beat-Aligned Chord Strip Builder, Layout Engine, and Fretboard Editor (#popVoicing) ---
       function layoutChordStrip(stripEl, m, mi, forceW) {
         const cards = stripEl._cards || [];
@@ -2681,7 +2742,7 @@
         if (!cards.length || !w) return;
         stripEl._laidW = w;
 
-        // Remove any previous connector stems before recomputing lanes
+        // Remove any previous connector stems before recomputing layout
         stripEl.querySelectorAll(".chord-stem").forEach(el => el.remove());
 
         const padL = mi === 0 ? 48 : 22;
@@ -2690,37 +2751,82 @@
         const span = Math.max(0.1, m.end - m.start);
         const xOfTime = t => padL + ((t - m.start) / span) * usableW;
 
-        const gapX = 1;
-        const laneEnds = []; // right-most pixel occupied in each lane (lane 0 = bottom, closest to staff)
-        const placed = [];
-        let rowH = 0;
-
-        for (const card of cards) {
+        const measureCards = () => cards.map(card => {
           card._stemEl = null;
-          const t = Number(card.dataset.bt);
-          const beatX = xOfTime(t);
-          const cw = card.offsetWidth || 38;
-          const ch = card.offsetHeight || 58;
-          if (ch > rowH) rowH = ch;
+          const beatX = xOfTime(Number(card.dataset.bt));
+          return {
+            card,
+            beatX,
+            cw: card.offsetWidth || 38,
+            ch: card.offsetHeight || 58,
+          };
+        });
 
-          const left = Math.max(0, Math.min(Math.max(0, w - cw), Math.round(beatX - cw / 2)));
-          let lane = 0;
-          while (lane < laneEnds.length && left < laneEnds[lane] + gapX) {
-            lane++;
+        const hasNaturalCollision = (items, gap) => {
+          let prevEnd = -Infinity;
+          for (const it of items) {
+            const left = Math.max(0, Math.min(Math.max(0, w - it.cw), Math.round(it.beatX - it.cw / 2)));
+            if (left < prevEnd + gap) return true;
+            prevEnd = left + it.cw;
           }
-          laneEnds[lane] = left + cw;
-          placed.push({ card, beatX, left, cw, ch, lane });
+          return false;
+        };
+
+        // 1. Try full-size single row (exact alignment first, then gentle horizontal nudge <= 9px)
+        stripEl.classList.remove("compact");
+        let items = measureCards();
+        let single = null;
+        if (!hasNaturalCollision(items, 2)) {
+          single = {
+            lefts: items.map(it => Math.max(0, Math.min(Math.max(0, w - it.cw), Math.round(it.beatX - it.cw / 2)))),
+            maxShift: 0,
+          };
+        } else {
+          const fullSol = solveSingleRow1D(items, w, 2);
+          if (fullSol && fullSol.maxShift <= 9) {
+            single = fullSol;
+          } else {
+            // 2. Auto-compact cards so dense mobile bars fit cleanly on ONE single horizontal row
+            stripEl.classList.add("compact");
+            items = measureCards();
+            single = solveSingleRow1D(items, w, 1) || fullSol;
+          }
         }
 
-        const maxLane = laneEnds.length - 1;
-        const laneGapY = 4;
         const topPad = 1;
         const botPad = 2;
+
+        if (single) {
+          let rowH = 0;
+          for (const it of items) if (it.ch > rowH) rowH = it.ch;
+          const totalH = topPad + rowH + botPad;
+          stripEl.style.height = `${totalH}px`;
+          for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            it.card.style.left = `${single.lefts[i]}px`;
+            it.card.style.top = `${topPad + (rowH - it.ch)}px`;
+          }
+          return;
+        }
+
+        // 3. Ultimate fallback for ultra-narrow screens where even compact cards exceed bar width
+        const gapX = 1;
+        const laneEnds = [];
+        const placed = [];
+        let rowH = 0;
+        for (const it of items) {
+          if (it.ch > rowH) rowH = it.ch;
+          const left = Math.max(0, Math.min(Math.max(0, w - it.cw), Math.round(it.beatX - it.cw / 2)));
+          let lane = 0;
+          while (lane < laneEnds.length && left < laneEnds[lane] + gapX) lane++;
+          laneEnds[lane] = left + it.cw;
+          placed.push({ ...it, left, lane });
+        }
+        const maxLane = laneEnds.length - 1;
+        const laneGapY = 4;
         const totalH = topPad + (maxLane + 1) * rowH + maxLane * laneGapY + botPad;
         stripEl.style.height = `${totalH}px`;
-
         for (const p of placed) {
-          // Lane 0 sits at the bottom (closest to staff); higher lanes stack cleanly above
           const top = topPad + (maxLane - p.lane) * (rowH + laneGapY) + (rowH - p.ch);
           p.card.style.left = `${p.left}px`;
           p.card.style.top = `${top}px`;
