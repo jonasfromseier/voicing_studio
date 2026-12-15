@@ -17,6 +17,7 @@ import argparse
 import gc
 import json
 import os
+import re
 import sys
 
 import cv2
@@ -24,6 +25,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+INDEX_HTML = os.path.join(REPO, "index.html")
 ART = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/6352e34d-938d-43dc-90a3-c72468b85dce"
 AUDIT_DIR = "/tmp/marg_remaining_v32"
 FRAMES_DIR = os.path.join(AUDIT_DIR, "frames")
@@ -262,14 +264,10 @@ def evenly_spaced(seq, k):
 def run_stage_solve():
     recs = load_recordings()
     rule_grips = B.apply_peerie_willie_style_bias_v3(build_hand_rule_grip_library())
-    n_sb_tuned = 0
-    for g in rule_grips:
-        if g.get("family") == "single_bass":
-            g["prior"] = -2.0
-            n_sb_tuned += 1
+    n_sb = sum(1 for g in rule_grips if g.get("family") == "single_bass")
     grip_to_cid = B.build_lookalike_classes(rule_grips)
     n_classes = len(set(grip_to_cid.values()))
-    print(f"Grip library: {len(rule_grips)} grips -> {n_classes} lookalike classes (single_bass={n_sb_tuned}, prior=-2.0)", flush=True)
+    print(f"Grip library: {len(rule_grips)} grips -> {n_classes} lookalike classes (single_bass={n_sb}, chik_aware_sb=True)", flush=True)
 
     wilor_box = [None]
     parity_box = [False]
@@ -455,7 +453,7 @@ def run_stage_solve():
                 pair_motion, inter_motion, sfns,
                 meta_map=None, is_kling_flags=[False] * len(beat_frames), grip_to_cid=grip_to_cid,
                 v3_key_mode=True, use_struck_audio=True, use_lookalike=True, use_coarse_pos=False,
-                aud_weight=1.90, vis_weight=0.85,
+                chik_aware_sb=True, aud_weight=1.90, vis_weight=0.85,
             )
 
             by_measure = {}
@@ -763,8 +761,9 @@ def run_stage_apply_rerank(picks_path):
                 raise ValueError(f"Pick {choice} out of range for {key_str} (len={len(cands)})")
             idx = choice - 1
 
-        old_top = cands[0]
-        picked = cands.pop(idx)
+        old_top = dict(cands[0])
+        picked = dict(cands.pop(idx))
+        picked["pr"] = round(max(float(picked.get("pr", 0.0)), float(old_top.get("pr", 0.0)) + 0.01), 3)
         cands.insert(0, picked)
         promoted.append({
             "key": key_str,
@@ -825,6 +824,14 @@ def run_stage_publish(use_staged=False):
             f"Published {src} -> {gcfg['live']} ({len(payload['beats'])} beats, {os.path.getsize(gcfg['live'])} bytes)",
             flush=True,
         )
+
+
+    html = open(INDEX_HTML, "r", encoding="utf-8").read()
+    for fname in ("tj.json", "reels.json", "jigs.json"):
+        html, n_sub = re.subn(rf"data/voicings/{re.escape(fname)}\?v=\d+", f"data/voicings/{fname}?v=2", html)
+        assert n_sub == 1, f"Expected 1 {fname} cache-buster replacement in index.html, got {n_sub}"
+    open(INDEX_HTML, "w", encoding="utf-8").write(html)
+    print("Bumped index.html to tj.json?v=2, reels.json?v=2, jigs.json?v=2", flush=True)
 
 
 def main():

@@ -151,9 +151,10 @@ def run_stage_solve():
     wN, w12 = float(bt["wNut"]), float(bt["w12"])
 
     rule_grips = B.apply_peerie_willie_style_bias_v3(build_hand_rule_grip_library())
+    n_sb = sum(1 for g in rule_grips if g.get("family") == "single_bass")
     grip_to_cid = B.build_lookalike_classes(rule_grips)
     n_classes = len(set(grip_to_cid.values()))
-    print(f"Grip library: {len(rule_grips)} grips -> {n_classes} lookalike classes", flush=True)
+    print(f"Grip library: {len(rule_grips)} grips -> {n_classes} lookalike classes (single_bass={n_sb}, chik_aware_sb=True)", flush=True)
 
     wilor_box = [None]
     parity_box = [False]
@@ -170,6 +171,7 @@ def run_stage_solve():
         t_eff = float(clip.get("aiT0") or t0_clip)
 
         all_beats, _ = collect_clip_beats(rec, clip, n_frames, t_start_eff=t_eff)
+        all_beats = [b for b in all_beats if f"{b['m']}:{b['bi']}" in live_sk1["beats"]]
         aud_old = NA.extract_neural_amt_beats(
             tag, os.path.join(REPO, rec["audio"]["guitar"].split("?")[0]),
             all_beats, clip_t0=t0_clip, clip_t1=t1_clip,
@@ -295,7 +297,7 @@ def run_stage_solve():
             pair_motion, inter_motion, sfns,
             meta_map=None, is_kling_flags=[False] * len(beat_frames), grip_to_cid=grip_to_cid,
             v3_key_mode=True, use_struck_audio=True, use_lookalike=True, use_coarse_pos=False,
-            aud_weight=1.90, vis_weight=0.85,
+            chik_aware_sb=True, aud_weight=1.90, vis_weight=0.85,
         )
 
         by_measure = {}
@@ -556,38 +558,67 @@ def run_stage_apply_rerank(picks_path):
 
     reranked = json.loads(json.dumps(staged))
     promoted = []
+    warnings_missing = []
 
     for key_str, spec in picks.items():
-        if isinstance(spec, dict):
-            choice = int(spec["pick"])
-            reason = str(spec.get("reason", ""))
-        else:
-            choice = int(spec)
-            reason = ""
-        if choice not in (1, 2, 3):
-            raise ValueError(f"Invalid pick {choice} for {key_str}")
-        if choice == 1:
-            continue
         bk = key_str.split()[-1] if " " in key_str else key_str
         b_obj = reranked["beats"][bk]
         cands = b_obj["cands"]
-        if choice > len(cands):
-            raise ValueError(f"Pick {choice} out of range for {bk} (len={len(cands)})")
-        idx = choice - 1
-        old_top = cands[0]
-        picked = cands.pop(idx)
+
+        reason = ""
+        idx = None
+        if isinstance(spec, dict):
+            reason = str(spec.get("reason", ""))
+            if "tab" in spec or "tabs" in spec:
+                targets = [spec["tab"]] if "tab" in spec else list(spec["tabs"])
+                cands_tabs = [c["tab"] for c in cands]
+                for tgt in targets:
+                    if tgt in cands_tabs:
+                        idx = cands_tabs.index(tgt)
+                        break
+                if idx is None:
+                    msg = f"{key_str} targets {targets} not in top4: {[(c['name'], c['tab']) for c in cands]}"
+                    print(f"[WARN] {msg}", flush=True)
+                    warnings_missing.append(msg)
+                    continue
+                if idx == 0:
+                    print(f"[ALREADY #1] {key_str:10s} -> {cands[0]['name']} {cands[0]['tab']} ({cands[0]['pr']*100:.1f}%)", flush=True)
+                    continue
+            else:
+                choice = int(spec["pick"])
+                if choice not in (1, 2, 3, 4):
+                    raise ValueError(f"Invalid pick {choice} for {key_str}")
+                if choice == 1:
+                    print(f"[ALREADY #1] {key_str:10s} -> {cands[0]['name']} {cands[0]['tab']}", flush=True)
+                    continue
+                if choice > len(cands):
+                    raise ValueError(f"Pick {choice} out of range for {key_str} (len={len(cands)})")
+                idx = choice - 1
+        else:
+            choice = int(spec)
+            if choice not in (1, 2, 3, 4):
+                raise ValueError(f"Invalid pick {choice} for {key_str}")
+            if choice == 1:
+                continue
+            if choice > len(cands):
+                raise ValueError(f"Pick {choice} out of range for {key_str} (len={len(cands)})")
+            idx = choice - 1
+
+        old_top = dict(cands[0])
+        picked = dict(cands.pop(idx))
+        picked["pr"] = round(max(float(picked.get("pr", 0.0)), float(old_top.get("pr", 0.0)) + 0.01), 3)
         cands.insert(0, picked)
         promoted.append({
             "key": key_str,
             "beatKey": bk,
-            "choice": choice,
+            "choice": idx + 1,
             "old_top": old_top,
             "new_top": picked,
             "reason": reason,
         })
 
     atomic_json_save(RERANKED_JSON, reranked, compact=True)
-    print(f"Applied {len(promoted)} blind Top-3 promotions -> {RERANKED_JSON}", flush=True)
+    print(f"Applied {len(promoted)} blind Top-3/4 promotions -> {RERANKED_JSON} (warnings={len(warnings_missing)})", flush=True)
     for p in promoted:
         print(
             f"  [#{p['choice']}->#1] {p['key']:10s} | {p['old_top']['name']} {p['old_top']['tab']} ({p['old_top']['pr']*100:.1f}%) "
@@ -675,10 +706,10 @@ def run_stage_publish(src_path, lock_golden=False):
     atomic_json_save(LIVE_SK1_JSON, payload, compact=True)
 
     html = open(INDEX_HTML, "r", encoding="utf-8").read()
-    new_html, n_sub = re.subn(r'data/voicings/sk1\.json\?v=\d+', 'data/voicings/sk1.json?v=16', html)
+    new_html, n_sub = re.subn(r'data/voicings/sk1\.json\?v=\d+', 'data/voicings/sk1.json?v=17', html)
     assert n_sub == 1, f"Expected 1 sk1.json cache-buster replacement in index.html, got {n_sub}"
     open(INDEX_HTML, "w", encoding="utf-8").write(new_html)
-    print(f"Published {final_backup} -> {LIVE_SK1_JSON} ({len(payload['beats'])} beats, {os.path.getsize(LIVE_SK1_JSON)} bytes) and bumped index.html to sk1.json?v=16", flush=True)
+    print(f"Published {final_backup} -> {LIVE_SK1_JSON} ({len(payload['beats'])} beats, {os.path.getsize(LIVE_SK1_JSON)} bytes) and bumped index.html to sk1.json?v=17", flush=True)
 
 
 def main():

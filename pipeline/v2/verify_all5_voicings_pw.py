@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Playwright verification across ALL 5 Peerie Willie video recordings:
   rec=0: Tom Anderson (tom.json?v=14, 0ms A/V offset)
-  rec=1: Skinner Set 1 (sk1.json?v=16, -240ms A/V offset)
-  rec=2: Margaret Set 2 / Tom & Jerry (tj.json?v=1, M23..M32, -240ms A/V offset)
-  rec=3: Margaret Opening Reels (reels.json?v=1, r1a M15..M20, r1b M23..M27, r2 M63..M71, -240ms A/V offset)
-  rec=4: Margaret Three-Jig Set (jigs.json?v=1, jig M44..M50 + normalized role/sub/end, -240ms A/V offset)
+  rec=1: Skinner Set 1 (sk1.json?v=17, -240ms A/V offset)
+  rec=2: Margaret Set 2 / Tom & Jerry (tj.json?v=2, M23..M32, -240ms A/V offset)
+  rec=3: Margaret Opening Reels (reels.json?v=2, r1a M15..M20, r1b M23..M27, r2 M63..M71, -240ms A/V offset)
+  rec=4: Margaret Three-Jig Set (jigs.json?v=2, jig M44..M50 + normalized role/sub/end, -240ms A/V offset)
 Checks desktop (1280x860) and mobile (390x844), HD decode, chord-card beat alignment,
 popover UI + audio preview button, live -240ms/0ms A/V + HD sync, zero 'undefined' strings, and zero console/HTTP errors.
 """
@@ -228,7 +228,7 @@ async def main():
             await switch_rec_wait_tab(pg, 1, "sk1.json", 28)
             sk_n = await pg.evaluate("document.querySelectorAll('.wave-frame.has-tab').length")
             print("[rec=1 Skinner] tabBars:", sk_n)
-            assert sk_n >= 28 and any("sk1.json?v=16" in u for u in loaded_voicings)
+            assert sk_n >= 28 and any("sk1.json?v=17" in u for u in loaded_voicings)
             cu0 = await pg.evaluate("""(() => {
                 const dur = window.__PRACTICE_RECORDINGS__[1].timeline.duration;
                 const el = document.querySelector('#progressCloseups .progress-cu');
@@ -271,7 +271,7 @@ async def main():
             }))()""")
             print("[rec=2 tj]", tj_stats)
             assert tj_stats["tabBars"] == 10 and tj_stats["cards"] >= 25 and tj_stats["m1_h"] == 82
-            assert any("tj.json?v=1" in u for u in loaded_voicings)
+            assert any("tj.json?v=2" in u for u in loaded_voicings)
             tj_align = await check_bar_cards_align(pg, 2, 25)
             await pg.evaluate(f"document.querySelector('.bar-block[data-mi=\"{tj_align['mi'] - 1}\"]')?.scrollIntoView({{ block: 'start' }})")
             await pg.locator(f".bar-block[data-mi='{tj_align['mi']}'] .wave-frame").click()
@@ -292,7 +292,7 @@ async def main():
             }))()""")
             print("[rec=3 reels]", r_stats)
             assert r_stats["tabBars"] == 20 and r_stats["cards"] >= 50 and r_stats["m1_h"] == 82
-            assert any("reels.json?v=1" in u for u in loaded_voicings)
+            assert any("reels.json?v=2" in u for u in loaded_voicings)
             r_align_17 = await check_bar_cards_align(pg, 3, 17)
             r_align_66 = await check_bar_cards_align(pg, 3, 66)
             r_align_25 = await check_bar_cards_align(pg, 3, 25)
@@ -328,7 +328,7 @@ async def main():
             })()""")
             print("[rec=4 jigs]", j_stats)
             assert j_stats["tabBars"] == 7 and j_stats["cards"] >= 15 and j_stats["m1_h"] == 82
-            assert any("jigs.json?v=1" in u for u in loaded_voicings)
+            assert any("jigs.json?v=2" in u for u in loaded_voicings)
             norm_beats = await pg.evaluate(f"""(() => {{
                 const blk = document.querySelector('.bar-block[data-mi="{j_stats["mi46"]}"]');
                 return Array.from(blk.querySelectorAll('.chord-card')).map(c => c.title);
