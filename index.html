@@ -3112,6 +3112,26 @@
           </button>`;
         }).join("");
 
+        const findPrevBeatVoicing = () => {
+          for (let k = bi - 1; k >= 0; k--) {
+            const pv = getBeatVoicing(recId, mNum, k);
+            if (pv) return { bv: pv, mNum, sub: m.beats[k]?.sub || "" };
+          }
+          for (let pmi = mi - 1; pmi >= 0; pmi--) {
+            const pm = measures[pmi];
+            if (!pm || !pm.beats) continue;
+            for (let k = pm.beats.length - 1; k >= 0; k--) {
+              const pv = getBeatVoicing(recId, pm.num, k);
+              if (pv) return { bv: pv, mNum: pm.num, sub: pm.beats[k]?.sub || "" };
+            }
+          }
+          return null;
+        };
+        const prevInfo = findPrevBeatVoicing();
+        const prevTitle = prevInfo
+          ? `Copy previous chord (Bar ${prevInfo.mNum} beat ${prevInfo.sub}: ${prevInfo.bv.active.name} · ${prevInfo.bv.active.tab})`.replace(/"/g, "&quot;")
+          : "";
+
         const nSavedEdits = Object.keys(edits).length;
         const chkBadge = bv.checked
           ? `<span class="vp-chk-badge">✓ Hand-checked</span>`
@@ -3134,10 +3154,13 @@
             <span id="vpDraftTab" class="vp-tab-ro">${curTab}</span>
             <button type="button" id="vpFretPrev" class="vp-mini-btn" title="Shift frets up (lower fret numbers)">▲</button>
             <button type="button" id="vpFretNext" class="vp-mini-btn" title="Shift frets down (higher fret numbers)">▼</button>
-            <button type="button" id="vpSaveBtn" class="vp-mini-btn save">✓ Save</button>
+          </div>
+          <div class="vp-edit-row" style="margin-top:5px;">
+            ${prevInfo ? `<button type="button" id="vpPrevBtn" class="vp-mini-btn" title="${prevTitle}">← Copy prev</button>` : ""}
             <button type="button" id="vpPairBtn" class="vp-mini-btn" title="Apply to Boom+Chik pair">Pair</button>
             ${bv.edited ? `<button type="button" id="vpResetBtn" class="vp-mini-btn" title="Reset to AI #1">↺</button>` : ""}
             ${nSavedEdits > 0 ? `<button type="button" id="vpCopyBtn" class="vp-mini-btn" title="Copy saved edits JSON">📋${nSavedEdits}</button>` : ""}
+            <button type="button" id="vpSaveBtn" class="vp-mini-btn save" style="margin-left:auto;">✓ Save</button>
           </div>
         `;
 
@@ -3207,6 +3230,21 @@
           const obj = buildDraftObj();
           applyVoicingChoice(recId, mNum, bi, obj, `Saved ${obj.name} (${obj.tab})`);
         });
+        const prevBtn = pop.querySelector("#vpPrevBtn");
+        if (prevBtn && prevInfo) {
+          prevBtn.addEventListener("click", () => {
+            const pa = prevInfo.bv.active;
+            const matchIdx = bv.cands.findIndex(c => c.tab === pa.tab && c.name === pa.name);
+            const obj = {
+              name: pa.name,
+              frets: pa.frets.slice(),
+              fg: (pa.fg || ["", "", "", "", "", ""]).slice(),
+              tab: pa.tab,
+              custom: matchIdx < 0,
+            };
+            applyVoicingChoice(recId, mNum, bi, obj, `Copied prev: ${obj.name} (${obj.tab})`);
+          });
+        }
         pop.querySelector("#vpPairBtn").addEventListener("click", () => {
           const obj = buildDraftObj();
           const edMap = loadVoicingEdits(recId);
