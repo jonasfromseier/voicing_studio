@@ -95,14 +95,62 @@ def build_pw_shape_bonus_fn(gt_beats):
             return boost_scale * (0.75 + 0.38 * math.log(c))
         return -unseen_pen
 
-    return bonus_fn
+    return bonus_fn, counts
+
+
+def collapse_lookalike_audio_only(cands, grip_to_cid, shape_counts=None):
+    """Consistent canonical representative per lookalike class for audio-only mode.
+    Audio alone cannot reliably distinguish a muted inner string (e.g. 5-x-7-6-5-x vs 5-7-7-6-5-x),
+    so pick one consistent canonical Peerie Willie shape per class across beats.
+    """
+    if not cands:
+        return cands
+    groups = {}
+    for item in cands:
+        cid = grip_to_cid[tuple(item[4]["frets"])]
+        groups.setdefault(cid, []).append(item)
+
+    collapsed = []
+    for members in groups.values():
+        if len(members) == 1:
+            collapsed.append(members[0])
+            continue
+        max_tot = max(x[0] for x in members)
+        near = [x for x in members if x[0] >= max_tot - 2.60]
+        has_e6_anchor = any(x[4]["frets"][0] > 0 for x in near)
+
+        def rep_key(x):
+            g = x[4]
+            fr = g["frets"]
+            n_snd = sum(1 for f in fr if f >= 0)
+            rk = 0.08 * (x[0] - max_tot)
+            if shape_counts is not None:
+                c = shape_counts.get(shape_sig(fr), 0)
+                if c > 0:
+                    rk += 0.35 + 0.18 * math.log(c)
+            if n_snd == 6 and fr[0] > 0 and fr[5] > 0:
+                rk -= 0.80
+            if fr[5] >= 0 and fr[0] > 0:
+                rk -= 0.40
+            if has_e6_anchor and fr[0] > 0:
+                rk += 0.55
+            if fr[0] > 0 and fr[5] == -1:
+                rk += 0.25
+            rk += 0.16 * min(5, n_snd)
+            return rk
+
+        rep = max(near, key=rep_key)
+        collapsed.append((float(max_tot), rep[1], rep[2], rep[3], rep[4], rep[5]))
+
+    collapsed.sort(key=lambda x: -x[0])
+    return collapsed
 
 
 def audio_only_forward_backward(
-    node_cands, is_pair_edge, temp=1.2, top_k=28,
-    same_pair_bonus=1.8, chord_pair_bonus=0.9,
+    node_cands, is_pair_edge, grip_to_cid, temp=1.2, top_k=28,
+    same_pair_bonus=1.80, inter_same_bonus=0.65,
+    same_chord_switch_pen_pair=4.50, same_chord_switch_pen_inter=3.50,
     pos_sigma=2.8, pos_weight=0.45,
-    inter_same_bonus=0.65, inter_chord_bonus=0.35,
 ):
     T = len(node_cands)
     if T <= 1:
@@ -111,6 +159,7 @@ def audio_only_forward_backward(
     pruned = [sorted(cs, key=lambda x: -x[0])[:top_k] for cs in node_cands]
     centers = [[grip_neck_center(c[4]) for c in cs] for cs in pruned]
     keys_f = [[tuple(c[4]["frets"]) for c in cs] for cs in pruned]
+    keys_cid = [[grip_to_cid[tuple(c[4]["frets"])] for c in cs] for cs in pruned]
     keys_rq = [[(c[4]["root_pc"], c[4]["quality"]) for c in cs] for cs in pruned]
     is_sb = [[(c[4].get("family") == "single_bass") for c in cs] for cs in pruned]
     bass_pcs = [[int(c[4]["bass_midi"]) % 12 for c in cs] for cs in pruned]
@@ -127,18 +176,17 @@ def audio_only_forward_backward(
             return sc
         if is_sb[t_cur][j]:
             return sc
-        same_g = (keys_f[t_prev][i] == keys_f[t_cur][j])
+        same_g = (keys_f[t_prev][i] == keys_f[t_cur][j]) or (keys_cid[t_prev][i] == keys_cid[t_cur][j])
         same_rq = (keys_rq[t_prev][i] == keys_rq[t_cur][j])
-        if within_pair:
-            if same_g:
-                sc += same_pair_bonus
-            elif same_rq:
-                sc += chord_pair_bonus
-        else:
-            if same_g:
-                sc += inter_same_bonus
-            elif same_rq:
-                sc += inter_chord_bonus
+        same_bass = (bass_pcs[t_prev][i] == bass_pcs[t_cur][j])
+        if same_g:
+            sc += same_pair_bonus if within_pair else inter_same_bonus
+        elif same_rq and same_bass:
+            # Never switch fingerings on adjacent beats of the exact same chord + bass note
+            sc -= same_chord_switch_pen_pair if within_pair else same_chord_switch_pen_inter
+        elif same_rq and not same_bass:
+            # Genuine bass walk / inversion on the same harmony (e.g. A -> A/C#) stays natural
+            sc += 0.15 if not within_pair else 0.0
         return sc
 
     alpha = [[c[0] / temp for c in pruned[0]]]
@@ -182,7 +230,7 @@ def audio_only_forward_backward(
 
 def solve_segment(
     seg_tag, seg_beats, guitar_mp3, violin_mp3, rec, skel_json,
-    grips, grip_to_cid, tab_to_grip, shape_bonus_fn,
+    grips, grip_to_cid, tab_to_grip, shape_bonus_fn, shape_counts=None,
     left_anchor_tab=None, left_anchor_beat=None,
     right_anchor_tab=None, right_anchor_beat=None,
 ):
@@ -224,7 +272,7 @@ def solve_segment(
             he_pen = (-mute_high_e_pen) if ((not is_sb) and g["frets"][5] >= 0) else 0.0
             tot = (kp + sb) + aud_weight * sa + float(g["prior"]) + he_pen + sh_cache[gi] - z_cache[gi]
             cands.append((tot, 0.0, sa, kp + sb, g, g["fingers"]))
-        cands = B.collapse_lookalike_cands(cands, grip_to_cid, skel=None)
+        cands = collapse_lookalike_audio_only(cands, grip_to_cid, shape_counts=shape_counts)
         raw_all.append(cands)
 
     # Audio-only chik-aware single-bass adjustment
@@ -283,7 +331,7 @@ def solve_segment(
         if is_bc_pair(chain_beats[idx - 1], chain_beats[idx]):
             is_pair_edge[idx] = True
 
-    solved_chain = audio_only_forward_backward(chain_nodes, is_pair_edge, temp=temp)
+    solved_chain = audio_only_forward_backward(chain_nodes, is_pair_edge, grip_to_cid, temp=temp)
     solved = solved_chain[offset:offset + len(seg_beats)]
 
     entries = {}
@@ -339,7 +387,7 @@ def main():
     v3_grips = B.apply_peerie_willie_style_bias_v3(build_hand_rule_grip_library())
     grip_to_cid = B.build_lookalike_classes(v3_grips)
     tab_to_grip = {tab_from_frets(g["frets"]): g for g in v3_grips}
-    shape_bonus_fn = build_pw_shape_bonus_fn(gt_beats)
+    shape_bonus_fn, shape_counts = build_pw_shape_bonus_fn(gt_beats)
 
     # Flatten all 660 beats in chronological order and partition missing beats into contiguous segments
     all_chron = []
@@ -398,7 +446,7 @@ def main():
 
         entries = solve_segment(
             f"sk_ao{si+1}", bs, guitar_mp3, violin_mp3, rec, skel_json,
-            v3_grips, grip_to_cid, tab_to_grip, shape_bonus_fn,
+            v3_grips, grip_to_cid, tab_to_grip, shape_bonus_fn, shape_counts=shape_counts,
             left_anchor_tab=l_tab, left_anchor_beat=l_beat,
             right_anchor_tab=r_tab, right_anchor_beat=r_beat,
         )
@@ -409,6 +457,51 @@ def main():
 
     # Order merged_beats chronologically
     ordered_beats = {b["bk"]: merged_beats[b["bk"]] for b in all_chron}
+
+    # Ensure consecutive audio-only beats in the exact same lookalike class use one consistent canonical grip
+    chron_keys = [b["bk"] for b in all_chron]
+    i = 0
+    while i < len(chron_keys):
+        bi = ordered_beats[chron_keys[i]]
+        if not bi.get("audioOnly"):
+            i += 1
+            continue
+        f0 = tuple(bi["cands"][0]["frets"])
+        cid0 = grip_to_cid.get(f0)
+        j = i + 1
+        while j < len(chron_keys):
+            bj = ordered_beats[chron_keys[j]]
+            if not bj.get("audioOnly"):
+                break
+            fj = tuple(bj["cands"][0]["frets"])
+            if grip_to_cid.get(fj) != cid0:
+                break
+            j += 1
+        if j - i >= 2:
+            tabs = [ordered_beats[chron_keys[k]]["cands"][0]["tab"] for k in range(i, j)]
+            if len(set(tabs)) > 1:
+                # Pick the most common (tie-break: more sounded strings, e.g. 5-7-7-6-5-x over 5-x-7-6-5-x)
+                cnt = Counter(tabs)
+                best_tab = max(
+                    set(tabs),
+                    key=lambda tb: (cnt[tb], sum(1 for x in frets_from_tab(tb) if x >= 0)),
+                )
+                best_cand = next(
+                    ordered_beats[chron_keys[k]]["cands"][0]
+                    for k in range(i, j)
+                    if ordered_beats[chron_keys[k]]["cands"][0]["tab"] == best_tab
+                )
+                for k in range(i, j):
+                    c0 = ordered_beats[chron_keys[k]]["cands"][0]
+                    if c0["tab"] != best_tab:
+                        ordered_beats[chron_keys[k]]["cands"][0] = {
+                            "name": best_cand["name"],
+                            "frets": list(best_cand["frets"]),
+                            "fg": list(best_cand["fg"]),
+                            "tab": best_cand["tab"],
+                            "pr": c0["pr"],
+                        }
+        i = j
 
     # Print clean bar-by-bar summary of audio-only bars
     print("\n=== AUDIO-ONLY BARS SUMMARY (Skinner MSR) ===", flush=True)
