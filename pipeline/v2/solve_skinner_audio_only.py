@@ -503,6 +503,25 @@ def main():
                         }
         i = j
 
+    # Apply persistent user-submitted voicing edits (locks them as checked=True)
+    ov_path = os.path.join(HERE, "user_voicing_overrides.json")
+    if os.path.exists(ov_path):
+        ov_all = json.load(open(ov_path, "r", encoding="utf-8"))
+        for bk, ed in (ov_all.get(rec["id"]) or {}).items():
+            if bk not in ordered_beats:
+                continue
+            b_ent = ordered_beats[bk]
+            new_c0 = {
+                "name": ed["name"],
+                "frets": [int(x) for x in ed["frets"]],
+                "fg": [str(x or "") for x in ed.get("fg", [""] * 6)],
+                "tab": ed["tab"],
+                "pr": 1.0,
+            }
+            rest = [dict(c, pr=0.0) for c in b_ent.get("cands", []) if c["tab"] != new_c0["tab"]][:3]
+            b_ent["cands"] = [new_c0] + rest
+            b_ent["checked"] = True
+
     # Print clean bar-by-bar summary of audio-only bars
     print("\n=== AUDIO-ONLY BARS SUMMARY (Skinner MSR) ===", flush=True)
     for m in rec["measures"]:
