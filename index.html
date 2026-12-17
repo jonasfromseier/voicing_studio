@@ -3767,7 +3767,7 @@
               <span class="ted-str-pill">${TAB_STR_NAMES[s]}</span>
               <span class="ted-chord-pill">${bv.active.name} · ${bv.active.tab}</span>
             </span>
-            <button type="button" id="tedPlay" class="vp-mini-btn" title="Play recording beat (Space)">▶</button>
+            <button type="button" id="tedPlay" class="vp-mini-btn" title="Play single beat (b)">▶</button>
             <button type="button" id="tedSynth" class="vp-mini-btn" title="Hear synthesized chord (s)">🎸</button>
             ${prevInfo ? `<button type="button" id="tedPrev" class="vp-mini-btn" title="Copy previous beat (c): ${prevInfo.bv.active.name} · ${prevInfo.bv.active.tab}">← Prev</button>` : ""}
             <button type="button" id="tedPair" class="vp-mini-btn" title="Apply to Boom+Chik pair (p)">Pair</button>
@@ -3778,7 +3778,7 @@
           <div class="ted-row">
             <span class="vp-stamp-lbl">Stamp ${ancLbl}</span>
             ${stampBtns}
-            <span class="ted-hint">Type 0–15 · x mute · Space audio · s synth</span>
+            <span class="ted-hint">Type 0–15 · x mute · Space play · b beat · s synth</span>
           </div>
           <div class="ted-keypad">${keys.join("")}</div>
         `;
@@ -5020,7 +5020,7 @@
             stepTabCursorBeat(-1);
             return;
           }
-          if (e.code === "Space") {
+          if (e.key === "b" || e.key === "B") {
             e.preventDefault();
             const cb = measures[tabCursor.mi]?.beats?.[tabCursor.bi];
             if (cb) previewBeatAudio(cb);
