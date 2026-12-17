@@ -960,6 +960,135 @@
       color: #9ca3af;
       margin-right: auto;
     }
+    .vp-stamp-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .vp-stamp-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: #9ca3af;
+      font-family: ui-monospace, Menlo, monospace;
+      margin-right: 2px;
+    }
+    .vp-stamp-btn {
+      border: 1px solid #353a46;
+      background: #171b24;
+      color: #e5e7eb;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .vp-stamp-btn:hover { background: #262c3a; border-color: #38bdf8; color: #f8fafc; }
+    .vp-stamp-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .top-edits-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .top-edits-pill:hover { background: rgba(16, 185, 129, 0.28); color: #ecfdf5; }
+    .top-edits-pill.hidden { display: none; }
+
+    /* Soundslice-Style Inline TAB Edit Dock */
+    .tab-edit-dock {
+      flex: 0 0 auto;
+      background: #1a1d24;
+      border-top: 1px solid #303542;
+      color: #f3f4f6;
+      padding: 7px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 35;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.28);
+    }
+    .tab-edit-dock.hidden { display: none; }
+    .ted-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .ted-ctx {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-right: auto;
+      white-space: nowrap;
+    }
+    .ted-str-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 10.5px;
+    }
+    .ted-chord-pill {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .ted-hint {
+      font-size: 10px;
+      color: #9ca3af;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    .ted-keypad {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 1px;
+    }
+    .ted-key {
+      flex: 0 0 auto;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 5px;
+      border-radius: 5px;
+      border: 1px solid #353a46;
+      background: #12151c;
+      color: #e5e7eb;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ted-key:hover { background: #262c3a; border-color: #38bdf8; color: #ffffff; }
+    .ted-key.mute { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); }
+    .ted-key.cur { background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #e0f2fe; }
+    @media (max-width: 640px) {
+      .tab-edit-dock { padding: 6px 8px 7px; gap: 5px; }
+      .ted-hint { display: none; }
+      .ted-key { min-width: 28px; height: 28px; font-size: 12px; }
+    }
   </style>
 </head>
 <body>
@@ -982,6 +1111,7 @@
         <span id="trackTitle" class="track-title">Margaret Set 1</span>
       </div>
       <div class="top-right">
+        <button id="btnTopCopyEdits" type="button" class="top-edits-pill hidden" title="Copy unsaved voicing edits JSON">📋 <span id="topEditsCount">0</span></button>
         <div class="nav-cluster">
           <span id="barCounter" class="bar-counter mono">1 of 13</span>
           <button id="btnPrevBar" type="button" class="top-btn" aria-label="Previous bar" title="Previous bar">
@@ -1011,6 +1141,9 @@
     <main id="sheetScroll" class="sheet-scroll">
       <div id="sheetGrid" class="sheet-grid"></div>
     </main>
+
+    <!-- 3b. Soundslice-Style Inline TAB Edit Dock (appears when clicking a TAB string line) -->
+    <div id="tabEditDock" class="tab-edit-dock hidden"></div>
 
     <!-- 4. Iconic Soundslice Dark Bottom Transport Bar -->
     <footer class="bottom-dock">
@@ -1324,12 +1457,110 @@
         return best ? best.name : V_NOTE_NAMES[bassPc] + " ?";
       }
 
+      let tabCursor = null; // { recId, mi, mNum, bi, s, buf, bufTs }
+
       function voicingEditKey(recId) { return `vs_voicing_edits_v1_${recId}`; }
       function loadVoicingEdits(recId) {
         try { return JSON.parse(localStorage.getItem(voicingEditKey(recId)) || "{}") || {}; } catch { return {}; }
       }
+      function updateTopEditsBadge(recId) {
+        const btn = $("btnTopCopyEdits"), cnt = $("topEditsCount");
+        if (!btn || !cnt) return;
+        const rid = recId || currentRec()?.id;
+        if (!rid || !VOICING_FILES[rid]) { btn.classList.add("hidden"); return; }
+        const n = Object.keys(loadVoicingEdits(rid)).length;
+        cnt.textContent = String(n);
+        btn.classList.toggle("hidden", n === 0);
+      }
       function saveVoicingEdits(recId, obj) {
         try { localStorage.setItem(voicingEditKey(recId), JSON.stringify(obj)); } catch {}
+        updateTopEditsBadge(recId);
+      }
+      function pruneSyncedVoicingEdits(recId) {
+        const vd = voicingCache[recId];
+        if (!vd || typeof vd !== "object" || !vd.beats) return 0;
+        const edits = loadVoicingEdits(recId);
+        let removed = 0;
+        for (const k of Object.keys(edits)) {
+          const raw = vd.beats[k];
+          const top = raw && raw.cands && raw.cands[0];
+          const ed = edits[k];
+          if (top && ed && top.tab === ed.tab && top.name === ed.name) {
+            delete edits[k];
+            removed++;
+          }
+        }
+        if (removed > 0) saveVoicingEdits(recId, edits);
+        else updateTopEditsBadge(recId);
+        return removed;
+      }
+      function copyVoicingEditsJson(recId) {
+        const rid = recId || currentRec()?.id;
+        if (!rid) return;
+        const curEdits = loadVoicingEdits(rid);
+        const n = Object.keys(curEdits).length;
+        if (!n) { showToast("No unsaved voicing edits"); return; }
+        const payload = JSON.stringify({ recId: rid, key: voicingCache[rid]?.key || "A Major", edits: curEdits });
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payload).catch(() => {});
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = payload; document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); } catch {}
+          document.body.removeChild(ta);
+        }
+        showToast(`Copied ${n} unsaved voicing edit${n === 1 ? "" : "s"}`);
+      }
+
+      // Peerie Willie movable shape stamps anchored on Low E (s=0) or A string (s=1)
+      const PW_STAMP_KINDS = [
+        { id: "maj",  lbl: "Maj"  },
+        { id: "min",  lbl: "Min"  },
+        { id: "6",    lbl: "6"    },
+        { id: "7",    lbl: "7"    },
+        { id: "7_5",  lbl: "7/5"  },
+        { id: "dim7", lbl: "Dim7" },
+        { id: "bass", lbl: "Bass" },
+      ];
+      function getStampAnchor(frets, preferredStr) {
+        if ((preferredStr === 0 || preferredStr === 1) && frets[preferredStr] >= 0) {
+          return { s: preferredStr, f: frets[preferredStr] };
+        }
+        if (frets[0] >= 0) return { s: 0, f: frets[0] };
+        if (frets[1] >= 0) return { s: 1, f: frets[1] };
+        return null;
+      }
+      function buildPeerieWillieStamp(anchorStr, f, kind) {
+        if (f < 0 || f > 15) return null;
+        let fr = null;
+        if (kind === "bass") {
+          fr = [-1, -1, -1, -1, -1, -1];
+          fr[anchorStr] = f;
+        } else if (anchorStr === 0) {
+          if (kind === "maj")       fr = f === 0 ? [0, 2, 2, 1, 0, -1] : [f, f + 2, f + 2, f + 1, f, -1];
+          else if (kind === "min")  fr = f === 0 ? [0, 2, 2, 0, 0, -1] : [f, f + 2, f + 2, f, f, -1];
+          else if (kind === "6")    fr = f === 0 ? [0, 2, -1, 1, 2, -1] : [f, f + 2, -1, f + 1, f + 2, -1];
+          else if (kind === "7")    fr = f === 0 ? [0, 2, 0, 1, 0, -1] : [f, -1, f, f + 1, -1, -1];
+          else if (kind === "7_5")  fr = f >= 2 ? [f, -1, f - 1, f, f - 2, -1] : null;
+          else if (kind === "dim7") fr = f >= 1 ? [f, -1, f - 1, f, -1, -1] : null;
+        } else if (anchorStr === 1) {
+          if (kind === "maj")       fr = f === 0 ? [-1, 0, 2, 2, 2, -1] : (f >= 3 ? [-1, f, f - 1, f - 3, f - 2, -1] : [-1, f, f + 2, f + 2, f + 2, -1]);
+          else if (kind === "min")  fr = f === 0 ? [-1, 0, 2, 2, 1, -1] : [-1, f, f + 2, f + 2, f + 1, -1];
+          else if (kind === "6")    fr = f >= 2 ? [-1, f, f - 1, f - 1, f - 2, -1] : [-1, f, f + 2, f + 2, f + 2, -1];
+          else if (kind === "7")    fr = f >= 2 ? [-1, f, f - 1, f, f - 2, -1] : (f === 0 ? [-1, 0, 2, 0, 2, -1] : [-1, f, f + 2, f, f + 2, -1]);
+          else if (kind === "7_5")  fr = null;
+          else if (kind === "dim7") fr = f >= 1 ? [-1, f, f + 1, f - 1, f + 1, -1] : null;
+        }
+        if (!fr || fr.some(x => x > 15)) return null;
+        const bassNote = V_NOTE_NAMES[(V_OPEN_MIDI[anchorStr] + f) % 12];
+        const explicitName = kind === "dim7" ? `${bassNote}dim7` : (identifyChordFromFrets(fr) || "Custom");
+        return {
+          name: explicitName,
+          frets: fr,
+          fg: ["", "", "", "", "", ""],
+          tab: fretsToTab(fr),
+          custom: true,
+        };
       }
 
       function getBeatVoicing(recId, mNum, bi) {
@@ -1345,10 +1576,11 @@
 
       function loadVoicingData(recId) {
         const url = VOICING_FILES[recId];
-        if (!url || voicingCache[recId]) return;
+        if (!url || voicingCache[recId]) { updateTopEditsBadge(recId); return; }
         voicingCache[recId] = "loading";
         fetch(url).then(r => r.json()).then(j => {
           voicingCache[recId] = j;
+          pruneSyncedVoicingEdits(recId);
           if (currentRec()?.id === recId) {
             renderSheet();
             if (vpState && vpState.recId === recId && !$("popVoicing").classList.contains("hidden")) renderVoicingPopover();
@@ -2552,19 +2784,41 @@
           ctx.textBaseline = "middle";
           const inBarLoop = loopOn && customLoopA === null && mi >= loopStartM && mi <= loopEndM;
 
+          const curBeatActive = tabCursor && tabCursor.recId === rec.id && tabCursor.mi === mi ? tabCursor : null;
+          if (curBeatActive && pts[curBeatActive.bi]) {
+            const cp = pts[curBeatActive.bi];
+            ctx.fillStyle = "rgba(2, 132, 199, 0.085)";
+            ctx.fillRect(cp.x - 11, tabTop - 6, 22, tabBottom - tabTop + 12);
+          }
+
           for (let bi = 0; bi < pts.length; bi++) {
             const bv = getBeatVoicing(rec.id, m.num, bi);
             if (!bv) continue;
             const p = pts[bi];
             const inCustom = lr && p.t >= lr[0] - 0.005 && p.t <= lr[1] + 0.005;
-            const koFill = (inBarLoop || inCustom) ? "#fff1ea" : "#ffffff";
+            const isCurCol = Boolean(curBeatActive && curBeatActive.bi === bi);
+            const koFill = isCurCol ? "#eff8ff" : ((inBarLoop || inCustom) ? "#fff1ea" : "#ffffff");
             const txtCol = p.active ? "#e85d26" : (bv.edited ? "#059669" : (bv.checked ? "#0284c7" : (bv.audioOnly ? "#525866" : "#181a1f")));
             const frets = bv.active.frets;
             for (let s = 0; s < 6; s++) {
               const f = frets[s];
+              const isCurCell = isCurCol && curBeatActive.s === s;
+              const py = tabTop + (5 - s) * tabGap + 0.5;
+              if (isCurCell) {
+                const bw = 20, bh = 13;
+                ctx.fillStyle = "#e0f2fe";
+                ctx.strokeStyle = "#0284c7";
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.roundRect(p.x - bw * 0.5, py - bh * 0.5, bw, bh, 3.5);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = "#0369a1";
+                ctx.fillText(f < 0 ? "·" : String(f), p.x, py + 0.4);
+                continue;
+              }
               if (f < 0) continue;
               const strTxt = String(f);
-              const py = tabTop + (5 - s) * tabGap + 0.5;
               const kw = (strTxt.length > 1 ? 11.5 : 7.2) + (compact ? 0.5 : 2.2);
               ctx.fillStyle = koFill;
               ctx.fillRect(p.x - kw * 0.5, py - 5.2, kw, 10.4);
@@ -3002,9 +3256,278 @@
         }, durMs);
       }
 
+      const TAB_STR_NAMES = ["E (6)", "A (5)", "D (4)", "G (3)", "B (2)", "e (1)"];
+
+      function findPrevBeatVoicingFor(recId, mi, bi) {
+        const m = measures[mi];
+        if (m) {
+          for (let k = bi - 1; k >= 0; k--) {
+            const pv = getBeatVoicing(recId, m.num, k);
+            if (pv) return { bv: pv, mNum: m.num, sub: m.beats[k]?.sub || "" };
+          }
+        }
+        for (let pmi = mi - 1; pmi >= 0; pmi--) {
+          const pm = measures[pmi];
+          if (!pm || !pm.beats) continue;
+          for (let k = pm.beats.length - 1; k >= 0; k--) {
+            const pv = getBeatVoicing(recId, pm.num, k);
+            if (pv) return { bv: pv, mNum: pm.num, sub: pm.beats[k]?.sub || "" };
+          }
+        }
+        return null;
+      }
+
+      function closeTabCursor() {
+        if (!tabCursor) return;
+        const prevMi = tabCursor.mi;
+        tabCursor = null;
+        document.body.classList.remove("tab-editing");
+        const dock = $("tabEditDock");
+        if (dock) { dock.classList.add("hidden"); dock.innerHTML = ""; }
+        if (prevMi >= 0 && prevMi < measures.length) drawBarWaveform(prevMi);
+      }
+
+      function openTabCursor(mi, bi, s) {
+        const rec = currentRec(), m = measures[mi];
+        if (!rec || !m) return;
+        let useBi = bi;
+        let bv = getBeatVoicing(rec.id, m.num, useBi);
+        if (!bv) {
+          useBi = (m.beats || []).findIndex((_, k) => Boolean(getBeatVoicing(rec.id, m.num, k)));
+          if (useBi < 0) return;
+        }
+        const prevMi = tabCursor ? tabCursor.mi : -1;
+        closePopovers();
+        tabCursor = {
+          recId: rec.id,
+          mi,
+          mNum: m.num,
+          bi: useBi,
+          s: Math.max(0, Math.min(5, s)),
+          buf: "",
+          bufTs: 0,
+        };
+        if (prevMi >= 0 && prevMi !== mi && prevMi < measures.length) drawBarWaveform(prevMi);
+        drawBarWaveform(mi);
+        renderTabEditDock();
+        const blk = document.querySelector(`.bar-block[data-mi="${mi}"]`);
+        if (blk) {
+          const sc = $("sheetScroll");
+          if (sc) {
+            const br = blk.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+            if (br.top < sr.top + 8 || br.bottom > sr.bottom - 8) {
+              blk.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            }
+          }
+        }
+      }
+
+      function commitTabCursorVoicing(choiceObj, msg) {
+        if (!tabCursor) return;
+        const { recId, mi, mNum, bi } = tabCursor;
+        const edits = loadVoicingEdits(recId);
+        const raw = voicingCache[recId]?.beats?.[`${mNum}:${bi}`];
+        const top = raw && raw.cands && raw.cands[0];
+        if (top && top.tab === choiceObj.tab && top.name === choiceObj.name) {
+          delete edits[`${mNum}:${bi}`];
+        } else {
+          edits[`${mNum}:${bi}`] = choiceObj;
+        }
+        saveVoicingEdits(recId, edits);
+        refreshMeasureBar(mi);
+        renderTabEditDock();
+        if (msg) showToast(msg);
+      }
+
+      function setTabCursorFret(fretVal) {
+        if (!tabCursor) return;
+        const { recId, mNum, bi, s } = tabCursor;
+        const bv = getBeatVoicing(recId, mNum, bi);
+        if (!bv) return;
+        const nextFrets = bv.active.frets.slice();
+        const nextFg = (bv.active.fg || ["", "", "", "", "", ""]).slice();
+        nextFrets[s] = fretVal < 0 ? -1 : Math.min(15, Math.max(0, fretVal));
+        nextFg[s] = "";
+        const nextName = identifyChordFromFrets(nextFrets) || (nextFrets.every(x => x < 0) ? "Muted" : "Custom");
+        const tabStr = fretsToTab(nextFrets);
+        const matchIdx = bv.cands.findIndex(c => c.tab === tabStr && c.name === nextName);
+        commitTabCursorVoicing({
+          name: nextName,
+          frets: nextFrets,
+          fg: nextFg,
+          tab: tabStr,
+          custom: matchIdx < 0,
+        });
+      }
+
+      function applyStampToTabCursor(kind) {
+        if (!tabCursor) return;
+        const { recId, mNum, bi, s } = tabCursor;
+        const bv = getBeatVoicing(recId, mNum, bi);
+        if (!bv) return;
+        const anc = getStampAnchor(bv.active.frets, s);
+        if (!anc) { showToast("Type a fret on E or A string first"); return; }
+        const st = buildPeerieWillieStamp(anc.s, anc.f, kind);
+        if (!st) return;
+        const matchIdx = bv.cands.findIndex(c => c.tab === st.tab && c.name === st.name);
+        st.custom = matchIdx < 0;
+        tabCursor.buf = "";
+        commitTabCursorVoicing(st, `Stamped ${st.name} (${st.tab})`);
+      }
+
+      function copyPrevToTabCursor() {
+        if (!tabCursor) return;
+        const { recId, mi, mNum, bi } = tabCursor;
+        const bv = getBeatVoicing(recId, mNum, bi);
+        const prevInfo = findPrevBeatVoicingFor(recId, mi, bi);
+        if (!bv || !prevInfo) return;
+        const pa = prevInfo.bv.active;
+        const matchIdx = bv.cands.findIndex(c => c.tab === pa.tab && c.name === pa.name);
+        tabCursor.buf = "";
+        commitTabCursorVoicing({
+          name: pa.name,
+          frets: pa.frets.slice(),
+          fg: (pa.fg || ["", "", "", "", "", ""]).slice(),
+          tab: pa.tab,
+          custom: matchIdx < 0,
+        }, `Copied prev: ${pa.name} (${pa.tab})`);
+      }
+
+      function applyTabCursorToPair() {
+        if (!tabCursor) return;
+        const { recId, mi, mNum, bi } = tabCursor;
+        const m = measures[mi];
+        const bv = getBeatVoicing(recId, mNum, bi);
+        if (!m || !bv) return;
+        const obj = {
+          name: bv.active.name,
+          frets: bv.active.frets.slice(),
+          fg: (bv.active.fg || ["", "", "", "", "", ""]).slice(),
+          tab: bv.active.tab,
+          custom: Boolean(bv.active.custom),
+        };
+        const edMap = loadVoicingEdits(recId);
+        edMap[`${mNum}:${bi}`] = obj;
+        const pairBi = (bi % 2 === 0) ? bi + 1 : bi - 1;
+        if (m.beats[pairBi] && getBeatVoicing(recId, mNum, pairBi)) {
+          edMap[`${mNum}:${pairBi}`] = obj;
+        }
+        saveVoicingEdits(recId, edMap);
+        refreshMeasureBar(mi);
+        renderTabEditDock();
+        showToast(`Saved pair: ${obj.name} (${obj.tab})`);
+      }
+
+      function stepTabCursorBeat(dir) {
+        if (!tabCursor) return;
+        const { recId, mi, bi, s } = tabCursor;
+        let cMi = mi, cBi = bi + dir;
+        while (cMi >= 0 && cMi < measures.length) {
+          const cm = measures[cMi];
+          const len = (cm.beats || []).length;
+          while (cBi >= 0 && cBi < len) {
+            if (getBeatVoicing(recId, cm.num, cBi)) {
+              const targetB = cm.beats[cBi];
+              if (targetB) seekTo(targetB.t);
+              openTabCursor(cMi, cBi, s);
+              return;
+            }
+            cBi += dir;
+          }
+          cMi += dir;
+          if (cMi >= 0 && cMi < measures.length) {
+            cBi = dir > 0 ? 0 : ((measures[cMi].beats || []).length - 1);
+          }
+        }
+      }
+
+      function renderTabEditDock() {
+        const dock = $("tabEditDock");
+        if (!dock) return;
+        if (!tabCursor) { dock.classList.add("hidden"); dock.innerHTML = ""; return; }
+        const { recId, mi, mNum, bi, s } = tabCursor;
+        const m = measures[mi];
+        const bv = m ? getBeatVoicing(recId, mNum, bi) : null;
+        if (!m || !bv) { closeTabCursor(); return; }
+        const curBeat = m.beats[bi];
+        const curF = bv.active.frets[s];
+        const prevInfo = findPrevBeatVoicingFor(recId, mi, bi);
+        const anc = getStampAnchor(bv.active.frets, s);
+        const ancLbl = anc ? `${anc.s === 0 ? "E6" : "A5"} @ ${anc.f}:` : "E/A fret:";
+        const stampBtns = PW_STAMP_KINDS.map(k => {
+          const st = anc ? buildPeerieWillieStamp(anc.s, anc.f, k.id) : null;
+          const tip = st ? `${st.name} (${st.tab})` : "Set a fret on E or A string first";
+          return `<button type="button" class="vp-stamp-btn" data-ted-stamp="${k.id}" title="${tip}"${st ? "" : " disabled"}>${k.lbl}</button>`;
+        }).join("");
+
+        const keys = [
+          `<button type="button" class="ted-key" data-ted-step="-1" title="Previous beat (←)">◀</button>`,
+          `<button type="button" class="ted-key" data-ted-step="1" title="Next beat (→)">▶</button>`,
+          `<button type="button" class="ted-key mute${curF < 0 ? " cur" : ""}" data-ted-fret="-1" title="Mute string (x / Backspace)">x</button>`,
+        ];
+        for (let f = 0; f <= 12; f++) {
+          keys.push(`<button type="button" class="ted-key${curF === f ? " cur" : ""}" data-ted-fret="${f}">${f}</button>`);
+        }
+
+        dock.innerHTML = `
+          <div class="ted-row">
+            <span class="ted-ctx">
+              Bar ${mNum} · ${curBeat?.sub || ""}
+              <span class="ted-str-pill">${TAB_STR_NAMES[s]}</span>
+              <span class="ted-chord-pill">${bv.active.name} · ${bv.active.tab}</span>
+            </span>
+            <button type="button" id="tedPlay" class="vp-mini-btn" title="Play beat (Space)">▶</button>
+            ${prevInfo ? `<button type="button" id="tedPrev" class="vp-mini-btn" title="Copy previous beat (c): ${prevInfo.bv.active.name} · ${prevInfo.bv.active.tab}">← Prev</button>` : ""}
+            <button type="button" id="tedPair" class="vp-mini-btn" title="Apply to Boom+Chik pair (p)">Pair</button>
+            ${bv.edited ? `<button type="button" id="tedReset" class="vp-mini-btn" title="Reset beat to AI #1">↺</button>` : ""}
+            <button type="button" id="tedMore" class="vp-mini-btn" title="Open full chord & candidates editor">⋯</button>
+            <button type="button" id="tedClose" class="vp-mini-btn" title="Close inline TAB editor (Esc)" aria-label="Close">✕</button>
+          </div>
+          <div class="ted-row">
+            <span class="vp-stamp-lbl">Stamp ${ancLbl}</span>
+            ${stampBtns}
+            <span class="ted-hint">Type 0–15 · x mute · ↑↓←→ move · Space play</span>
+          </div>
+          <div class="ted-keypad">${keys.join("")}</div>
+        `;
+        dock.classList.remove("hidden");
+        document.body.classList.add("tab-editing");
+
+        dock.querySelector("#tedClose").addEventListener("click", closeTabCursor);
+        dock.querySelector("#tedPlay").addEventListener("click", () => previewBeatAudio(curBeat));
+        dock.querySelector("#tedPair").addEventListener("click", applyTabCursorToPair);
+        dock.querySelector("#tedMore").addEventListener("click", e => { e.stopPropagation(); openVoicingPopover(mi, bi); });
+        const pBtn = dock.querySelector("#tedPrev");
+        if (pBtn) pBtn.addEventListener("click", copyPrevToTabCursor);
+        const rBtn = dock.querySelector("#tedReset");
+        if (rBtn) {
+          rBtn.addEventListener("click", () => {
+            const edMap = loadVoicingEdits(recId);
+            delete edMap[`${mNum}:${bi}`];
+            saveVoicingEdits(recId, edMap);
+            refreshMeasureBar(mi);
+            renderTabEditDock();
+            showToast(`Reset beat ${curBeat?.sub} to AI #1`);
+          });
+        }
+        dock.querySelectorAll("[data-ted-stamp]").forEach(btn => {
+          btn.addEventListener("click", () => applyStampToTabCursor(btn.dataset.tedStamp));
+        });
+        dock.querySelectorAll("[data-ted-fret]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            tabCursor.buf = "";
+            setTabCursorFret(Number(btn.dataset.tedFret));
+          });
+        });
+        dock.querySelectorAll("[data-ted-step]").forEach(btn => {
+          btn.addEventListener("click", () => stepTabCursorBeat(Number(btn.dataset.tedStep)));
+        });
+      }
+
       function openVoicingPopover(mi, bi) {
         const rec = currentRec(), m = measures[mi];
         if (!rec || !m) return;
+        closeTabCursor();
         let useBi = bi;
         let bv = getBeatVoicing(rec.id, m.num, useBi);
         if (!bv) {
@@ -3029,7 +3552,13 @@
 
       function applyVoicingChoice(recId, mNum, bi, choiceObj, msg) {
         const edits = loadVoicingEdits(recId);
-        edits[`${mNum}:${bi}`] = choiceObj;
+        const raw = voicingCache[recId]?.beats?.[`${mNum}:${bi}`];
+        const top = raw && raw.cands && raw.cands[0];
+        if (top && top.tab === choiceObj.tab && top.name === choiceObj.name) {
+          delete edits[`${mNum}:${bi}`];
+        } else {
+          edits[`${mNum}:${bi}`] = choiceObj;
+        }
         saveVoicingEdits(recId, edits);
         if (vpState && vpState.recId === recId && vpState.mNum === mNum && vpState.bi === bi) {
           vpState.draftFrets = choiceObj.frets.slice();
@@ -3112,25 +3641,18 @@
           </button>`;
         }).join("");
 
-        const findPrevBeatVoicing = () => {
-          for (let k = bi - 1; k >= 0; k--) {
-            const pv = getBeatVoicing(recId, mNum, k);
-            if (pv) return { bv: pv, mNum, sub: m.beats[k]?.sub || "" };
-          }
-          for (let pmi = mi - 1; pmi >= 0; pmi--) {
-            const pm = measures[pmi];
-            if (!pm || !pm.beats) continue;
-            for (let k = pm.beats.length - 1; k >= 0; k--) {
-              const pv = getBeatVoicing(recId, pm.num, k);
-              if (pv) return { bv: pv, mNum: pm.num, sub: pm.beats[k]?.sub || "" };
-            }
-          }
-          return null;
-        };
-        const prevInfo = findPrevBeatVoicing();
+        const prevInfo = findPrevBeatVoicingFor(recId, mi, bi);
         const prevTitle = prevInfo
           ? `Copy previous chord (Bar ${prevInfo.mNum} beat ${prevInfo.sub}: ${prevInfo.bv.active.name} · ${prevInfo.bv.active.tab})`.replace(/"/g, "&quot;")
           : "";
+
+        const vpAnc = getStampAnchor(vpState.draftFrets, -1);
+        const vpAncLbl = vpAnc ? `${vpAnc.s === 0 ? "E6" : "A5"}@${vpAnc.f}` : "E/A";
+        const vpStampsHtml = PW_STAMP_KINDS.map(k => {
+          const st = vpAnc ? buildPeerieWillieStamp(vpAnc.s, vpAnc.f, k.id) : null;
+          const tip = st ? `${st.name} (${st.tab})` : "Tap a fret on E or A string first";
+          return `<button type="button" class="vp-stamp-btn" data-vp-stamp="${k.id}" title="${tip}"${st ? "" : " disabled"}>${k.lbl}</button>`;
+        }).join("");
 
         const nSavedEdits = Object.keys(edits).length;
         const chkBadge = bv.checked
@@ -3148,6 +3670,7 @@
           <select id="vpSelect" class="vp-select" aria-label="Choose chord voicing">${selectOpts}</select>
           <div class="vp-cand-list">${candRows}</div>
           <div class="vp-peaks">${renderDetectedPeaksHtml(bv.raw.peaks)}</div>
+          <div class="vp-stamp-row"><span class="vp-stamp-lbl">${vpAncLbl}:</span>${vpStampsHtml}</div>
           <div id="vpSvgWrap" class="vp-svg-wrap">${renderEditorSvg(vpState.draftFrets, vpState.draftWinLo, vpState.draftFg, bv.edited)}</div>
           <div class="vp-edit-row">
             <input id="vpChordName" type="text" class="vp-name-inp" value="${vpState.draftName.replace(/"/g, "&quot;")}" aria-label="Chord name" />
@@ -3191,6 +3714,18 @@
             if (chosen) {
               applyVoicingChoice(recId, mNum, bi, { ...chosen, custom: false }, `Beat ${curBeat?.sub}: ${chosen.name} (${chosen.tab})`);
             }
+          });
+        });
+
+        pop.querySelectorAll("[data-vp-stamp]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const anc = getStampAnchor(vpState.draftFrets, -1);
+            if (!anc) return;
+            const st = buildPeerieWillieStamp(anc.s, anc.f, btn.dataset.vpStamp);
+            if (!st) return;
+            const matchIdx = bv.cands.findIndex(c => c.tab === st.tab && c.name === st.name);
+            st.custom = matchIdx < 0;
+            applyVoicingChoice(recId, mNum, bi, st, `Stamped ${st.name} (${st.tab})`);
           });
         });
 
@@ -3278,19 +3813,7 @@
 
         const cpy = pop.querySelector("#vpCopyBtn");
         if (cpy) {
-          cpy.addEventListener("click", () => {
-            const curEdits = loadVoicingEdits(recId);
-            const payload = JSON.stringify({ recId, key: voicingCache[recId]?.key || "A Major", edits: curEdits });
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(payload).catch(() => {});
-            } else {
-              const ta = document.createElement("textarea");
-              ta.value = payload; document.body.appendChild(ta); ta.select();
-              try { document.execCommand("copy"); } catch {}
-              document.body.removeChild(ta);
-            }
-            showToast(`Copied ${Object.keys(curEdits).length} voicing edits`);
-          });
+          cpy.addEventListener("click", () => copyVoicingEditsJson(recId));
         }
       }
 
@@ -3392,6 +3915,8 @@
             loopDrag.pointerId = e.pointerId;
             loopDrag.tapMi = mi;
             loopDrag.tapRawT = timeFromBarClientX(mi, r, e.clientX, false);
+            loopDrag.tapLocalY = e.clientY - r.top;
+            loopDrag.tapHasTab = Boolean(hasVoicings);
             if (e.pointerType === "mouse" || mode !== "new") e.preventDefault();
           });
 
@@ -3809,8 +4334,10 @@
         });
         setStemSrc(false);
         vpState = null;
+        closeTabCursor();
         if ($("popVoicing")) $("popVoicing").classList.add("hidden");
         loadVoicingData(rec.id);
+        pruneSyncedVoicingEdits(rec.id);
         renderCloseupMarkers();
         renderSheet();
       }
@@ -3822,6 +4349,7 @@
         }
       });
       if ($("popVoicing")) $("popVoicing").addEventListener("click", e => e.stopPropagation());
+      if ($("btnTopCopyEdits")) $("btnTopCopyEdits").addEventListener("click", () => copyVoicingEditsJson(currentRec()?.id));
 
       $("btnPlay").addEventListener("click", togglePlay);
       $("videoStage").addEventListener("click", () => { closePopovers(); togglePlay(); });
@@ -3992,6 +4520,8 @@
         const b = Math.max(loopDrag.t0, loopDrag.t1);
         const tapMi = loopDrag.tapMi;
         const tapRawT = loopDrag.tapRawT;
+        const tapLocalY = loopDrag.tapLocalY;
+        const tapHasTab = loopDrag.tapHasTab;
         loopDrag.active = false;
         loopDrag.moved = false;
         loopDrag.pointerId = null;
@@ -4005,11 +4535,29 @@
           drawAllVisibleBars();
           showToast(`Loop: ${formatBarBeat(a)} → ${formatBarBeat(b)} (${(b - a).toFixed(1)}s)`);
         } else if (!wasMoved && tapMi !== undefined && measures[tapMi]) {
-          // Plain tap: seek cleanly to tapped spot
+          // Plain tap: if user clicked directly on the 6-line TAB staff (y >= 70), activate Soundslice inline TAB cursor
           if (loopOn && customLoopA === null && (tapMi < loopStartM || tapMi > loopEndM)) {
             loopStartM = tapMi;
             loopEndM = Math.min(measures.length - 1, tapMi + loopSpanBars - 1);
           }
+          const rec = currentRec();
+          const m = measures[tapMi];
+          if (tapHasTab && rec && tapLocalY >= 70 && m.beats && m.beats.length) {
+            let bestBi = -1, bestDt = 1e9;
+            m.beats.forEach((bt, k) => {
+              if (!getBeatVoicing(rec.id, m.num, k)) return;
+              const dt = Math.abs(bt.t - tapRawT);
+              if (dt < bestDt) { bestDt = dt; bestBi = k; }
+            });
+            if (bestBi >= 0) {
+              const lineIdx = Math.max(0, Math.min(5, Math.round((tapLocalY - 78) / 12)));
+              const strIdx = 5 - lineIdx; // 0=low E, 5=high e
+              seekTo(m.beats[bestBi].t);
+              openTabCursor(tapMi, bestBi, strIdx);
+              return;
+            }
+          }
+          closeTabCursor();
           seekTo(tapRawT);
         } else {
           drawAllVisibleBars();
@@ -4081,8 +4629,78 @@
 
       window.addEventListener("resize", drawAllVisibleBars);
       window.addEventListener("keydown", e => {
-        if (e.key === "Escape") { closePopovers(); return; }
+        if (e.key === "Escape") { closePopovers(); closeTabCursor(); return; }
         if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+
+        // Soundslice-style inline TAB editing when cursor is active on a string
+        if (tabCursor && $("popVoicing").classList.contains("hidden")) {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (/^[0-9]$/.test(e.key)) {
+            e.preventDefault();
+            const d = Number(e.key);
+            const now = performance.now();
+            let val;
+            if (tabCursor.buf === "1" && (now - tabCursor.bufTs) < 750 && d <= 5) {
+              val = 10 + d;
+              tabCursor.buf = "";
+            } else {
+              val = d;
+              tabCursor.buf = e.key === "1" ? "1" : "";
+              tabCursor.bufTs = now;
+            }
+            setTabCursorFret(val);
+            return;
+          }
+          if (e.key === "Backspace" || e.key === "Delete" || e.key === "x" || e.key === "X") {
+            e.preventDefault();
+            tabCursor.buf = "";
+            setTabCursorFret(-1);
+            return;
+          }
+          if (e.code === "ArrowUp") {
+            e.preventDefault();
+            tabCursor.s = Math.min(5, tabCursor.s + 1);
+            tabCursor.buf = "";
+            drawBarWaveform(tabCursor.mi);
+            renderTabEditDock();
+            return;
+          }
+          if (e.code === "ArrowDown") {
+            e.preventDefault();
+            tabCursor.s = Math.max(0, tabCursor.s - 1);
+            tabCursor.buf = "";
+            drawBarWaveform(tabCursor.mi);
+            renderTabEditDock();
+            return;
+          }
+          if (e.code === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) {
+            e.preventDefault();
+            stepTabCursorBeat(1);
+            return;
+          }
+          if (e.code === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
+            e.preventDefault();
+            stepTabCursorBeat(-1);
+            return;
+          }
+          if (e.code === "Space") {
+            e.preventDefault();
+            const cb = measures[tabCursor.mi]?.beats?.[tabCursor.bi];
+            if (cb) previewBeatAudio(cb);
+            return;
+          }
+          if (e.key === "c" || e.key === "C") {
+            e.preventDefault();
+            copyPrevToTabCursor();
+            return;
+          }
+          if (e.key === "p" || e.key === "P") {
+            e.preventDefault();
+            applyTabCursorToPair();
+            return;
+          }
+        }
+
         if (e.code === "Space") { e.preventDefault(); togglePlay(); }
         else if (e.code === "ArrowUp" || e.code === "ArrowLeft") { e.preventDefault(); jumpToMeasure(Math.max(0, activeMeasureIdx - 1)); }
         else if (e.code === "ArrowDown" || e.code === "ArrowRight") { e.preventDefault(); jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)); }
