@@ -1410,12 +1410,27 @@
       const V_OPEN_MIDI = [40, 45, 50, 55, 59, 64];
 
       // --- Plucked Acoustic Guitar Chord Synthesizer (Web Audio API) ---
+      const REC_SYNTH_OFFSET = {
+        margaret_robertson_set1: 0.035,
+        margaret_robertson_set2: 0.044,
+        tom_anderson_auld_resting_chair: 0.044,
+        django_reinhardt_alabamy_bound: 0.044,
+        margaret_robertson_reels: 0.0,
+        margaret_robertson_jigs: 0.0,
+      };
       let synthMode = "off"; // "off" | "mix" | "only"
       let synthCtx = null;
       let synthBus = null;
       const synthBufCache = new Map();
       const synthVoices = new Set();
-      let lastSynthKey = null;
+      let synthClockAnchor = null;
+      const scheduledSynthKeys = new Set();
+
+      function recSynthOffset(rec) {
+        const base = (rec && REC_SYNTH_OFFSET[rec.id]) || 0;
+        if (!base) return 0;
+        return Math.max(0, base * (0.55 + 0.45 * activeAudioScale) - 0.007 * activeAudioScale);
+      }
 
       function getSynthAudio() {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -1540,9 +1555,14 @@
             if (synthCtx && v.gain) {
               const now = synthCtx.currentTime;
               v.gain.gain.cancelScheduledValues(now);
-              v.gain.gain.setValueAtTime(v.gain.gain.value, now);
-              v.gain.gain.linearRampToValueAtTime(0.0001, now + 0.025);
-              v.src.stop(now + 0.03);
+              if (v.startTime > now + 0.002) {
+                v.gain.gain.setValueAtTime(0, now);
+                v.src.stop(now);
+              } else {
+                v.gain.gain.setValueAtTime(v.gain.gain.value, now);
+                v.gain.gain.linearRampToValueAtTime(0.0001, now + 0.022);
+                v.src.stop(now + 0.026);
+              }
             } else {
               v.src.stop();
             }
@@ -1551,7 +1571,13 @@
         synthVoices.clear();
       }
 
-      function playSynthChord(frets, style = "audition", gainScale = 0.92) {
+      function resetSynthSchedule(stopAudio = false) {
+        synthClockAnchor = null;
+        scheduledSynthKeys.clear();
+        if (stopAudio) stopSynthVoices();
+      }
+
+      function playSynthChord(frets, style = "audition", gainScale = 0.92, when = null) {
         if (!Array.isArray(frets) || frets.length < 6) return false;
         const notes = [];
         for (let s = 0; s < 6; s++) {
@@ -1567,8 +1593,10 @@
 
         if (style === "audition") stopSynthVoices();
 
-        const now = ctx.currentTime + 0.006;
-        const stagger = style === "audition" ? 0.022 : (style === "chik" ? 0.010 : 0.013);
+        const tStart = (typeof when === "number" && Number.isFinite(when))
+          ? Math.max(ctx.currentTime + 0.002, when)
+          : (ctx.currentTime + 0.006);
+        const stagger = style === "audition" ? 0.022 : (style === "chik" ? 0.009 : 0.012);
         const baseGain = gainScale / Math.pow(notes.length, 0.56);
 
         notes.forEach((n, idx) => {
@@ -1582,10 +1610,11 @@
           g.gain.value = strGain;
           src.connect(g);
           g.connect(bus);
-          const voice = { src, gain: g };
+          const st = tStart + idx * stagger;
+          const voice = { src, gain: g, startTime: st };
           synthVoices.add(voice);
           src.onended = () => synthVoices.delete(voice);
-          src.start(now + idx * stagger);
+          src.start(st);
         });
         return true;
       }
@@ -1598,9 +1627,8 @@
 
       function setSynthMode(mode) {
         synthMode = ["off", "mix", "only"].includes(mode) ? mode : "off";
-        lastSynthKey = null;
+        resetSynthSchedule(synthMode === "off");
         if (synthMode !== "off") getSynthAudio();
-        else stopSynthVoices();
         syncAudioMute();
         document.querySelectorAll("[data-synth]").forEach(b => {
           const on = b.dataset.synth === synthMode;
@@ -1615,28 +1643,47 @@
         if (synthMode === "off" || isBeatPreviewing) return;
         const rec = currentRec();
         if (!rec || !measures.length) return;
+        const sa = getSynthAudio();
+        if (!sa || sa.ctx.state !== "running") return;
+
+        const rate = Math.max(0.15, playbackRate);
+        const rawAnchor = sa.ctx.currentTime - (t / rate);
+        if (synthClockAnchor === null || Math.abs(rawAnchor - synthClockAnchor) > 0.065) {
+          synthClockAnchor = rawAnchor;
+        } else {
+          synthClockAnchor += (rawAnchor - synthClockAnchor) * 0.10;
+        }
+
+        const offMus = recSynthOffset(rec);
+        const lookaheadMus = 0.15 * rate;
+        const lr = getLoopRange();
         const loMi = Math.max(0, activeMeasureIdx - 1);
-        const hiMi = Math.min(measures.length - 1, activeMeasureIdx + 1);
-        let hit = null;
+        const hiMi = Math.min(measures.length - 1, activeMeasureIdx + 2);
+
         for (let mi = loMi; mi <= hiMi; mi++) {
           const m = measures[mi];
           const bts = m.beats || [];
           for (let bi = 0; bi < bts.length; bi++) {
             const b = bts[bi];
-            const dt = t - b.t;
-            if (dt >= -0.025 && dt < 0.14) {
-              if (!hit || b.t > hit.b.t) hit = { mNum: m.num, bi, b };
+            const targetMus = b.t + offMus;
+            if (loopOn && lr && targetMus >= lr[1] - 0.015) continue;
+            if (targetMus < t - 0.030 || targetMus > t + lookaheadMus) continue;
+            const key = `${m.num}:${bi}`;
+            if (scheduledSynthKeys.has(key)) continue;
+            scheduledSynthKeys.add(key);
+            const bv = getBeatVoicing(rec.id, m.num, bi);
+            if (bv && bv.active && bv.active.frets) {
+              const when = Math.max(sa.ctx.currentTime + 0.003, synthClockAnchor + targetMus / rate);
+              const style = b.role === "chik" ? "chik" : "boom";
+              playSynthChord(bv.active.frets, style, synthMode === "only" ? 0.96 : 0.62, when);
             }
           }
         }
-        if (!hit) return;
-        const key = `${hit.mNum}:${hit.bi}`;
-        if (key === lastSynthKey) return;
-        lastSynthKey = key;
-        const bv = getBeatVoicing(rec.id, hit.mNum, hit.bi);
-        if (bv && bv.active && bv.active.frets) {
-          const style = hit.b.role === "chik" ? "chik" : "boom";
-          playSynthChord(bv.active.frets, style, synthMode === "only" ? 0.96 : 0.62);
+        if (scheduledSynthKeys.size > 96) {
+          const minKeepM = measures[Math.max(0, activeMeasureIdx - 2)]?.num ?? 0;
+          for (const k of scheduledSynthKeys) {
+            if (Number(k.split(":")[0]) < minKeepM) scheduledSynthKeys.delete(k);
+          }
         }
       }
 
@@ -4336,8 +4383,7 @@
         const rec = currentRec();
         const dur = rec?.timeline?.duration || 30;
         curTime = Math.max(0, Math.min(dur, t));
-        lastSynthKey = null;
-        if (!isScrubbing) stopSynthVoices();
+        resetSynthSchedule(!isScrubbing);
         const audio = $("audioPlayer"), video = $("videoPlayer");
         if (audio && !isScrubbing) {
           if (audio.readyState >= 1 && pendingAudioSeek === null) {
@@ -4386,13 +4432,12 @@
       function togglePlay() {
         clearTimeout(beatStopTimer);
         isBeatPreviewing = false;
-        lastSynthKey = null;
+        resetSynthSchedule(isPlaying);
         syncAudioMute();
         const rec = currentRec(), audio = $("audioPlayer"), video = $("videoPlayer"), hd = $("hdPlayer");
         if (!rec || !audio) return;
         if (isPlaying) {
           isPlaying = false;
-          stopSynthVoices();
           audio.pause();
           if (video && !rec.audioOnly) video.pause();
           if (hd) hd.pause();
@@ -4436,7 +4481,7 @@
             const lStart = lr[0], lEnd = lr[1];
             if (curTime >= lEnd - 0.02 || curTime < lStart - 0.15) {
               curTime = lStart;
-              lastSynthKey = null;
+              resetSynthSchedule(false);
               const aStart = musToAudio(lStart);
               try { audio.currentTime = Math.min(audio.duration || aStart, Math.max(0, aStart)); } catch {}
               if (video && !rec.audioOnly) safeSeekVideo(video, musToVideo(rec, lStart), true);
@@ -4509,8 +4554,7 @@
         if (!rec) return;
         isPlaying = false;
         isBeatPreviewing = false;
-        lastSynthKey = null;
-        stopSynthVoices();
+        resetSynthSchedule(true);
         syncAudioMute();
         setPlayUI(false);
         curTime = 0;
@@ -4529,16 +4573,31 @@
 
         measures = (rec.measures || []).map((m, mi) => {
           const rawB = m.beats || [];
-          return {
-            num: m.num, start: m.start, end: m.end,
-            voicings: m.voicings || null,
-            beats: rawB.map((b, bi) => ({
+          const nB = rawB.length;
+          const step = nB > 0 ? (m.end - m.start) / nB : 0;
+          const beats = rawB.map((b, bi) => {
+            let bt = b.t;
+            if (nB >= 4 && bi > 0 && step > 0.08) {
+              const tUnif = m.start + bi * step;
+              const maxDev = Math.min(0.006, step * 0.03);
+              bt = tUnif + Math.max(-maxDev, Math.min(maxDev, b.t - tUnif));
+            }
+            return {
               ...b,
+              t: bt,
               mi,
               role: (b.role || b.type || (bi % 2 ? "chik" : "boom")).toLowerCase(),
               sub: b.sub || b.lbl || String(Math.floor(bi / 2) + 1) + (bi % 2 ? "&" : ""),
-              end: b.end != null ? b.end : (bi + 1 < rawB.length ? rawB[bi + 1].t : m.end),
-            })),
+              end: m.end,
+            };
+          });
+          for (let bi = 0; bi < beats.length; bi++) {
+            beats[bi].end = bi + 1 < beats.length ? beats[bi + 1].t : m.end;
+          }
+          return {
+            num: m.num, start: m.start, end: m.end,
+            voicings: m.voicings || null,
+            beats,
           };
         });
         flatBeats = [];
@@ -4658,6 +4717,7 @@
           const video = $("videoPlayer"), hd = $("hdPlayer");
           if (video) video.playbackRate = playbackRate;
           if (hd) hd.playbackRate = playbackRate;
+          resetSynthSchedule(true);
           setStemSrc(true);
           closePopovers();
         });
