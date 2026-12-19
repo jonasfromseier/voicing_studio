@@ -73,9 +73,9 @@ def is_bc_pair(b0, b1):
     )
 
 
-def build_pw_shape_bonus_fn(gt_beats):
+def build_pw_shape_bonus_fn(gt_beats, extra_overrides=None):
     """Build Peerie Willie movable-shape bonus from the other 4 video-verified tunes
-    plus the 40 hand-checked Skinner beats (3x weight).
+    plus all hand-checked Skinner beats (40 close-up beats + user-confirmed overrides, 3x weight).
     """
     counts = Counter()
     for fn in ("tj.json", "reels.json", "jigs.json", "tom.json"):
@@ -85,6 +85,10 @@ def build_pw_shape_bonus_fn(gt_beats):
                 counts[shape_sig(frets_from_tab(v["cands"][0]["tab"]))] += 1
     for b in gt_beats:
         counts[shape_sig(frets_from_tab(b["tab"]))] += 3
+    if extra_overrides:
+        for ed in extra_overrides.values():
+            if ed and ed.get("tab"):
+                counts[shape_sig(frets_from_tab(ed["tab"]))] += 3
 
     boost_scale = 0.55
     unseen_pen = 0.30
@@ -162,11 +166,16 @@ def audio_only_forward_backward(
     keys_cid = [[grip_to_cid[tuple(c[4]["frets"])] for c in cs] for cs in pruned]
     keys_rq = [[(c[4]["root_pc"], c[4]["quality"]) for c in cs] for cs in pruned]
     is_sb = [[(c[4].get("family") == "single_bass") for c in cs] for cs in pruned]
+    is_osb = [[(c[4].get("family") == "single_bass" and any(f == 0 for f in c[4]["frets"])) for c in cs] for cs in pruned]
     bass_pcs = [[int(c[4]["bass_midi"]) % 12 for c in cs] for cs in pruned]
     pcs_list = [[c[4]["pcs"] for c in cs] for cs in pruned]
 
     def trans_score(t_prev, i, t_cur, j):
-        dc = abs(centers[t_cur][j] - centers[t_prev][i])
+        # Open-string single bass (e.g. E=0 or A=0) requires zero left-hand fret movement
+        if is_osb[t_prev][i] or is_osb[t_cur][j]:
+            dc = 0.0
+        else:
+            dc = abs(centers[t_cur][j] - centers[t_prev][i])
         sc = -pos_weight * math.log1p((dc / pos_sigma) ** 2)
         within_pair = is_pair_edge[t_cur]
         if is_sb[t_prev][i]:
@@ -175,6 +184,9 @@ def audio_only_forward_backward(
                 sc += 0.35 if (bpc in pcs_list[t_cur][j]) else 0.15
             return sc
         if is_sb[t_cur][j]:
+            # Alternating open bass on a chord tone of the held chord (e.g. A6 -> open E -> A6)
+            if is_osb[t_cur][j] and (bass_pcs[t_cur][j] in pcs_list[t_prev][i]):
+                sc += 0.45
             return sc
         same_g = (keys_f[t_prev][i] == keys_f[t_cur][j]) or (keys_cid[t_prev][i] == keys_cid[t_cur][j])
         same_rq = (keys_rq[t_prev][i] == keys_rq[t_cur][j])
@@ -384,10 +396,12 @@ def main():
     assert n_chk == 40, f"Expected 40 checked beats, got {n_chk}"
 
     gt_beats = json.load(open(os.path.join(HERE, "golden_test_set.json"), "r", encoding="utf-8"))["beats"]
+    ov_path = os.path.join(HERE, "user_voicing_overrides.json")
+    ov_rec = (json.load(open(ov_path, "r", encoding="utf-8")).get(rec["id"]) or {}) if os.path.exists(ov_path) else {}
     v3_grips = B.apply_peerie_willie_style_bias_v3(build_hand_rule_grip_library())
     grip_to_cid = B.build_lookalike_classes(v3_grips)
     tab_to_grip = {tab_from_frets(g["frets"]): g for g in v3_grips}
-    shape_bonus_fn, shape_counts = build_pw_shape_bonus_fn(gt_beats)
+    shape_bonus_fn, shape_counts = build_pw_shape_bonus_fn(gt_beats, extra_overrides=ov_rec)
 
     # Flatten all 660 beats in chronological order and partition missing beats into contiguous segments
     all_chron = []

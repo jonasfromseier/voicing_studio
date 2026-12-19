@@ -166,6 +166,7 @@ def build_hand_rule_grip_library():
         ([0, 2, 2, 1, 0, None],   ["T", "3", "4", "2", "1", None], ["1", "3", "4", "2", "1", None], "",        0.22),
         ([0, 2, 1, 1, 0, None],   ["T", "4", "2", "3", "1", None], ["1", "4", "2", "3", "1", None], "maj7",    0.18),
         ([0, 2, None, 1, 2, None],["T", "3", None,"2", "4", None], None,                           "6",       0.20),
+        ([0, 2, 2, 1, 2, None],   ["T", "3", "4", "2", "4", None], ["1", "3", "3", "2", "4", None],"6",       0.19),
         ([0, 2, 2, 0, 0, None],   ["T", "3", "4", "1", "1", None], ["1", "3", "4", "1", "1", None], "m",       0.22),
         ([0, 2, 1, 0, 0, None],   ["T", "4", "3", "1", "2", None], ["1", "4", "3", "1", "1", None], "m(maj7)", 0.16),
         ([0, 2, 0, 0, 0, None],   ["T", "3", "1", "1", "1", None], ["1", "3", "1", "1", "1", None], "m7",      0.22),
@@ -259,9 +260,10 @@ def build_hand_rule_grip_library():
         add_transposed([None, 1, 2, 0, None, None], [None, "2", "3", "1", None, None], 3, "7", "slash_7_7_low3", 0.14, r,
                        root_pc_override=lambda rr: (OPEN_MIDI[1] + rr + 3) % 12)
 
-        # A5 maj/3 (1st inv major, e.g. x-4-2-2-2-x = A/C#) + 3-string x-4-2-2-x-x
+        # A5 maj/3 (1st inv major, e.g. x-4-2-2-2-x = A/C#) + 3-string x-4-2-2-x-x + D-G-B triad x-x-2-2-2-x (A/E)
         add_transposed([None, 2, 0, 0, 0, None],    [None, "3", "1", "1", "1", None],  3, "", "slash_inv", 0.18, r)
         add_transposed([None, 2, 0, 0, None, None], [None, "3", "1", "1", None, None], 3, "", "slash_inv_low3", 0.12, r)
+        add_transposed([None, None, 0, 0, 0, None], [None, None, "1", "1", "1", None], 3, "", "dgb_triad", 0.14, r)
 
     out = list(grips.values())
     for g in out:
