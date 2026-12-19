@@ -1263,7 +1263,7 @@
   <audio id="audioPlayer" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
-  <script src="data/recordings.js?v=1797430004"></script>
+  <script src="data/recordings.js?v=1797430005"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -2343,12 +2343,18 @@
             ctx.closePath();
             ctx.clip();
           }
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
-          ctx.lineWidth = 0.95;
+          const strokeLaser = (ax, ay, bx, by, color, lw) => {
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.50)";
+            ctx.lineWidth = lw + 1.4;
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+          };
           for (const vRail of [0, 1]) {
             const ra = mapPt(applyH(h, pl(uOf(0), vRail)));
             const rb = mapPt(applyH(h, pl(uOf(19), vRail)));
-            ctx.beginPath(); ctx.moveTo(ra[0], ra[1]); ctx.lineTo(rb[0], rb[1]); ctx.stroke();
+            strokeLaser(ra[0], ra[1], rb[0], rb[1], "rgba(46, 255, 114, 0.62)", 1.05);
           }
           for (let f = 0; f <= 19; f++) {
             const u = uOf(f);
@@ -2359,11 +2365,11 @@
             const fb = mapPt(sB);
             const isNut = f === 0;
             const isDot = f === 3 || f === 5 || f === 7 || f === 9 || f === 12 || f === 15 || f === 17;
-            ctx.strokeStyle = isNut
-              ? "rgba(232, 93, 38, 0.92)"
-              : (isDot ? "rgba(253, 224, 71, 0.80)" : "rgba(255, 255, 255, 0.36)");
-            ctx.lineWidth = isNut ? 2.0 : (f === 12 ? 1.55 : (isDot ? 1.15 : 0.85));
-            ctx.beginPath(); ctx.moveTo(fa[0], fa[1]); ctx.lineTo(fb[0], fb[1]); ctx.stroke();
+            const col = isNut
+              ? "rgba(255, 86, 36, 0.96)"
+              : (isDot ? "rgba(46, 255, 114, 0.94)" : "rgba(46, 255, 114, 0.60)");
+            const lw = isNut ? 2.2 : (f === 12 ? 1.9 : (isDot ? 1.55 : 0.95));
+            strokeLaser(fa[0], fa[1], fb[0], fb[1], col, lw);
           }
           ctx.restore();
         }
@@ -2379,12 +2385,12 @@
           const bx = pNutBot[0] - pNutTop[0], by = pNutBot[1] - pNutTop[1];
           if (nxUp * bx + nyUp * by > 0) { nxUp = -nxUp; nyUp = -nyUp; }
           const boardPx = 0.5 * (Math.hypot(bx, by) + Math.hypot(p12Bot[0] - p12Top[0], p12Bot[1] - p12Top[1]));
-          const liftPx = Math.max(fontPx * 1.45, Math.min(boardPx * 1.05, 68));
+          const liftPx = Math.max(fontPx * 1.20, Math.min(boardPx * 0.42, 26));
           const vwLim = opts?.viewW || ctx.canvas.width;
           const vhLim = opts?.viewH || ctx.canvas.height;
           const padX = fontPx * 0.9 + 4;
           const padY = fontPx * 0.85 + 6;
-          const minLabelDist = fontPx * 1.85;
+          const minLabelDist = fontPx * 1.75;
           const drawnPts = [];
           const pillH = fontPx + 6;
 
@@ -2402,6 +2408,14 @@
             if (drawnPts.some(([px, py]) => Math.hypot(lx - px, ly - py) < minLabelDist)) continue;
             drawnPts.push([lx, ly]);
 
+            // Short crisp pointer tick from badge to exact fret center on the top rail
+            ctx.strokeStyle = isNut ? "rgba(255, 110, 64, 0.72)" : "rgba(46, 255, 114, 0.65)";
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(topPt[0] + nxUp * 2, topPt[1] + nyUp * 2);
+            ctx.lineTo(lx - nxUp * (pillH * 0.5), ly - nyUp * (pillH * 0.5));
+            ctx.stroke();
+
             const txt = String(f);
             const tw = ctx.measureText(txt).width;
             const pillW = Math.max(fontPx * 1.35, tw + 8);
@@ -2413,13 +2427,13 @@
             ctx.arcTo(rx, ry + pillH, rx, ry, rad);
             ctx.arcTo(rx, ry, rx + pillW, ry, rad);
             ctx.closePath();
-            ctx.fillStyle = "rgba(8, 10, 14, 0.78)";
+            ctx.fillStyle = "rgba(6, 12, 8, 0.84)";
             ctx.fill();
-            ctx.strokeStyle = isNut ? "rgba(255, 154, 114, 0.45)" : "rgba(254, 240, 138, 0.32)";
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = isNut ? "rgba(255, 120, 74, 0.68)" : "rgba(46, 255, 114, 0.65)";
+            ctx.lineWidth = 1.1;
             ctx.stroke();
 
-            ctx.fillStyle = isNut ? "#ff9a72" : "#fef08a";
+            ctx.fillStyle = isNut ? "#ff9268" : "#5dff92";
             ctx.fillText(txt, lx, ly + 0.5);
           }
         }
