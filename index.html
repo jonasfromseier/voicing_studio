@@ -1977,8 +1977,10 @@
       function loadHandMask(tag) {
         if (!tag || handMasks[tag]) return;
         handMasks[tag] = "loading";
-        fetch(`data/hands/${tag}.json?v=7`).then(r => r.json()).then(j => { handMasks[tag] = j; drawStage(curTime); })
-          .catch(() => { handMasks[tag] = "error"; });
+        fetch(`data/hands/${tag}.json?v=7`)
+          .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(j => { handMasks[tag] = j; drawStage(curTime); })
+          .catch(() => { delete handMasks[tag]; });
       }
       function handPath(clip, t) {
         const m = handMasks[activeHandTag(clip)];
@@ -4776,9 +4778,27 @@
         handMode = mode;
         try { localStorage.setItem("vs_handMode", handMode); } catch {}
         syncHandUI();
-        if (handMode !== "off") (currentRec()?.hdClips || []).forEach(c => loadHandMask(activeHandTag(c)));
+        const rec = currentRec();
+        if (handMode !== "off") {
+          if (viewMode === "full") setViewMode("follow");
+          if (!sharpenOn) {
+            sharpenOn = true;
+            if ($("popSharpenToggle")) {
+              $("popSharpenToggle").classList.toggle("on", true);
+              $("popSharpenToggle").lastElementChild.textContent = "ON";
+            }
+          }
+          (rec?.hdClips || []).forEach(c => loadHandMask(activeHandTag(c)));
+          syncHdPlayer(rec, curTime, isPlaying, true);
+        }
         drawStage(curTime);
-        showToast(`Hand highlight: ${toastLabel}`);
+        closePopovers();
+        const inCloseUp = rec && !rec.audioOnly && findHdClip(rec, musToVideo(rec, curTime));
+        if (handMode !== "off" && !inCloseUp) {
+          showToast(`${toastLabel}: ON (applies on guitar close-ups)`);
+        } else {
+          showToast(`Hand highlight: ${toastLabel}`);
+        }
       }
       document.querySelectorAll("[data-hand]").forEach(btn => {
         btn.addEventListener("click", () => setHandMode(btn.dataset.hand, btn.textContent));
