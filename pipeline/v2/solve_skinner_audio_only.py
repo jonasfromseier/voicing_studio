@@ -48,6 +48,13 @@ def grip_neck_center(g):
     return float(np.mean(pos)) if pos else 1.0
 
 
+def lowest_sf(frets):
+    for s, f in enumerate(frets):
+        if f >= 0:
+            return (s, f)
+    return (-1, -1)
+
+
 def neck_zone_pen_hard10(frets):
     pos = [f for f in frets if f > 0]
     if not pos:
@@ -55,12 +62,12 @@ def neck_zone_pen_hard10(frets):
     mx = max(pos)
     mn = min(pos)
     pen = 0.0
-    if mx > 10:
-        pen += 3.00 + 0.80 * (mx - 10)
-    if mx > 8:
-        pen += 0.30 * (mx - 8)
-    if mn > 6:
-        pen += 0.25 * (mn - 6)
+    if mx > 11:
+        pen += 3.00 + 0.80 * (mx - 11)
+    if mx > 9:
+        pen += 0.20 * (mx - 9)
+    if mn > 7:
+        pen += 0.15 * (mn - 7)
     return pen
 
 
@@ -168,24 +175,39 @@ def audio_only_forward_backward(
     is_sb = [[(c[4].get("family") == "single_bass") for c in cs] for cs in pruned]
     is_osb = [[(c[4].get("family") == "single_bass" and any(f == 0 for f in c[4]["frets"])) for c in cs] for cs in pruned]
     bass_pcs = [[int(c[4]["bass_midi"]) % 12 for c in cs] for cs in pruned]
+    low_sf = [[lowest_sf(c[4]["frets"]) for c in cs] for cs in pruned]
     pcs_list = [[c[4]["pcs"] for c in cs] for cs in pruned]
 
     def trans_score(t_prev, i, t_cur, j):
-        # Open-string single bass (e.g. E=0 or A=0) requires zero left-hand fret movement
-        if is_osb[t_prev][i] or is_osb[t_cur][j]:
+        # Open low E (0-x-x-x-x-x) requires zero left-hand fret movement; open A only when adjacent chord is low
+        o_prev = is_osb[t_prev][i] and (low_sf[t_prev][i] == (0, 0) or centers[t_cur][j] <= 3.5)
+        o_cur = is_osb[t_cur][j] and (low_sf[t_cur][j] == (0, 0) or centers[t_prev][i] <= 3.5)
+        if o_prev or o_cur:
             dc = 0.0
         else:
             dc = abs(centers[t_cur][j] - centers[t_prev][i])
         sc = -pos_weight * math.log1p((dc / pos_sigma) ** 2)
         within_pair = is_pair_edge[t_cur]
         if is_sb[t_prev][i]:
-            if within_pair:
+            if within_pair and not is_sb[t_cur][j]:
                 bpc = bass_pcs[t_prev][i]
-                sc += 0.35 if (bpc in pcs_list[t_cur][j]) else 0.15
+                if low_sf[t_prev][i] == low_sf[t_cur][j]:
+                    # Single-bass boom plucking the exact bass fret of the paired chik grip
+                    sc += 2.20
+                elif low_sf[t_prev][i] == (0, 0) and (bpc in pcs_list[t_cur][j]):
+                    sc += 1.45
+                elif is_osb[t_prev][i] and (bpc in pcs_list[t_cur][j]):
+                    sc += 0.90
+                elif bpc in pcs_list[t_cur][j]:
+                    sc += 0.80
+                else:
+                    sc += 0.30
             return sc
         if is_sb[t_cur][j]:
-            # Alternating open bass on a chord tone of the held chord (e.g. A6 -> open E -> A6)
-            if is_osb[t_cur][j] and (bass_pcs[t_cur][j] in pcs_list[t_prev][i]):
+            # Alternating open low E bass or staying on the same bass fret into the next boom
+            if low_sf[t_cur][j] == (0, 0) and (bass_pcs[t_cur][j] in pcs_list[t_prev][i]):
+                sc += 0.55
+            elif low_sf[t_prev][i] == low_sf[t_cur][j]:
                 sc += 0.45
             return sc
         same_g = (keys_f[t_prev][i] == keys_f[t_cur][j]) or (keys_cid[t_prev][i] == keys_cid[t_cur][j])
@@ -249,7 +271,9 @@ def solve_segment(
     temp = 1.2
     aud_weight = 1.90
     mute_high_e_pen = 0.75
-    sb_base_pen = -1.65
+    sb_boom_clean = 3.00
+    sb_boom_loud = 0.00
+    sb_loud_thr = 0.68
 
     t0_seg = min(b["t"] for b in seg_beats)
     t1_seg = max(b["end"] for b in seg_beats)
@@ -272,6 +296,7 @@ def solve_segment(
         aud_item = aud_map[fi]
         kp_i, im_i = skinner_key_fn(b["m"])
         sfn = skel_fns[idx]
+        Pm_b = aud_item["P_midi"]
 
         cands = []
         for gi, g in enumerate(grips):
@@ -283,46 +308,26 @@ def solve_segment(
             sb = 0.0 if is_sb else sfn(g)
             he_pen = (-mute_high_e_pen) if ((not is_sb) and g["frets"][5] >= 0) else 0.0
             tot = (kp + sb) + aud_weight * sa + float(g["prior"]) + he_pen + sh_cache[gi] - z_cache[gi]
+            if is_sb:
+                ls, lf = lowest_sf(g["frets"])
+                if ls >= 2:
+                    # Peerie Willie plays single bass booms on E6/A5, not the D4 string
+                    tot -= 2.20
+                elif ls == 0 and lf == 0:
+                    # Prefer low open E (0-x-x-x-x-x) over high A-string E (x-7-x-x-x-x)
+                    tot += 0.60
+                elif ls == 1 and lf == 0:
+                    # Avoid open A overriding fretted 5-x-x-x-x-x when hand sits at fret 5
+                    tot -= 0.40
+                elif ls == 1 and lf == 7:
+                    tot -= 0.40
+                bpc = int(g["bass_midi"]) % 12
+                up_vals = sorted([float(Pm_b[m - 21]) for m in range(52, 77) if (m % 12) != bpc], reverse=True)
+                max_up = up_vals[0] if up_vals else 0.0
+                tot += sb_boom_loud if max_up >= sb_loud_thr else sb_boom_clean
             cands.append((tot, 0.0, sa, kp + sb, g, g["fingers"]))
         cands = collapse_lookalike_audio_only(cands, grip_to_cid, shape_counts=shape_counts)
         raw_all.append(cands)
-
-    # Audio-only chik-aware single-bass adjustment
-    for idx in range(len(seg_beats)):
-        if seg_beats[idx]["role"] != "boom":
-            continue
-        has_chik = (idx + 1 < len(seg_beats) and is_bc_pair(seg_beats[idx], seg_beats[idx + 1]))
-        Pm_b = aud_map[seg_beats[idx]["fi"]]["P_midi"]
-        chik_pc_prob = {}
-        if has_chik and raw_all[idx + 1]:
-            top_c = raw_all[idx + 1][:15]
-            mc = top_c[0][0]
-            ws = [math.exp((nt[0] - mc) / temp) for nt in top_c]
-            wt = sum(ws) + 1e-12
-            for wv, nt in zip(ws, top_c):
-                pw = wv / wt
-                for pc in nt[4]["pcs"]:
-                    chik_pc_prob[pc] = chik_pc_prob.get(pc, 0.0) + pw
-
-        adj = []
-        for tot, sv, sa, kp, g, fg in raw_all[idx]:
-            if g.get("family") == "single_bass":
-                bpc = int(g["bass_midi"]) % 12
-                max_up = max((float(Pm_b[m - 21]) for m in range(40, 77) if (m % 12) != bpc), default=0.0)
-                is_solo = (max_up < 0.28)
-                if has_chik:
-                    not_in_chik = 1.0 - min(1.0, chik_pc_prob.get(bpc, 0.0))
-                    pen = sb_base_pen
-                    if not_in_chik > 0.0:
-                        pen = max(pen, sb_base_pen * (1.0 - not_in_chik) + (-0.25) * not_in_chik)
-                    if is_solo:
-                        pen = max(pen, -0.45)
-                    tot = tot + pen
-                else:
-                    tot = tot + (-0.45 if is_solo else sb_base_pen)
-            adj.append((tot, sv, sa, kp, g, fg))
-        adj.sort(key=lambda x: -x[0])
-        raw_all[idx] = adj
 
     # Optionally wrap with boundary camera-beat anchors so transitions across seams stay smooth
     chain_beats = list(seg_beats)
