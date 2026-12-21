@@ -254,6 +254,60 @@
       color: #a3a9b5;
       letter-spacing: 0.02em;
     }
+    .bar-head-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .bar-cp-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 9.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: opacity 0.12s, background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .bar-block:hover .bar-cp-btn,
+    .bar-block.active .bar-cp-btn,
+    .bar-cp-btn.paste {
+      opacity: 1;
+    }
+    .bar-cp-btn:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #181a1f;
+    }
+    .bar-cp-btn.paste {
+      color: #0284c7;
+      background: #eff8ff;
+      border-color: #bae6fd;
+    }
+    .bar-cp-btn.paste:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
+    }
+    .bar-cp-btn.hidden { display: none; }
+    .vp-mini-btn.paste-ready {
+      background: #eff8ff;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+    .vp-mini-btn.paste-ready:hover {
+      background: #e0f2fe;
+      border-color: #0284c7;
+    }
+    @media (hover: none) {
+      .bar-cp-btn { opacity: 0.85; border-color: #e5e7eb; background: #f8fafc; }
+    }
     .bar-voicings {
       display: flex;
       flex-wrap: wrap;
@@ -1086,6 +1140,8 @@
     .ted-key.cur { background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #e0f2fe; }
     @media (max-width: 640px) {
       .tab-edit-dock { padding: 6px 8px 7px; gap: 5px; }
+      .ted-row { gap: 4px; }
+      .tab-edit-dock .vp-mini-btn { padding: 3px 6px; font-size: 10.5px; }
       .ted-hint { display: none; }
       .ted-key { min-width: 28px; height: 28px; font-size: 12px; }
     }
@@ -1745,6 +1801,9 @@
       }
 
       let tabCursor = null; // { recId, mi, mNum, bi, s, buf, bufTs }
+      let tabSelAnchor = null; // { recId, mi, bi } when multi-beat selection is active
+      let tabClipboard = null; // { kind: "beats"|"bar", items: [...], label: "..." }
+      let tabUndoStack = []; // up to 20 snapshots { recId, edits, mis }
 
       function voicingEditKey(recId) { return `vs_voicing_edits_v1_${recId}`; }
       function loadVoicingEdits(recId) {
@@ -3108,10 +3167,21 @@
           const inBarLoop = loopOn && customLoopA === null && mi >= loopStartM && mi <= loopEndM;
 
           const curBeatActive = tabCursor && tabCursor.recId === rec.id && tabCursor.mi === mi ? tabCursor : null;
-          if (curBeatActive && pts[curBeatActive.bi]) {
-            const cp = pts[curBeatActive.bi];
-            ctx.fillStyle = "rgba(2, 132, 199, 0.085)";
-            ctx.fillRect(cp.x - 11, tabTop - 6, 22, tabBottom - tabTop + 12);
+          const selSlots = tabCursor && tabCursor.recId === rec.id ? getSelectedTabSlots() : [];
+          const selBiSet = new Set(selSlots.filter(sl => sl.mi === mi).map(sl => sl.bi));
+          if (selBiSet.size > 0) {
+            const multiSel = selSlots.length > 1;
+            selBiSet.forEach(sbi => {
+              const sp = pts[sbi];
+              if (!sp) return;
+              ctx.fillStyle = multiSel ? "rgba(2, 132, 199, 0.14)" : "rgba(2, 132, 199, 0.085)";
+              ctx.fillRect(sp.x - 12, tabTop - 6, 24, tabBottom - tabTop + 12);
+              if (multiSel) {
+                ctx.fillStyle = "rgba(2, 132, 199, 0.55)";
+                ctx.fillRect(sp.x - 12, tabTop - 6, 24, 2);
+                ctx.fillRect(sp.x - 12, tabBottom + 4, 24, 2);
+              }
+            });
           }
 
           for (let bi = 0; bi < pts.length; bi++) {
@@ -3596,17 +3666,243 @@
         return null;
       }
 
+      function listVoicingSlots(recId) {
+        const slots = [];
+        for (let mi = 0; mi < measures.length; mi++) {
+          const m = measures[mi];
+          const len = (m.beats || []).length;
+          for (let bi = 0; bi < len; bi++) {
+            if (getBeatVoicing(recId, m.num, bi)) slots.push({ mi, mNum: m.num, bi });
+          }
+        }
+        return slots;
+      }
+
+      function getSelectedTabSlots() {
+        if (!tabCursor) return [];
+        const slots = listVoicingSlots(tabCursor.recId);
+        const curIdx = slots.findIndex(sl => sl.mi === tabCursor.mi && sl.bi === tabCursor.bi);
+        if (curIdx < 0) return [];
+        if (!tabSelAnchor || tabSelAnchor.recId !== tabCursor.recId) return [slots[curIdx]];
+        const ancIdx = slots.findIndex(sl => sl.mi === tabSelAnchor.mi && sl.bi === tabSelAnchor.bi);
+        if (ancIdx < 0) return [slots[curIdx]];
+        const lo = Math.min(ancIdx, curIdx), hi = Math.max(ancIdx, curIdx);
+        return slots.slice(lo, hi + 1);
+      }
+
+      function cloneVoicingActive(bv) {
+        const a = bv.active;
+        return {
+          name: a.name,
+          frets: a.frets.slice(),
+          fg: (a.fg || ["", "", "", "", "", ""]).slice(),
+          tab: a.tab,
+          custom: Boolean(a.custom),
+        };
+      }
+
+      function pushTabUndo(recId, mis) {
+        const editsCopy = JSON.parse(JSON.stringify(loadVoicingEdits(recId)));
+        tabUndoStack.push({ recId, edits: editsCopy, mis: [...new Set(mis)] });
+        if (tabUndoStack.length > 25) tabUndoStack.shift();
+      }
+
+      function undoLastVoicingChange() {
+        const rec = currentRec();
+        if (!rec || !tabUndoStack.length) { showToast("Nothing to undo"); return; }
+        let idx = -1;
+        for (let i = tabUndoStack.length - 1; i >= 0; i--) {
+          if (tabUndoStack[i].recId === rec.id) { idx = i; break; }
+        }
+        if (idx < 0) { showToast("Nothing to undo"); return; }
+        const snap = tabUndoStack.splice(idx, 1)[0];
+        saveVoicingEdits(rec.id, snap.edits);
+        snap.mis.forEach(mi => { if (mi >= 0 && mi < measures.length) refreshMeasureBar(mi); });
+        if (tabCursor) renderTabEditDock();
+        if (vpState && !$("popVoicing").classList.contains("hidden")) renderVoicingPopover();
+        showToast("Undid last change");
+      }
+
+      function syncBarClipboardUI() {
+        const hasClip = Boolean(tabClipboard && tabClipboard.items && tabClipboard.items.length);
+        const pasteTxt = hasClip
+          ? (tabClipboard.kind === "bar" ? `Paste ${tabClipboard.label}` : (tabClipboard.items.length > 1 ? `Paste ${tabClipboard.items.length}` : `Paste`))
+          : "Paste";
+        document.querySelectorAll(".bar-cp-btn.paste").forEach(btn => {
+          btn.classList.toggle("hidden", !hasClip);
+          btn.textContent = pasteTxt;
+          if (hasClip) btn.title = `Paste ${tabClipboard.label} into Bar ${btn.dataset.mnum}`;
+        });
+      }
+
+      function copySelectedBeats() {
+        if (!tabCursor) return;
+        const slots = getSelectedTabSlots();
+        const items = [];
+        for (const sl of slots) {
+          const bv = getBeatVoicing(tabCursor.recId, sl.mNum, sl.bi);
+          if (bv) items.push(cloneVoicingActive(bv));
+        }
+        if (!items.length) return;
+        const label = items.length === 1 ? items[0].name : `${items.length} chords`;
+        tabClipboard = { kind: "beats", items, label };
+        syncBarClipboardUI();
+        renderTabEditDock();
+        showToast(items.length === 1 ? `Copied ${items[0].name} (${items[0].tab})` : `Copied ${items.length} chords`);
+      }
+
+      function copyBarVoicings(mi) {
+        const rec = currentRec(), m = measures[mi];
+        if (!rec || !m) return;
+        const items = [];
+        (m.beats || []).forEach((_, bi) => {
+          const bv = getBeatVoicing(rec.id, m.num, bi);
+          if (bv) items.push(cloneVoicingActive(bv));
+        });
+        if (!items.length) { showToast("No chords in this bar to copy"); return; }
+        tabClipboard = { kind: "bar", items, label: `Bar ${m.num}` };
+        syncBarClipboardUI();
+        if (tabCursor) renderTabEditDock();
+        if (vpState && !$("popVoicing").classList.contains("hidden")) renderVoicingPopover();
+        showToast(`Copied Bar ${m.num} (${items.length} beats)`);
+      }
+
+      function pasteClipboardAt(startMi, startBi, wholeBarMode = false) {
+        const rec = currentRec();
+        if (!rec || !tabClipboard || !tabClipboard.items?.length) {
+          showToast("Clipboard is empty — copy a chord or bar first");
+          return;
+        }
+        const slots = listVoicingSlots(rec.id);
+        const items = tabClipboard.items;
+        let targetSlots = [];
+        let fillSingle = false;
+
+        // If user selected multiple beats and pastes a single chord, fill the whole selection
+        if (items.length === 1 && !wholeBarMode && tabCursor && tabCursor.recId === rec.id &&
+            tabCursor.mi === startMi && tabCursor.bi === startBi) {
+          const selSlots = getSelectedTabSlots();
+          if (selSlots.length > 1) {
+            targetSlots = selSlots;
+            fillSingle = true;
+          }
+        }
+
+        if (!targetSlots.length) {
+          let effMi = startMi, effBi = startBi;
+          // When pasting multiple beats with a range selected, start from the earliest beat in the selection
+          if (!wholeBarMode && tabCursor && tabCursor.recId === rec.id &&
+              tabCursor.mi === startMi && tabCursor.bi === startBi) {
+            const selSlots = getSelectedTabSlots();
+            if (selSlots.length > 1) {
+              effMi = selSlots[0].mi;
+              effBi = selSlots[0].bi;
+            }
+          }
+          let startIdx = -1;
+          if (wholeBarMode) {
+            startIdx = slots.findIndex(sl => sl.mi === effMi);
+          } else {
+            startIdx = slots.findIndex(sl => sl.mi === effMi && sl.bi === effBi);
+            if (startIdx < 0) startIdx = slots.findIndex(sl => sl.mi === effMi);
+          }
+          if (startIdx < 0) { showToast("No editable beats here"); return; }
+
+          if (tabClipboard.kind === "bar" && wholeBarMode) {
+            targetSlots = slots.filter(sl => sl.mi === effMi).slice(0, items.length);
+          } else {
+            targetSlots = slots.slice(startIdx, startIdx + items.length);
+          }
+        }
+        if (!targetSlots.length) return;
+        const touchedMis = [...new Set(targetSlots.map(sl => sl.mi))];
+        pushTabUndo(rec.id, touchedMis);
+
+        const edits = loadVoicingEdits(rec.id);
+        for (let i = 0; i < targetSlots.length; i++) {
+          const sl = targetSlots[i];
+          const it = fillSingle ? items[0] : items[i];
+          const raw = voicingCache[rec.id]?.beats?.[`${sl.mNum}:${sl.bi}`];
+          const top = raw && raw.cands && raw.cands[0];
+          const matchIdx = raw && raw.cands ? raw.cands.findIndex(c => c.tab === it.tab && c.name === it.name) : -1;
+          if (top && top.tab === it.tab && top.name === it.name) {
+            delete edits[`${sl.mNum}:${sl.bi}`];
+          } else {
+            edits[`${sl.mNum}:${sl.bi}`] = {
+              name: it.name,
+              frets: it.frets.slice(),
+              fg: (it.fg || ["", "", "", "", "", ""]).slice(),
+              tab: it.tab,
+              custom: matchIdx < 0,
+            };
+          }
+        }
+        saveVoicingEdits(rec.id, edits);
+        touchedMis.forEach(mi => refreshMeasureBar(mi));
+        if (tabCursor) renderTabEditDock();
+        if (vpState && !$("popVoicing").classList.contains("hidden")) {
+          const curBv = getBeatVoicing(vpState.recId, vpState.mNum, vpState.bi);
+          if (curBv) {
+            vpState.draftFrets = curBv.active.frets.slice();
+            vpState.draftName = curBv.active.name;
+            vpState.draftFg = (curBv.active.fg || ["", "", "", "", "", ""]).slice();
+            vpState.draftWinLo = computeWinLoForFrets(vpState.draftFrets);
+          }
+          renderVoicingPopover();
+        }
+        const mDest = measures[targetSlots[0].mi];
+        if (tabClipboard.kind === "bar" && wholeBarMode && mDest) {
+          showToast(`Pasted ${tabClipboard.label} → Bar ${mDest.num} (${targetSlots.length} beats)`);
+        } else if (fillSingle) {
+          showToast(`Filled ${targetSlots.length} beats with ${items[0].name} (${items[0].tab})`);
+        } else if (targetSlots.length === 1) {
+          showToast(`Pasted ${items[0].name} (${items[0].tab})`);
+        } else {
+          showToast(`Pasted ${targetSlots.length} chords starting at Bar ${mDest?.num || ""}`);
+        }
+      }
+
+      function redrawSelectedBars(oldSlots, newSlots) {
+        const mis = new Set([...oldSlots, ...newSlots].map(sl => sl.mi));
+        mis.forEach(mi => { if (mi >= 0 && mi < measures.length) drawBarWaveform(mi); });
+      }
+
+      function expandSelectionBy(delta) {
+        if (!tabCursor) return;
+        const oldSlots = getSelectedTabSlots();
+        if (!tabSelAnchor || tabSelAnchor.recId !== tabCursor.recId) {
+          tabSelAnchor = { recId: tabCursor.recId, mi: tabCursor.mi, bi: tabCursor.bi };
+        }
+        const slots = listVoicingSlots(tabCursor.recId);
+        const curIdx = slots.findIndex(sl => sl.mi === tabCursor.mi && sl.bi === tabCursor.bi);
+        if (curIdx < 0) return;
+        const nextIdx = Math.max(0, Math.min(slots.length - 1, curIdx + delta));
+        const nxt = slots[nextIdx];
+        tabCursor.mi = nxt.mi;
+        tabCursor.mNum = nxt.mNum;
+        tabCursor.bi = nxt.bi;
+        tabCursor.buf = "";
+        const targetB = measures[nxt.mi]?.beats?.[nxt.bi];
+        if (targetB) seekTo(targetB.t);
+        const newSlots = getSelectedTabSlots();
+        redrawSelectedBars(oldSlots, newSlots);
+        renderTabEditDock();
+      }
+
       function closeTabCursor() {
         if (!tabCursor) return;
+        const oldSlots = getSelectedTabSlots();
         const prevMi = tabCursor.mi;
         tabCursor = null;
+        tabSelAnchor = null;
         document.body.classList.remove("tab-editing");
         const dock = $("tabEditDock");
         if (dock) { dock.classList.add("hidden"); dock.innerHTML = ""; }
-        if (prevMi >= 0 && prevMi < measures.length) drawBarWaveform(prevMi);
+        const mis = new Set([prevMi, ...oldSlots.map(sl => sl.mi)]);
+        mis.forEach(mi => { if (mi >= 0 && mi < measures.length) drawBarWaveform(mi); });
       }
 
-      function openTabCursor(mi, bi, s) {
+      function openTabCursor(mi, bi, s, extendSelection = false) {
         const rec = currentRec(), m = measures[mi];
         if (!rec || !m) return;
         let useBi = bi;
@@ -3615,8 +3911,16 @@
           useBi = (m.beats || []).findIndex((_, k) => Boolean(getBeatVoicing(rec.id, m.num, k)));
           if (useBi < 0) return;
         }
+        const oldSlots = getSelectedTabSlots();
         const prevMi = tabCursor ? tabCursor.mi : -1;
         closePopovers();
+        if (extendSelection && tabCursor && tabCursor.recId === rec.id) {
+          if (!tabSelAnchor || tabSelAnchor.recId !== rec.id) {
+            tabSelAnchor = { recId: rec.id, mi: tabCursor.mi, bi: tabCursor.bi };
+          }
+        } else {
+          tabSelAnchor = null;
+        }
         tabCursor = {
           recId: rec.id,
           mi,
@@ -3626,8 +3930,9 @@
           buf: "",
           bufTs: 0,
         };
-        if (prevMi >= 0 && prevMi !== mi && prevMi < measures.length) drawBarWaveform(prevMi);
-        drawBarWaveform(mi);
+        const newSlots = getSelectedTabSlots();
+        const mis = new Set([prevMi, mi, ...oldSlots.map(sl => sl.mi), ...newSlots.map(sl => sl.mi)]);
+        mis.forEach(x => { if (x >= 0 && x < measures.length) drawBarWaveform(x); });
         renderTabEditDock();
         const blk = document.querySelector(`.bar-block[data-mi="${mi}"]`);
         if (blk) {
@@ -3644,6 +3949,7 @@
       function commitTabCursorVoicing(choiceObj, msg) {
         if (!tabCursor) return;
         const { recId, mi, mNum, bi } = tabCursor;
+        pushTabUndo(recId, [mi]);
         const edits = loadVoicingEdits(recId);
         const raw = voicingCache[recId]?.beats?.[`${mNum}:${bi}`];
         const top = raw && raw.cands && raw.cands[0];
@@ -3718,6 +4024,7 @@
         const m = measures[mi];
         const bv = getBeatVoicing(recId, mNum, bi);
         if (!m || !bv) return;
+        pushTabUndo(recId, [mi]);
         const obj = {
           name: bv.active.name,
           frets: bv.active.frets.slice(),
@@ -3737,8 +4044,12 @@
         showToast(`Saved pair: ${obj.name} (${obj.tab})`);
       }
 
-      function stepTabCursorBeat(dir) {
+      function stepTabCursorBeat(dir, extendSelection = false) {
         if (!tabCursor) return;
+        if (extendSelection) {
+          expandSelectionBy(dir);
+          return;
+        }
         const { recId, mi, bi, s } = tabCursor;
         let cMi = mi, cBi = bi + dir;
         while (cMi >= 0 && cMi < measures.length) {
@@ -3748,7 +4059,7 @@
             if (getBeatVoicing(recId, cm.num, cBi)) {
               const targetB = cm.beats[cBi];
               if (targetB) seekTo(targetB.t);
-              openTabCursor(cMi, cBi, s);
+              openTabCursor(cMi, cBi, s, false);
               return;
             }
             cBi += dir;
@@ -3766,11 +4077,13 @@
         if (!tabCursor) { dock.classList.add("hidden"); dock.innerHTML = ""; return; }
         const { recId, mi, mNum, bi, s } = tabCursor;
         const m = measures[mi];
-        const bv = m ? getBeatVoicing(recId, mNum, bi) : null;
+        const bv = m ? getBeatVoicing(recId, m.num, bi) : null;
         if (!m || !bv) { closeTabCursor(); return; }
         const curBeat = m.beats[bi];
         const curF = bv.active.frets[s];
         const prevInfo = findPrevBeatVoicingFor(recId, mi, bi);
+        const selSlots = getSelectedTabSlots();
+        const selN = selSlots.length;
         const anc = getStampAnchor(bv.active.frets, s);
         const ancLbl = anc ? `${anc.s === 0 ? "E6" : "A5"} @ ${anc.f}:` : "E/A fret:";
         const stampBtns = PW_STAMP_KINDS.map(k => {
@@ -3788,16 +4101,28 @@
           keys.push(`<button type="button" class="ted-key${curF === f ? " cur" : ""}" data-ted-fret="${f}">${f}</button>`);
         }
 
+        const copyLbl = selN > 1 ? `Copy ${selN}` : "Copy";
+        const hasClip = Boolean(tabClipboard && tabClipboard.items?.length);
+        const pasteLbl = hasClip
+          ? (tabClipboard.kind === "bar" ? `Paste ${tabClipboard.label}` : (tabClipboard.items.length > 1 ? `Paste (${tabClipboard.items.length})` : `Paste ${tabClipboard.label}`))
+          : "";
+        const canUndo = tabUndoStack.some(u => u.recId === recId);
+
         dock.innerHTML = `
           <div class="ted-row">
             <span class="ted-ctx">
-              Bar ${mNum} · ${curBeat?.sub || ""}
+              Bar ${mNum} · ${curBeat?.sub || ""}${selN > 1 ? ` (${selN} sel)` : ""}
               <span class="ted-str-pill">${TAB_STR_NAMES[s]}</span>
               <span class="ted-chord-pill">${bv.active.name} · ${bv.active.tab}</span>
             </span>
             <button type="button" id="tedPlay" class="vp-mini-btn" title="Play single beat (b)">▶</button>
             <button type="button" id="tedSynth" class="vp-mini-btn" title="Hear synthesized chord (s)">🎸</button>
             ${prevInfo ? `<button type="button" id="tedPrev" class="vp-mini-btn" title="Copy previous beat (c): ${prevInfo.bv.active.name} · ${prevInfo.bv.active.tab}">← Prev</button>` : ""}
+            <button type="button" id="tedSelNext" class="vp-mini-btn" title="Extend selection +1 beat (Shift+→ or Shift+click)">+Beat</button>
+            <button type="button" id="tedCopy" class="vp-mini-btn" title="Copy selected chord(s) (Cmd/Ctrl+C)">${copyLbl}</button>
+            <button type="button" id="tedCopyBar" class="vp-mini-btn" title="Copy entire Bar ${mNum}">Copy Bar</button>
+            ${hasClip ? `<button type="button" id="tedPaste" class="vp-mini-btn paste-ready" title="Paste ${tabClipboard.label} here (Cmd/Ctrl+V)">${pasteLbl}</button>` : ""}
+            ${canUndo ? `<button type="button" id="tedUndo" class="vp-mini-btn" title="Undo last edit (Cmd/Ctrl+Z)">↩</button>` : ""}
             <button type="button" id="tedPair" class="vp-mini-btn" title="Apply to Boom+Chik pair (p)">Pair</button>
             ${bv.edited ? `<button type="button" id="tedReset" class="vp-mini-btn" title="Reset beat to AI #1">↺</button>` : ""}
             <button type="button" id="tedMore" class="vp-mini-btn" title="Open full chord & candidates editor">⋯</button>
@@ -3806,7 +4131,7 @@
           <div class="ted-row">
             <span class="vp-stamp-lbl">Stamp ${ancLbl}</span>
             ${stampBtns}
-            <span class="ted-hint">Type 0–15 · x mute · Space play · b beat · s synth</span>
+            <span class="ted-hint">0–15 · x mute · Shift+click select · ⌘C/⌘V copy/paste · ⌘Z undo</span>
           </div>
           <div class="ted-keypad">${keys.join("")}</div>
         `;
@@ -3819,6 +4144,15 @@
           const ok = playSynthChord(bv.active.frets, "audition", 0.92);
           if (!ok) showToast("No fretted strings to play");
         });
+        dock.querySelector("#tedSelNext").addEventListener("click", () => expandSelectionBy(1));
+        dock.querySelector("#tedCopy").addEventListener("click", copySelectedBeats);
+        dock.querySelector("#tedCopyBar").addEventListener("click", () => copyBarVoicings(mi));
+        const pasteBtn = dock.querySelector("#tedPaste");
+        if (pasteBtn) {
+          pasteBtn.addEventListener("click", () => pasteClipboardAt(mi, bi, tabClipboard?.kind === "bar"));
+        }
+        const undoBtn = dock.querySelector("#tedUndo");
+        if (undoBtn) undoBtn.addEventListener("click", undoLastVoicingChange);
         dock.querySelector("#tedPair").addEventListener("click", applyTabCursorToPair);
         dock.querySelector("#tedMore").addEventListener("click", e => { e.stopPropagation(); openVoicingPopover(mi, bi); });
         const pBtn = dock.querySelector("#tedPrev");
@@ -3826,6 +4160,7 @@
         const rBtn = dock.querySelector("#tedReset");
         if (rBtn) {
           rBtn.addEventListener("click", () => {
+            pushTabUndo(recId, [mi]);
             const edMap = loadVoicingEdits(recId);
             delete edMap[`${mNum}:${bi}`];
             saveVoicingEdits(recId, edMap);
@@ -3875,6 +4210,8 @@
       }
 
       function applyVoicingChoice(recId, mNum, bi, choiceObj, msg) {
+        const targetMi = vpState ? vpState.mi : activeMeasureIdx;
+        pushTabUndo(recId, [targetMi]);
         const edits = loadVoicingEdits(recId);
         const raw = voicingCache[recId]?.beats?.[`${mNum}:${bi}`];
         const top = raw && raw.cands && raw.cands[0];
@@ -4004,7 +4341,9 @@
             <button type="button" id="vpFretNext" class="vp-mini-btn" title="Shift frets down (higher fret numbers)">▼</button>
           </div>
           <div class="vp-edit-row" style="margin-top:5px;">
-            ${prevInfo ? `<button type="button" id="vpPrevBtn" class="vp-mini-btn" title="${prevTitle}">← Copy prev</button>` : ""}
+            ${prevInfo ? `<button type="button" id="vpPrevBtn" class="vp-mini-btn" title="${prevTitle}">← Prev</button>` : ""}
+            <button type="button" id="vpCopyChordBtn" class="vp-mini-btn" title="Copy this chord to clipboard">Copy</button>
+            ${tabClipboard && tabClipboard.items?.length ? `<button type="button" id="vpPasteChordBtn" class="vp-mini-btn paste-ready" title="Paste ${tabClipboard.label} starting here">Paste</button>` : ""}
             <button type="button" id="vpPairBtn" class="vp-mini-btn" title="Apply to Boom+Chik pair">Pair</button>
             ${bv.edited ? `<button type="button" id="vpResetBtn" class="vp-mini-btn" title="Reset to AI #1">↺</button>` : ""}
             ${nSavedEdits > 0 ? `<button type="button" id="vpCopyBtn" class="vp-mini-btn" title="Copy saved edits JSON">📋${nSavedEdits}</button>` : ""}
@@ -4109,6 +4448,22 @@
             applyVoicingChoice(recId, mNum, bi, obj, `Copied prev: ${obj.name} (${obj.tab})`);
           });
         }
+        const vpCopyChordBtn = pop.querySelector("#vpCopyChordBtn");
+        if (vpCopyChordBtn) {
+          vpCopyChordBtn.addEventListener("click", () => {
+            const obj = buildDraftObj();
+            tabClipboard = { kind: "beats", items: [obj], label: obj.name };
+            syncBarClipboardUI();
+            renderVoicingPopover();
+            showToast(`Copied ${obj.name} (${obj.tab})`);
+          });
+        }
+        const vpPasteChordBtn = pop.querySelector("#vpPasteChordBtn");
+        if (vpPasteChordBtn) {
+          vpPasteChordBtn.addEventListener("click", () => {
+            pasteClipboardAt(mi, bi, false);
+          });
+        }
         pop.querySelector("#vpPairBtn").addEventListener("click", () => {
           const obj = buildDraftObj();
           const edMap = loadVoicingEdits(recId);
@@ -4166,13 +4521,20 @@
                 `<button type="button" class="voicing-chip" data-vb="${v.b ?? 0}" title="Jump to beat ${(v.b ?? 0) + 1} (${v.ch} · ${v.tab})"><span class="voicing-ch">${v.ch}</span><span class="voicing-tab mono">${v.tab}</span></button>`
               ).join("")}</div>`
             : "";
+          const hasClipNow = Boolean(tabClipboard && tabClipboard.items && tabClipboard.items.length);
+          const barPasteTxt = hasClipNow
+            ? (tabClipboard.kind === "bar" ? `Paste ${tabClipboard.label}` : (tabClipboard.items.length > 1 ? `Paste ${tabClipboard.items.length}` : "Paste"))
+            : "Paste";
           block.innerHTML = `
             <div class="bar-head">
               <span class="bar-head-left">
                 <span class="bar-num-italic">${m.num}</span>
                 ${allAudioOnly ? '<span class="bar-ao-badge" title="No close-up camera for this bar — voicings estimated from audio">Audio-only</span>' : ""}
               </span>
-              <span class="bar-beats-lbl mono">${m.start.toFixed(1)}s</span>
+              <span class="bar-head-right">
+                ${hasVoicings ? `<button type="button" class="bar-cp-btn copy" data-mnum="${m.num}" title="Copy all chords in Bar ${m.num}">Copy</button><button type="button" class="bar-cp-btn paste${hasClipNow ? "" : " hidden"}" data-mnum="${m.num}" title="${hasClipNow ? `Paste ${tabClipboard.label} into Bar ${m.num}` : ""}">${barPasteTxt}</button>` : ""}
+                <span class="bar-beats-lbl mono">${m.start.toFixed(1)}s</span>
+              </span>
             </div>
             ${hasVoicings ? '<div class="bar-chord-strip"></div>' : vHtml}
             <div class="wave-frame${hasVoicings ? " has-tab" : ""}"><canvas></canvas></div>
@@ -4185,6 +4547,10 @@
 
           if (hasVoicings) {
             renderChordStrip(block.querySelector(".bar-chord-strip"), m, mi, rec.id);
+            const bCopy = block.querySelector(".bar-cp-btn.copy");
+            const bPaste = block.querySelector(".bar-cp-btn.paste");
+            if (bCopy) bCopy.addEventListener("click", e => { e.stopPropagation(); copyBarVoicings(mi); });
+            if (bPaste) bPaste.addEventListener("click", e => { e.stopPropagation(); pasteClipboardAt(mi, 0, true); });
           }
 
           block.querySelectorAll(".voicing-chip").forEach(chip => {
@@ -4246,6 +4612,7 @@
             loopDrag.tapRawT = timeFromBarClientX(mi, r, e.clientX, false);
             loopDrag.tapLocalY = e.clientY - r.top;
             loopDrag.tapHasTab = Boolean(hasVoicings);
+            loopDrag.tapShift = Boolean(e.shiftKey);
             if (e.pointerType === "mouse" || mode !== "new") e.preventDefault();
           });
 
@@ -4688,7 +5055,10 @@
         });
         setStemSrc(false);
         vpState = null;
+        tabClipboard = null;
+        tabSelAnchor = null;
         closeTabCursor();
+        syncBarClipboardUI();
         if ($("popVoicing")) $("popVoicing").classList.add("hidden");
         loadVoicingData(rec.id);
         pruneSyncedVoicingEdits(rec.id);
@@ -4895,6 +5265,7 @@
         const tapRawT = loopDrag.tapRawT;
         const tapLocalY = loopDrag.tapLocalY;
         const tapHasTab = loopDrag.tapHasTab;
+        const tapShift = Boolean(loopDrag.tapShift);
         loopDrag.active = false;
         loopDrag.moved = false;
         loopDrag.pointerId = null;
@@ -4926,7 +5297,7 @@
               const lineIdx = Math.max(0, Math.min(5, Math.round((tapLocalY - 78) / 12)));
               const strIdx = 5 - lineIdx; // 0=low E, 5=high e
               seekTo(m.beats[bestBi].t);
-              openTabCursor(tapMi, bestBi, strIdx);
+              openTabCursor(tapMi, bestBi, strIdx, tapShift);
               return;
             }
           }
@@ -5015,9 +5386,32 @@
         if (e.key === "Escape") { closePopovers(); closeTabCursor(); return; }
         if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
 
+        // Global Cmd/Ctrl+Z undo for chord/bar edits (works even when inline editor is closed)
+        if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === "z" || e.key === "Z")) {
+          const rec = currentRec();
+          if (rec && tabUndoStack.some(u => u.recId === rec.id)) {
+            e.preventDefault();
+            undoLastVoicingChange();
+            return;
+          }
+        }
+
         // Soundslice-style inline TAB editing when cursor is active on a string
         if (tabCursor && $("popVoicing").classList.contains("hidden")) {
-          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+            if (e.key === "c" || e.key === "C") {
+              e.preventDefault();
+              copySelectedBeats();
+              return;
+            }
+            if (e.key === "v" || e.key === "V") {
+              e.preventDefault();
+              pasteClipboardAt(tabCursor.mi, tabCursor.bi, tabClipboard?.kind === "bar");
+              return;
+            }
+            return;
+          }
+          if (e.altKey) return;
           if (/^[0-9]$/.test(e.key)) {
             e.preventDefault();
             const d = Number(e.key);
@@ -5056,14 +5450,19 @@
             renderTabEditDock();
             return;
           }
-          if (e.code === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) {
+          if (e.code === "ArrowRight") {
             e.preventDefault();
-            stepTabCursorBeat(1);
+            stepTabCursorBeat(1, e.shiftKey);
             return;
           }
-          if (e.code === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
+          if (e.code === "ArrowLeft") {
             e.preventDefault();
-            stepTabCursorBeat(-1);
+            stepTabCursorBeat(-1, e.shiftKey);
+            return;
+          }
+          if (e.key === "Tab") {
+            e.preventDefault();
+            stepTabCursorBeat(e.shiftKey ? -1 : 1, false);
             return;
           }
           if (e.key === "b" || e.key === "B") {
@@ -5090,10 +5489,33 @@
           }
         }
 
-        if ((e.key === "s" || e.key === "S") && vpState && !$("popVoicing").classList.contains("hidden")) {
-          e.preventDefault();
-          playSynthChord(vpState.draftFrets, "audition", 0.92);
-          return;
+        if (vpState && !$("popVoicing").classList.contains("hidden")) {
+          if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+            if (e.key === "c" || e.key === "C") {
+              e.preventDefault();
+              const tabStr = fretsToTab(vpState.draftFrets);
+              const name = vpState.draftName || identifyChordFromFrets(vpState.draftFrets) || "Custom";
+              tabClipboard = {
+                kind: "beats",
+                items: [{ name, frets: vpState.draftFrets.slice(), fg: (vpState.draftFg || ["", "", "", "", "", ""]).slice(), tab: tabStr }],
+                label: name,
+              };
+              syncBarClipboardUI();
+              renderVoicingPopover();
+              showToast(`Copied ${name} (${tabStr})`);
+              return;
+            }
+            if (e.key === "v" || e.key === "V") {
+              e.preventDefault();
+              pasteClipboardAt(vpState.mi, vpState.bi, false);
+              return;
+            }
+          }
+          if (e.key === "s" || e.key === "S") {
+            e.preventDefault();
+            playSynthChord(vpState.draftFrets, "audition", 0.92);
+            return;
+          }
         }
 
         if (e.code === "Space") { e.preventDefault(); togglePlay(); }
