@@ -225,7 +225,7 @@ async def main():
             sk_chk = await pg.evaluate("document.querySelectorAll('.chord-card.checked').length")
             sk_ao = await pg.evaluate("document.querySelectorAll('.bar-ao-badge').length")
             print("[rec=0 Skinner] tabBars:", sk_n, "checkedCards:", sk_chk, "audioOnlyBars:", sk_ao)
-            assert sk_n == 84 and sk_chk >= 30 and sk_ao == 55 and any("sk1.json?v=29" in u for u in loaded_voicings), (sk_n, sk_chk, sk_ao, loaded_voicings)
+            assert sk_n == 84 and sk_chk >= 30 and sk_ao == 55 and any("sk1.json?v=30" in u for u in loaded_voicings), (sk_n, sk_chk, sk_ao, loaded_voicings)
             cu0 = await pg.evaluate("""(() => {
                 const dur = window.__PRACTICE_RECORDINGS__[0].timeline.duration;
                 const el = document.querySelector('#progressCloseups .progress-cu');
