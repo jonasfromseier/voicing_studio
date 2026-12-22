@@ -1041,6 +1041,42 @@
     }
     .vp-stamp-btn:hover { background: #262c3a; border-color: #38bdf8; color: #f8fafc; }
     .vp-stamp-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .vp-alt-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .vp-alt-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+    .vp-alt-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: rgba(14, 116, 144, 0.16);
+      color: #e0f2fe;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .vp-alt-btn:hover { background: rgba(56, 189, 248, 0.28); border-color: #38bdf8; color: #ffffff; }
+    .vp-alt-pos {
+      font-size: 9px;
+      font-weight: 700;
+      color: #7dd3fc;
+      opacity: 0.85;
+    }
     .top-edits-pill {
       display: inline-flex;
       align-items: center;
@@ -1894,12 +1930,13 @@
           else if (kind === "min")  fr = f === 0 ? [-1, 0, 2, 2, 1, -1] : [-1, f, f + 2, f + 2, f + 1, -1];
           else if (kind === "6")    fr = f >= 2 ? [-1, f, f - 1, f - 1, f - 2, -1] : [-1, f, f + 2, f + 2, f + 2, -1];
           else if (kind === "7")    fr = f >= 2 ? [-1, f, f - 1, f, f - 2, -1] : (f === 0 ? [-1, 0, 2, 0, 2, -1] : [-1, f, f + 2, f, f + 2, -1]);
-          else if (kind === "7_5")  fr = null;
+          else if (kind === "7_5")  fr = f >= 1 ? [-1, f, -1, f - 1, f + 1, -1] : null;
           else if (kind === "dim7") fr = f >= 1 ? [-1, f, f + 1, f - 1, f + 1, -1] : null;
         }
         if (!fr || fr.some(x => x > 15)) return null;
         const bassNote = V_NOTE_NAMES[(V_OPEN_MIDI[anchorStr] + f) % 12];
-        const explicitName = kind === "dim7" ? `${bassNote}dim7` : (identifyChordFromFrets(fr) || "Custom");
+        const explicitName = kind === "dim7" ? `${bassNote}dim7`
+          : (kind === "7_5" && anchorStr === 1 ? `${V_NOTE_NAMES[(V_OPEN_MIDI[1] + f + 5) % 12]}7/${bassNote}` : (identifyChordFromFrets(fr) || "Custom"));
         return {
           name: explicitName,
           frets: fr,
@@ -1907,6 +1944,157 @@
           tab: fretsToTab(fr),
           custom: true,
         };
+      }
+
+      const NOTE_NAME_TO_PC = {
+        C: 0, "B#": 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, Fb: 4,
+        F: 5, "E#": 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11, Cb: 11,
+      };
+      function parseChordNameInfo(name) {
+        const s = String(name || "").trim();
+        if (!s) return null;
+        const bm = s.match(/^([A-G][#b]?)\s*\(bass\)$/i);
+        if (bm) {
+          const pc = NOTE_NAME_TO_PC[bm[1][0].toUpperCase() + bm[1].slice(1)];
+          return pc !== undefined ? { isBass: true, rootPc: pc, bassPc: pc, qual: "bass", display: s } : null;
+        }
+        const cm = s.match(/^([A-G][#b]?)([^/]*?)(?:\/([A-G][#b]?))?$/);
+        if (!cm) return null;
+        const rootPc = NOTE_NAME_TO_PC[cm[1]];
+        if (rootPc === undefined) return null;
+        const qual = (cm[2] || "").trim();
+        const bassPc = cm[3] ? NOTE_NAME_TO_PC[cm[3]] : rootPc;
+        if (bassPc === undefined) return null;
+        return { isBass: false, rootPc, bassPc, qual, display: s };
+      }
+
+      function getAltNeckVoicings(chordName, currentFrets) {
+        const info = parseChordNameInfo(chordName);
+        if (!info) return [];
+        const curTab = Array.isArray(currentFrets) ? fretsToTab(currentFrets) : "";
+        const curPosArr = Array.isArray(currentFrets) ? currentFrets.filter(f => f > 0) : [];
+        const curPos = curPosArr.length ? curPosArr.reduce((a, b) => a + b, 0) / curPosArr.length : 0;
+
+        const out = [];
+        const seen = new Set(curTab ? [curTab] : []);
+        const addShape = (frets, fg = ["", "", "", "", "", ""], rank = 0) => {
+          if (!frets || frets.length !== 6) return;
+          if (frets.some(f => f > 12 || f < -1)) return;
+          if (frets.every(f => f < 0)) return;
+          const tab = fretsToTab(frets);
+          if (seen.has(tab)) return;
+          seen.add(tab);
+          const posF = frets.filter(f => f > 0);
+          const minF = posF.length ? Math.min(...posF) : 0;
+          const avgF = posF.length ? posF.reduce((a, b) => a + b, 0) / posF.length : 0;
+          const posLbl = minF === 0 && frets.some(f => f === 0) ? "open" : `f${minF}`;
+          out.push({
+            name: info.display,
+            frets: frets.slice(),
+            fg: fg.slice(),
+            tab,
+            minF,
+            avgF,
+            posLbl,
+            rank,
+            custom: true,
+          });
+        };
+
+        const { isBass, rootPc, bassPc, qual } = info;
+        const fE = (bassPc - 4 + 12) % 12; // bass fret on E6 (0..11)
+        const fA = (bassPc - 9 + 12) % 12; // bass fret on A5 (0..11)
+        const fD = (bassPc - 2 + 12) % 12; // bass fret on D4 (0..11)
+        const bassIv = (bassPc - rootPc + 12) % 12;
+
+        if (isBass) {
+          addShape([fE, -1, -1, -1, -1, -1], ["", "", "", "", "", ""], 10);
+          addShape([-1, fA, -1, -1, -1, -1], ["", "", "", "", "", ""], 10);
+          if (fE === 0) addShape([12, -1, -1, -1, -1, -1], ["", "", "", "", "", ""], 1);
+          if (fA === 0) addShape([-1, 12, -1, -1, -1, -1], ["", "", "", "", "", ""], 1);
+        } else if (qual === "" && bassIv === 0) {
+          // Major root position
+          addShape([fE, fE + 2, fE + 2, fE + 1, fE, -1], ["T", "3", "4", "2", "1", ""], 10);
+          addShape([fE, fE + 2, -1, fE + 1, fE, -1], ["T", "3", "", "2", "1", ""], 8);
+          if (fA >= 3) addShape([-1, fA, fA - 1, fA - 3, fA - 2, -1], ["", "4", "3", "1", "2", ""], 10);
+          if (fA <= 7) addShape([-1, fA, fA + 2, fA + 2, fA + 2, -1], ["", "1", "3", "3", "3", ""], 9);
+          if (rootPc === 9) addShape([-1, 0, 2, 2, 2, 0], ["", "", "1", "2", "3", ""], 9);
+          if (rootPc === 7) addShape([3, 2, 0, 0, 0, -1], ["2", "1", "", "", "", ""], 9);
+          if (rootPc === 2) addShape([-1, -1, 0, 2, 3, 2], ["", "", "", "1", "3", "2"], 8);
+          if (rootPc === 4) addShape([0, 2, 2, 1, 0, -1], ["", "2", "3", "1", "", ""], 9);
+        } else if (qual === "" && bassIv === 4) {
+          // Major 1st inversion (e.g. A/C#, E/Ab, D/F#, Bb/D)
+          if (fA >= 2) {
+            addShape([-1, fA, fA - 2, fA - 2, fA - 2, -1], ["", "3", "1", "1", "1", ""], 10);
+            addShape([-1, fA, fA - 2, fA - 2, -1, -1], ["", "3", "1", "1", "", ""], 8);
+          }
+          if (fE >= 2) addShape([fE, -1, fE - 2, fE, -1, -1], ["T", "", "1", "2", "", ""], 10);
+          if (fE <= 8) addShape([fE, -1, fE + 2, fE, fE + 1, -1], ["T", "", "3", "1", "2", ""], 8);
+        } else if (qual === "" && bassIv === 7) {
+          // Major 2nd inversion (e.g. A/E, D/A)
+          if (fD <= 9) addShape([-1, -1, fD, fD, fD, -1], ["", "", "1", "1", "1", ""], 10);
+          if (fE <= 8) addShape([fE, fE, fE + 2, fE + 2, fE + 2, -1], ["T", "1", "3", "3", "3", ""], 9);
+          if (rootPc === 9) addShape([0, 0, 2, 2, 2, -1], ["", "", "1", "1", "1", ""], 8);
+        } else if (qual === "6" && bassIv === 0) {
+          // Major 6th (e.g. A6, Bb6, C6)
+          addShape([fE, fE + 2, -1, fE + 1, fE + 2, -1], ["T", "3", "", "2", "4", ""], 10);
+          if (fE >= 1) addShape([fE, -1, fE - 1, fE + 1, fE, -1], ["T", "", "1", "3", "2", ""], 9);
+          if (fA >= 2) addShape([-1, fA, fA - 1, fA - 1, fA - 2, -1], ["", "4", "2", "3", "1", ""], 10);
+          if (fA <= 7) addShape([-1, fA, fA + 2, fA + 2, fA + 2, fA + 2], ["", "1", "3", "3", "3", "3"], 7);
+        } else if (qual === "7" && bassIv === 7) {
+          // Dominant 7th over 5th (e.g. E7/B -> x-2-x-1-3-x, 7-x-6-7-x-x, 7-x-6-7-5-x, x-2-0-1-3-x)
+          if (fA >= 1) addShape([-1, fA, -1, fA - 1, fA + 1, -1], ["", "2", "", "1", "4", ""], 10);
+          if (fA >= 2) addShape([-1, fA, fA - 2, fA - 1, fA + 1, -1], ["", "3", "1", "2", "4", ""], 9);
+          if (fE >= 1) addShape([fE, -1, fE - 1, fE, -1, -1], ["T", "", "1", "2", "", ""], 10);
+          if (fE >= 2) addShape([fE, -1, fE - 1, fE, fE - 2, -1], ["3", "", "2", "4", "1", ""], 10);
+        } else if (qual === "7" && bassIv === 4) {
+          // Dominant 7th over 3rd (e.g. E7/Ab, A7/C#)
+          if (fE >= 2) addShape([fE, -1, fE - 2, fE, fE - 1, -1], ["3", "", "1", "4", "2", ""], 10);
+          if (fA >= 1) addShape([-1, fA, fA + 1, fA + 2, fA + 1, -1], ["", "1", "2", "4", "3", ""], 9);
+        } else if (qual === "7" && bassIv === 0) {
+          // Dominant 7th root position (e.g. E7, A7, D7)
+          addShape([fE, -1, fE, fE + 1, -1, -1], ["T", "", "2", "3", "", ""], 10);
+          addShape([fE, fE + 2, fE, fE + 1, fE, -1], ["T", "3", "1", "2", "1", ""], 9);
+          if (fA >= 2) addShape([-1, fA, fA - 1, fA, fA - 2, -1], ["", "3", "2", "4", "1", ""], 10);
+          if (fA <= 8) addShape([-1, fA, fA + 2, fA, fA + 2, -1], ["", "1", "3", "1", "4", ""], 9);
+          if (rootPc === 4) addShape([0, 2, 0, 1, 0, -1], ["", "2", "", "1", "", ""], 10);
+        } else if (qual === "m" && bassIv === 0) {
+          // Minor root position (e.g. F#m, Bm, Gm)
+          addShape([fE, fE + 2, -1, fE, fE, -1], ["T", "3", "", "1", "1", ""], 10);
+          addShape([fE, fE + 2, fE + 2, fE, fE, -1], ["1", "3", "4", "1", "1", ""], 9);
+          addShape([fE, fE + 2, fE + 2, fE, -1, -1], ["1", "3", "4", "1", "", ""], 8);
+          if (fA <= 8) addShape([-1, fA, fA + 2, fA + 2, fA + 1, -1], ["", "1", "3", "4", "2", ""], 10);
+        } else if (qual === "m7" && bassIv === 0) {
+          // Minor 7th (e.g. Bm7 -> x-2-4-2-3-x, 7-x-7-7-x-x, 7-9-7-7-7-x, 7-9-7-x-x-x; F#m7 -> 2-4-2-2-2-x, 2-x-2-2-x-x)
+          if (fA <= 8) addShape([-1, fA, fA + 2, fA, fA + 1, -1], ["", "1", "3", "1", "2", ""], 10);
+          if (fA <= 9) addShape([-1, fA, -1, fA, fA + 1, -1], ["", "1", "", "2", "3", ""], 8);
+          addShape([fE, -1, fE, fE, -1, -1], ["T", "", "2", "3", "", ""], 10);
+          addShape([fE, fE + 2, fE, fE, fE, -1], ["1", "3", "1", "1", "1", ""], 10);
+          addShape([fE, fE + 2, fE, -1, -1, -1], ["1", "3", "1", "", "", ""], 8);
+        } else if (qual === "m6" && bassIv === 0) {
+          if (fE >= 1) addShape([fE, -1, fE - 1, fE, -1, -1], ["T", "", "1", "2", "", ""], 10);
+          if (fA >= 1 && fA <= 8) addShape([-1, fA, fA + 2, fA - 1, fA + 1, -1], ["", "2", "4", "1", "3", ""], 10);
+        } else if (qual === "maj7" && bassIv === 0) {
+          addShape([fE, -1, fE + 1, fE + 1, fE, -1], ["T", "", "2", "3", "1", ""], 10);
+          addShape([fE, fE + 2, fE + 1, fE + 1, fE, -1], ["1", "4", "2", "3", "1", ""], 9);
+          if (fA <= 8) addShape([-1, fA, fA + 2, fA + 1, fA + 2, -1], ["", "1", "3", "2", "4", ""], 10);
+        } else if (qual === "dim" || qual === "dim7") {
+          if (fA >= 1) {
+            addShape([-1, fA, fA + 1, fA - 1, fA + 1, -1], ["", "2", "3", "1", "4", ""], 10);
+            addShape([-1, fA, fA + 1, fA - 1, -1, -1], ["", "2", "3", "1", "", ""], 9);
+          }
+          if (fE >= 1) addShape([fE, -1, fE - 1, fE, -1, -1], ["T", "", "1", "2", "", ""], 10);
+        }
+
+        // Put genuine OTHER neck positions (farther from current fret) first, then same-zone variants
+        out.sort((a, b) => {
+          const aOther = Math.abs(a.avgF - curPos) >= 2.2 ? 1 : 0;
+          const bOther = Math.abs(b.avgF - curPos) >= 2.2 ? 1 : 0;
+          if (bOther !== aOther) return bOther - aOther;
+          if (b.rank !== a.rank) return b.rank - a.rank;
+          return a.minF - b.minF;
+        });
+        return out.slice(0, 6);
       }
 
       function getBeatVoicing(recId, mNum, bi) {
@@ -4092,6 +4280,11 @@
           return `<button type="button" class="vp-stamp-btn" data-ted-stamp="${k.id}" title="${tip}"${st ? "" : " disabled"}>${k.lbl}</button>`;
         }).join("");
 
+        const altPos = getAltNeckVoicings(bv.active.name, bv.active.frets);
+        const altBtnsHtml = altPos.slice(0, 4).map((ap, ai) =>
+          `<button type="button" class="vp-alt-btn" data-ted-alt="${ai}" title="Play ${ap.name} at ${ap.tab} (${ap.posLbl})">${ap.tab}<span class="vp-alt-pos">${ap.posLbl}</span></button>`
+        ).join("");
+
         const keys = [
           `<button type="button" class="ted-key" data-ted-step="-1" title="Previous beat (←)">◀</button>`,
           `<button type="button" class="ted-key" data-ted-step="1" title="Next beat (→)">▶</button>`,
@@ -4128,10 +4321,11 @@
             <button type="button" id="tedMore" class="vp-mini-btn" title="Open full chord & candidates editor">⋯</button>
             <button type="button" id="tedClose" class="vp-mini-btn" title="Close inline TAB editor (Esc)" aria-label="Close">✕</button>
           </div>
+          ${altPos.length ? `<div class="ted-row"><span class="vp-alt-lbl">Other spots (${bv.active.name}):</span>${altBtnsHtml}</div>` : ""}
           <div class="ted-row">
             <span class="vp-stamp-lbl">Stamp ${ancLbl}</span>
             ${stampBtns}
-            <span class="ted-hint">0–15 · x mute · Shift+click select · ⌘C/⌘V copy/paste · ⌘Z undo</span>
+            <span class="ted-hint">0–15 · x mute · v other spot · ⌘C/⌘V copy/paste · ⌘Z undo</span>
           </div>
           <div class="ted-keypad">${keys.join("")}</div>
         `;
@@ -4169,6 +4363,21 @@
             showToast(`Reset beat ${curBeat?.sub} to AI #1`);
           });
         }
+        dock.querySelectorAll("[data-ted-alt]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const ap = altPos[Number(btn.dataset.tedAlt)];
+            if (!ap) return;
+            const matchIdx = bv.cands.findIndex(c => c.tab === ap.tab && c.name === ap.name);
+            tabCursor.buf = "";
+            commitTabCursorVoicing({
+              name: ap.name,
+              frets: ap.frets.slice(),
+              fg: ap.fg.slice(),
+              tab: ap.tab,
+              custom: matchIdx < 0,
+            }, `${ap.name} → ${ap.tab}`);
+          });
+        });
         dock.querySelectorAll("[data-ted-stamp]").forEach(btn => {
           btn.addEventListener("click", () => applyStampToTabCursor(btn.dataset.tedStamp));
         });
@@ -4315,6 +4524,14 @@
           return `<button type="button" class="vp-stamp-btn" data-vp-stamp="${k.id}" title="${tip}"${st ? "" : " disabled"}>${k.lbl}</button>`;
         }).join("");
 
+        const vpAltName = (vpState.draftName || bv.active.name || "").trim();
+        const vpAltPos = getAltNeckVoicings(vpAltName, vpState.draftFrets);
+        const vpAltHtml = vpAltPos.length
+          ? `<div class="vp-alt-row"><span class="vp-alt-lbl">Other spots (${vpAltName}):</span>${vpAltPos.map((ap, ai) =>
+              `<button type="button" class="vp-alt-btn" data-vp-alt="${ai}" title="Switch ${ap.name} to ${ap.tab} (${ap.posLbl})">${ap.tab}<span class="vp-alt-pos">${ap.posLbl}</span></button>`
+            ).join("")}</div>`
+          : "";
+
         const nSavedEdits = Object.keys(edits).length;
         const chkBadge = bv.checked
           ? `<span class="vp-chk-badge">✓ Hand-checked</span>`
@@ -4331,6 +4548,7 @@
           <div class="vp-beat-strip">${beatPillsHtml}</div>
           <select id="vpSelect" class="vp-select" aria-label="Choose chord voicing">${selectOpts}</select>
           <div class="vp-cand-list">${candRows}</div>
+          ${vpAltHtml}
           <div class="vp-peaks">${renderDetectedPeaksHtml(bv.raw.peaks)}</div>
           <div class="vp-stamp-row"><span class="vp-stamp-lbl">${vpAncLbl}:</span>${vpStampsHtml}</div>
           <div id="vpSvgWrap" class="vp-svg-wrap">${renderEditorSvg(vpState.draftFrets, vpState.draftWinLo, vpState.draftFg, bv.edited)}</div>
@@ -4382,6 +4600,21 @@
             if (chosen) {
               applyVoicingChoice(recId, mNum, bi, { ...chosen, custom: false }, `Beat ${curBeat?.sub}: ${chosen.name} (${chosen.tab})`);
             }
+          });
+        });
+
+        pop.querySelectorAll("[data-vp-alt]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const ap = vpAltPos[Number(btn.dataset.vpAlt)];
+            if (!ap) return;
+            const matchIdx = bv.cands.findIndex(c => c.tab === ap.tab && c.name === ap.name);
+            applyVoicingChoice(recId, mNum, bi, {
+              name: ap.name,
+              frets: ap.frets.slice(),
+              fg: ap.fg.slice(),
+              tab: ap.tab,
+              custom: matchIdx < 0,
+            }, `${ap.name} → ${ap.tab}`);
           });
         });
 
@@ -5485,6 +5718,24 @@
           if (e.key === "p" || e.key === "P") {
             e.preventDefault();
             applyTabCursorToPair();
+            return;
+          }
+          if (e.key === "v" || e.key === "V") {
+            e.preventDefault();
+            const bv = getBeatVoicing(tabCursor.recId, tabCursor.mNum, tabCursor.bi);
+            if (!bv) return;
+            const alts = getAltNeckVoicings(bv.active.name, bv.active.frets);
+            if (!alts.length) { showToast(`No other neck spots for ${bv.active.name}`); return; }
+            const ap = alts[0];
+            const matchIdx = bv.cands.findIndex(c => c.tab === ap.tab && c.name === ap.name);
+            tabCursor.buf = "";
+            commitTabCursorVoicing({
+              name: ap.name,
+              frets: ap.frets.slice(),
+              fg: ap.fg.slice(),
+              tab: ap.tab,
+              custom: matchIdx < 0,
+            }, `${ap.name} → ${ap.tab}`);
             return;
           }
         }
