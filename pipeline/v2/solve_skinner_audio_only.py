@@ -73,9 +73,8 @@ def neck_zone_pen_hard10(frets):
 
 def is_bc_pair(b0, b1):
     return (
-        b0["role"] == "boom"
-        and b1["role"] == "chik"
-        and b0["m"] == b1["m"]
+        b0["m"] == b1["m"]
+        and (b0["bi"] % 2 == 0)
         and b1["bi"] == b0["bi"] + 1
     )
 
@@ -271,9 +270,6 @@ def solve_segment(
     temp = 1.2
     aud_weight = 1.90
     mute_high_e_pen = 0.75
-    sb_boom_clean = 3.00
-    sb_boom_loud = 0.00
-    sb_loud_thr = 0.68
 
     t0_seg = min(b["t"] for b in seg_beats)
     t1_seg = max(b["end"] for b in seg_beats)
@@ -292,19 +288,26 @@ def solve_segment(
     raw_all = []
     for idx, b in enumerate(seg_beats):
         fi = b["fi"]
+        mn = int(b["m"])
         role = b["role"]
+        # Tune-aware MSR style: March (1..33) = Boom-Chik, Strathspey (34..66) = All-Chiks driving chords, Reel (67..84) = Balanced
+        is_strathspey = (34 <= mn <= 66)
+        is_reel = (mn >= 67)
         aud_item = aud_map[fi]
-        kp_i, im_i = skinner_key_fn(b["m"])
+        kp_i, im_i = skinner_key_fn(mn)
         sfn = skel_fns[idx]
         Pm_b = aud_item["P_midi"]
 
         cands = []
         for gi, g in enumerate(grips):
             is_sb = (g.get("family") == "single_bass")
-            if is_sb and role != "boom":
+            if is_sb and (role != "boom" or is_strathspey):
+                # Strathspey (Bars 34-66) is all-chiks driving chords, not boom-chik single bass
                 continue
             kp = B.v3_key_harmonic_prior(g, kp_i, is_minor=im_i)
-            sa = B.score_grip_struck_audio(g, aud_item, role)
+            # In the Strathspey (all-chiks), score every grip as a full chord strum
+            role_eff = "chik" if is_strathspey else role
+            sa = B.score_grip_struck_audio(g, aud_item, role_eff)
             sb = 0.0 if is_sb else sfn(g)
             he_pen = (-mute_high_e_pen) if ((not is_sb) and g["frets"][5] >= 0) else 0.0
             tot = (kp + sb) + aud_weight * sa + float(g["prior"]) + he_pen + sh_cache[gi] - z_cache[gi]
@@ -324,7 +327,12 @@ def solve_segment(
                 bpc = int(g["bass_midi"]) % 12
                 up_vals = sorted([float(Pm_b[m - 21]) for m in range(52, 77) if (m % 12) != bpc], reverse=True)
                 max_up = up_vals[0] if up_vals else 0.0
-                tot += sb_boom_loud if max_up >= sb_loud_thr else sb_boom_clean
+                if is_reel:
+                    # Bb Reel mixes walking single-bass booms (~45-55%) with full chord hits
+                    tot += (-0.45 if max_up >= 0.55 else 1.30)
+                else:
+                    # March is classic Boom-Chik (~80% single bass on booms)
+                    tot += (0.00 if max_up >= 0.68 else 3.00)
             cands.append((tot, 0.0, sa, kp + sb, g, g["fingers"]))
         cands = collapse_lookalike_audio_only(cands, grip_to_cid, shape_counts=shape_counts)
         raw_all.append(cands)
