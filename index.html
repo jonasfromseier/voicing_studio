@@ -1181,6 +1181,108 @@
       .ted-hint { display: none; }
       .ted-key { min-width: 28px; height: 28px; font-size: 12px; }
     }
+
+    /* Soundslice-Style Live Horizontal Guitar Fretboard Visualizer */
+    .fretboard-dock {
+      flex: 0 0 auto;
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      height: 104px;
+      background: #4f5258;
+      border-top: 1px solid #2b2e34;
+      border-bottom: 1px solid #181a1f;
+      user-select: none;
+      overflow: hidden;
+      z-index: 32;
+    }
+    .fretboard-dock.hidden { display: none; }
+    .fb-side {
+      flex: 0 0 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 3px;
+      background: #23262d;
+      border-right: 1px solid #15171c;
+      z-index: 2;
+    }
+    .fb-chord-lbl {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      text-align: center;
+      line-height: 1.1;
+      max-width: 52px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fb-sub-lbl {
+      font-size: 9px;
+      font-weight: 600;
+      color: #9ca3af;
+      font-family: ui-monospace, Menlo, monospace;
+      line-height: 1;
+    }
+    .fb-mode-btn {
+      border: 1px solid #3c424f;
+      background: #171a20;
+      color: #d1d5db;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .fb-mode-btn:hover { background: #2c3240; border-color: #f59e0b; color: #fff; }
+    .fb-canvas-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      position: relative;
+      cursor: pointer;
+    }
+    .fb-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .fb-close {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.88);
+      color: #1f2937;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 3;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+    .fb-close:hover { background: #ffffff; color: #000000; }
+    .dock-icon.active {
+      color: #f59e0b;
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    @media (max-width: 640px) {
+      .fretboard-dock { height: 82px; }
+      .fb-side { flex: 0 0 46px; gap: 3px; }
+      .fb-chord-lbl { font-size: 9.5px; max-width: 42px; }
+      .fb-mode-btn { font-size: 8.5px; padding: 1px 4px; }
+      .fb-close { width: 18px; height: 18px; font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -1234,7 +1336,20 @@
       <div id="sheetGrid" class="sheet-grid"></div>
     </main>
 
-    <!-- 3b. Soundslice-Style Inline TAB Edit Dock (appears when clicking a TAB string line) -->
+    <!-- 3b. Soundslice-Style Live Horizontal Guitar Fretboard Visualizer -->
+    <div id="fretboardDock" class="fretboard-dock hidden" aria-label="Guitar fretboard visualizer">
+      <div class="fb-side">
+        <span id="fbChordLbl" class="fb-chord-lbl">—</span>
+        <span id="fbSubLbl" class="fb-sub-lbl"></span>
+        <button id="fbModeBtn" type="button" class="fb-mode-btn" title="Cycle dot labels: Notes / Frets / Fingers">Abc</button>
+      </div>
+      <div id="fbCanvasWrap" class="fb-canvas-wrap">
+        <canvas id="fbCanvas"></canvas>
+      </div>
+      <button id="fbCloseBtn" type="button" class="fb-close" title="Hide fretboard visualizer (f)" aria-label="Hide fretboard">✕</button>
+    </div>
+
+    <!-- 3c. Soundslice-Style Inline TAB Edit Dock (appears when clicking a TAB string line) -->
     <div id="tabEditDock" class="tab-edit-dock hidden"></div>
 
     <!-- 4. Iconic Soundslice Dark Bottom Transport Bar -->
@@ -1269,6 +1384,19 @@
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
 
+          <button id="btnFretboard" type="button" class="dock-icon" aria-label="Toggle fretboard visualizer" title="Toggle fretboard visualizer (f)">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <line x1="6.5" y1="5" x2="6.5" y2="19" stroke-width="2.2"/>
+              <line x1="11.5" y1="5" x2="11.5" y2="19"/>
+              <line x1="16.5" y1="5" x2="16.5" y2="19"/>
+              <line x1="2" y1="9.5" x2="22" y2="9.5" opacity="0.65"/>
+              <line x1="2" y1="14.5" x2="22" y2="14.5" opacity="0.65"/>
+              <circle cx="9" cy="9.5" r="1.7" fill="currentColor" stroke="none"/>
+              <circle cx="14" cy="14.5" r="1.7" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+
           <button id="btnMixerPop" type="button" class="dock-icon" aria-label="Audio stems & synthesized chords" title="Audio stems & synthesized chords">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
           </button>
@@ -1299,6 +1427,7 @@
     <div class="pop-list">
       <button type="button" id="popFretsToggle" class="pop-item on"><span>Fret Markers</span><span>Grid</span></button>
       <button type="button" id="popTabToggle" class="pop-item on"><span>TAB &amp; Chords</span><span>ON</span></button>
+      <button type="button" id="popFretboardToggle" class="pop-item on"><span>Fretboard</span><span>ON</span></button>
       <button type="button" id="popSharpenToggle" class="pop-item on"><span>HD Sharpen</span><span>ON</span></button>
     </div>
     <div class="pop-sep"></div>
@@ -3748,6 +3877,304 @@
           if (strip) renderChordStrip(strip, m, mi, rec.id);
         }
         drawBarWaveform(mi);
+        renderFretboardVisualizer(true);
+      }
+
+      // --- Soundslice-Style Live Horizontal Guitar Fretboard Visualizer ---
+      const FB_MAX_FRET = 15;
+      let fretboardOn = (() => {
+        try {
+          const saved = localStorage.getItem("vs_fretboardOn");
+          if (saved !== null) return saved === "1";
+        } catch {}
+        return window.innerWidth >= 768;
+      })();
+      let fbLabelMode = "note"; // "note" | "fret" | "fg"
+      let lastFbRenderKey = "";
+      let fbFlash = null; // { s, f, until }
+      let fbLayoutCache = null;
+
+      function syncFretboardUI() {
+        const dock = $("fretboardDock");
+        if (dock) dock.classList.toggle("hidden", !fretboardOn);
+        const btn = $("btnFretboard");
+        if (btn) btn.classList.toggle("active", fretboardOn);
+        const popT = $("popFretboardToggle");
+        if (popT) {
+          popT.classList.toggle("on", fretboardOn);
+          popT.lastElementChild.textContent = fretboardOn ? "ON" : "OFF";
+        }
+      }
+
+      function setFretboardOn(on, save = true, toast = false) {
+        fretboardOn = Boolean(on);
+        if (save) { try { localStorage.setItem("vs_fretboardOn", fretboardOn ? "1" : "0"); } catch {} }
+        syncFretboardUI();
+        if (fretboardOn) {
+          lastFbRenderKey = "";
+          requestAnimationFrame(() => renderFretboardVisualizer(true));
+        }
+        if (toast) showToast(fretboardOn ? "Fretboard visualizer: ON" : "Fretboard visualizer: OFF");
+      }
+
+      function getFretboardActiveState(tHint = curTime) {
+        const rec = currentRec();
+        if (!rec || !measures.length) return null;
+
+        // 1. If chord popover is open, mirror its live draft frets
+        if (vpState && vpState.recId === rec.id && !$("popVoicing").classList.contains("hidden")) {
+          const m = measures[vpState.mi];
+          const pairBi = (vpState.bi % 2 === 0) ? vpState.bi + 1 : vpState.bi - 1;
+          const pairBv = (m && pairBi >= 0 && pairBi < (m.beats || []).length)
+            ? getBeatVoicing(rec.id, m.num, pairBi) : null;
+          return {
+            mi: vpState.mi,
+            bi: vpState.bi,
+            mNum: vpState.mNum,
+            sub: m?.beats?.[vpState.bi]?.sub || "",
+            name: vpState.draftName || identifyChordFromFrets(vpState.draftFrets) || "Custom",
+            frets: vpState.draftFrets,
+            fg: vpState.draftFg || ["", "", "", "", "", ""],
+            ghostFrets: pairBv ? pairBv.active.frets : null,
+            ghostFg: pairBv ? (pairBv.active.fg || ["", "", "", "", "", ""]) : null,
+          };
+        }
+
+        // 2. If inline TAB cursor is open, mirror that beat
+        let mi = activeMeasureIdx, bi = -1;
+        if (tabCursor && tabCursor.recId === rec.id) {
+          mi = tabCursor.mi;
+          bi = tabCursor.bi;
+        } else {
+          const m = measures[mi];
+          if (m && m.beats && m.beats.length) {
+            for (let k = 0; k < m.beats.length; k++) {
+              if (tHint + 0.02 >= m.beats[k].t) bi = k; else break;
+            }
+            if (bi < 0) bi = 0;
+          }
+        }
+
+        const m = measures[mi];
+        if (!m || bi < 0) return null;
+        const bv = getBeatVoicing(rec.id, m.num, bi);
+        if (!bv || !bv.active) {
+          return { mi, bi, mNum: m.num, sub: m.beats?.[bi]?.sub || "", name: "—", frets: [-1, -1, -1, -1, -1, -1], fg: ["", "", "", "", "", ""], ghostFrets: null, ghostFg: null };
+        }
+
+        // Ghost dots: on a BOOM show paired CHIK chord; on a CHIK show next beat's shape
+        let ghostBv = null;
+        if (bi % 2 === 0 && bi + 1 < (m.beats || []).length) {
+          ghostBv = getBeatVoicing(rec.id, m.num, bi + 1);
+        } else {
+          if (bi + 1 < (m.beats || []).length) ghostBv = getBeatVoicing(rec.id, m.num, bi + 1);
+          else if (mi + 1 < measures.length) ghostBv = getBeatVoicing(rec.id, measures[mi + 1].num, 0);
+        }
+        return {
+          mi,
+          bi,
+          mNum: m.num,
+          sub: m.beats?.[bi]?.sub || "",
+          name: bv.active.name || "—",
+          frets: bv.active.frets,
+          fg: bv.active.fg || ["", "", "", "", "", ""],
+          ghostFrets: ghostBv ? ghostBv.active.frets : null,
+          ghostFg: ghostBv ? (ghostBv.active.fg || ["", "", "", "", "", ""]) : null,
+        };
+      }
+
+      function fbFretFrac(f) {
+        if (f <= 0) return 0;
+        const denom = 1 - Math.pow(2, -FB_MAX_FRET / 12);
+        const logP = (1 - Math.pow(2, -f / 12)) / denom;
+        const linP = f / FB_MAX_FRET;
+        return 0.52 * logP + 0.48 * linP;
+      }
+
+      function renderFretboardVisualizer(force = false) {
+        if (!fretboardOn) return;
+        const cvs = $("fbCanvas"), wrap = $("fbCanvasWrap");
+        if (!cvs || !wrap) return;
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        if (w < 40 || h < 30) return;
+
+        const st = getFretboardActiveState(curTime);
+        const now = performance.now();
+        const flashActive = fbFlash && now < fbFlash.until ? fbFlash : null;
+        const key = st
+          ? `${w}x${h}|${fbLabelMode}|${st.mNum}:${st.bi}|${st.name}|${st.frets.join(",")}|${st.ghostFrets ? st.ghostFrets.join(",") : ""}|${flashActive ? `${flashActive.s}:${flashActive.f}` : ""}`
+          : `${w}x${h}|empty`;
+        if (!force && key === lastFbRenderKey) return;
+        lastFbRenderKey = key;
+
+        const lblEl = $("fbChordLbl"), subEl = $("fbSubLbl");
+        if (lblEl) lblEl.textContent = st ? st.name : "—";
+        if (subEl) subEl.textContent = st && st.mNum ? `B${st.mNum}·${st.sub}` : "";
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
+          cvs.width = Math.round(w * dpr);
+          cvs.height = Math.round(h * dpr);
+        }
+        const ctx = cvs.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const compact = h < 90 || w < 520;
+        const padT = compact ? 10 : 13;
+        const padB = compact ? 13 : 16;
+        const nutX = compact ? 24 : 34;
+        const padR = compact ? 10 : 14;
+        const usableW = Math.max(40, w - nutX - padR);
+        const xFret = f => nutX + fbFretFrac(f) * usableW;
+        const yStr = s => padT + ((5 - s) / 5) * (h - padT - padB); // top=high e(5), bottom=low E(0)
+
+        fbLayoutCache = { w, h, nutX, padR, usableW, padT, padB, fretXs: Array.from({ length: FB_MAX_FRET + 1 }, (_, f) => xFret(f)) };
+
+        // 1. Soundslice slate-gray fretboard wood surface
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, "#63666c");
+        bgGrad.addColorStop(0.5, "#595c62");
+        bgGrad.addColorStop(1, "#505359");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Darker headstock/open-nut bay to the left of the nut
+        ctx.fillStyle = "#3e4147";
+        ctx.fillRect(0, 0, nutX, h);
+
+        // Subtle fretboard top/bottom edge rails
+        ctx.fillStyle = "#3b3e44";
+        ctx.fillRect(0, 0, w, 2);
+        ctx.fillRect(0, h - 2, w, 2);
+
+        // 2. Pearl inlay markers (frets 3, 5, 7, 9, double 12, 15)
+        const inlayFrets = [3, 5, 7, 9, 12, 15];
+        const midY = 0.5 * (yStr(0) + yStr(5));
+        const dotRInlay = compact ? 2.6 : 3.4;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+        for (const f of inlayFrets) {
+          const cx = 0.5 * (xFret(f - 1) + xFret(f));
+          if (f === 12) {
+            const dy = (yStr(0) - yStr(5)) * 0.27;
+            ctx.beginPath(); ctx.arc(cx, midY - dy, dotRInlay, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx, midY + dy, dotRInlay, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.arc(cx, midY, dotRInlay, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // 3. Metallic fret wires + thick bone/silver nut
+        for (let f = 1; f <= FB_MAX_FRET; f++) {
+          const x = Math.round(xFret(f)) + 0.5;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+          ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x, h - 2); ctx.stroke();
+        }
+        // Nut bar
+        ctx.fillStyle = "#c2c6ce";
+        ctx.fillRect(nutX - 2.5, 0, 4.5, h);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.fillRect(nutX + 2, 0, 1.5, h);
+
+        // Subtle fret numbers along the bottom edge
+        ctx.font = `600 ${compact ? 8 : 9}px ui-monospace, Menlo, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+        for (const f of [3, 5, 7, 9, 12, 15]) {
+          const cx = 0.5 * (xFret(f - 1) + xFret(f));
+          ctx.fillText(String(f), cx, h - 2);
+        }
+
+        // 4. Six horizontal guitar strings (top = high e, bottom = low E)
+        const widths = [1.85, 1.55, 1.32, 1.12, 0.95, 0.80]; // index 0=E6 .. 5=e1
+        const strOpenLbls = ["E", "A", "D", "G", "B", "e"];
+        for (let s = 0; s < 6; s++) {
+          const y = Math.round(yStr(s)) + 0.5;
+          ctx.strokeStyle = s <= 2 ? "rgba(225, 228, 234, 0.58)" : "rgba(240, 243, 248, 0.48)";
+          ctx.lineWidth = widths[s];
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Open-string name hints on far left when not covered by an open-string dot
+        const activeFrets = st ? st.frets : [-1, -1, -1, -1, -1, -1];
+        const activeFg = st ? st.fg : ["", "", "", "", "", ""];
+        const ghostFrets = st ? st.ghostFrets : null;
+        const ghostFg = st ? st.ghostFg : null;
+
+        const noteLbl = (s, f, fgArr) => {
+          if (fbLabelMode === "fret") return String(f);
+          if (fbLabelMode === "fg" && fgArr && fgArr[s]) return fgArr[s];
+          return V_NOTE_NAMES[(V_OPEN_MIDI[s] + f) % 12];
+        };
+
+        const dotR = compact ? 7.2 : 8.8;
+        const dotX = f => (f === 0 ? nutX * 0.5 : 0.5 * (xFret(f - 1) + xFret(f)));
+
+        const drawDot = (s, f, fill, stroke, txtCol, txt, alpha = 1) => {
+          if (f < 0 || f > FB_MAX_FRET) return;
+          const cx = dotX(f);
+          const cy = yStr(s);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+          ctx.fillStyle = txtCol;
+          const fs = txt.length >= 2 ? (compact ? 7.5 : 8.8) : (compact ? 8.8 : 10.2);
+          ctx.font = `700 ${fs}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(txt, cx, cy + 0.5);
+          ctx.restore();
+        };
+
+        // 5. Ghost dots (paired chord / next beat) — dark charcoal Soundslice circles
+        if (ghostFrets) {
+          for (let s = 0; s < 6; s++) {
+            const gf = ghostFrets[s];
+            if (gf < 0 || gf > FB_MAX_FRET) continue;
+            if (activeFrets[s] === gf) continue;
+            drawDot(s, gf, "#1c1f24", "rgba(255,255,255,0.18)", "#e5e7eb", noteLbl(s, gf, ghostFg), 0.92);
+          }
+        }
+
+        // Subtle open-string letters on left where no dot sits at fret 0
+        ctx.font = `600 ${compact ? 7.5 : 8.5}px ui-monospace, Menlo, monospace`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
+        for (let s = 0; s < 6; s++) {
+          const hasZero = activeFrets[s] === 0 || (ghostFrets && ghostFrets[s] === 0);
+          if (!hasZero) ctx.fillText(strOpenLbls[s], 3, yStr(s) + 0.5);
+        }
+
+        // 6. Active sounding dots — Soundslice vibrant amber-orange circles!
+        for (let s = 0; s < 6; s++) {
+          const f = activeFrets[s];
+          if (f < 0 || f > FB_MAX_FRET) continue;
+          drawDot(s, f, "#e5941a", "rgba(255, 255, 255, 0.35)", "#ffffff", noteLbl(s, f, activeFg), 1.0);
+        }
+
+        // 7. Interactive click flash pulse
+        if (flashActive) {
+          const cx = dotX(flashActive.f);
+          const cy = yStr(flashActive.s);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, dotR + 2.5, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       function renderEditorSvg(frets, winLo, fgArr, isEdited) {
@@ -4088,6 +4515,7 @@
         if (dock) { dock.classList.add("hidden"); dock.innerHTML = ""; }
         const mis = new Set([prevMi, ...oldSlots.map(sl => sl.mi)]);
         mis.forEach(mi => { if (mi >= 0 && mi < measures.length) drawBarWaveform(mi); });
+        renderFretboardVisualizer(true);
       }
 
       function openTabCursor(mi, bi, s, extendSelection = false) {
@@ -4122,6 +4550,7 @@
         const mis = new Set([prevMi, mi, ...oldSlots.map(sl => sl.mi), ...newSlots.map(sl => sl.mi)]);
         mis.forEach(x => { if (x >= 0 && x < measures.length) drawBarWaveform(x); });
         renderTabEditDock();
+        renderFretboardVisualizer(true);
         const blk = document.querySelector(`.bar-block[data-mi="${mi}"]`);
         if (blk) {
           const sc = $("sheetScroll");
@@ -4892,6 +5321,7 @@
           }
         });
         updateProgressRail();
+        renderFretboardVisualizer();
       }
 
       // --- Audio & Zero-Drift PLL Video Sync ---
@@ -5027,6 +5457,7 @@
         drawStage(curTime); drawPip(curTime);
         drawAllVisibleBars();
         updateProgressRail();
+        renderFretboardVisualizer();
       }
 
       function jumpToMeasure(mi) {
@@ -5154,6 +5585,7 @@
         }
         if (!isPlaying || !hasVFC) drawStage(curTime);
         drawPip(curTime);
+        renderFretboardVisualizer();
         requestAnimationFrame(tick);
       }
 
@@ -5301,7 +5733,7 @@
 
       // --- Event Bindings ---
       document.addEventListener("click", e => {
-        if (!e.target.closest(".popover") && !e.target.closest(".chord-card") && !e.target.closest(".dock-controls") && !e.target.closest("#btnRecMenu")) {
+        if (!e.target.closest(".popover") && !e.target.closest(".chord-card") && !e.target.closest(".dock-controls") && !e.target.closest("#btnRecMenu") && !e.target.closest("#fretboardDock")) {
           closePopovers();
         }
       });
@@ -5384,6 +5816,74 @@
           syncTabUI();
           renderSheet();
           showToast(showTabChords ? "TAB & Chords: ON" : "TAB & Chords: OFF");
+        });
+      }
+
+      // --- Fretboard Visualizer Controls & Interactive Click (Audition / Edit) ---
+      syncFretboardUI();
+      if ($("btnFretboard")) {
+        $("btnFretboard").addEventListener("click", e => {
+          e.stopPropagation();
+          closePopovers();
+          setFretboardOn(!fretboardOn, true, true);
+        });
+      }
+      if ($("popFretboardToggle")) {
+        $("popFretboardToggle").addEventListener("click", () => {
+          setFretboardOn(!fretboardOn, true, true);
+        });
+      }
+      if ($("fbCloseBtn")) {
+        $("fbCloseBtn").addEventListener("click", () => setFretboardOn(false, true, false));
+      }
+      if ($("fbModeBtn")) {
+        $("fbModeBtn").addEventListener("click", () => {
+          const modes = ["note", "fret", "fg"];
+          const labels = { note: "Abc", fret: "123", fg: "Fg" };
+          fbLabelMode = modes[(modes.indexOf(fbLabelMode) + 1) % modes.length];
+          $("fbModeBtn").textContent = labels[fbLabelMode];
+          renderFretboardVisualizer(true);
+          showToast(`Fretboard labels: ${fbLabelMode === "note" ? "Note names" : (fbLabelMode === "fret" ? "Fret numbers" : "Fingerings")}`);
+        });
+      }
+      if ($("fbCanvas")) {
+        $("fbCanvas").addEventListener("click", e => {
+          if (!fbLayoutCache) return;
+          const r = $("fbCanvas").getBoundingClientRect();
+          const lx = e.clientX - r.left;
+          const ly = e.clientY - r.top;
+          const { h, padT, padB, nutX, fretXs } = fbLayoutCache;
+          const spanY = Math.max(1, h - padT - padB);
+          const s = Math.max(0, Math.min(5, Math.round(5 - ((ly - padT) / spanY) * 5)));
+          let f = 0;
+          if (lx > nutX) {
+            f = FB_MAX_FRET;
+            for (let k = 1; k <= FB_MAX_FRET; k++) {
+              if (lx <= fretXs[k]) { f = k; break; }
+            }
+          }
+          // Play clicked note via acoustic guitar synth
+          const oneNote = [-1, -1, -1, -1, -1, -1];
+          oneNote[s] = f;
+          playSynthChord(oneNote, "audition", 0.88);
+          fbFlash = { s, f, until: performance.now() + 340 };
+          renderFretboardVisualizer(true);
+
+          // If chord popover or inline TAB editor is active, clicking the fretboard edits that string directly!
+          if (vpState && !$("popVoicing").classList.contains("hidden")) {
+            vpState.draftFrets[s] = vpState.draftFrets[s] === f ? -1 : f;
+            vpState.draftFg[s] = "";
+            vpState.draftName = identifyChordFromFrets(vpState.draftFrets);
+            renderVoicingPopover();
+            renderFretboardVisualizer(true);
+          } else if (tabCursor) {
+            const bv = getBeatVoicing(tabCursor.recId, tabCursor.mNum, tabCursor.bi);
+            if (bv) {
+              tabCursor.s = s;
+              tabCursor.buf = "";
+              setTabCursorFret(bv.active.frets[s] === f ? -1 : f);
+            }
+          }
         });
       }
       function syncHandUI() {
@@ -5614,7 +6114,7 @@
         rail.addEventListener("pointercancel", endScrub);
       })();
 
-      window.addEventListener("resize", drawAllVisibleBars);
+      window.addEventListener("resize", () => { drawAllVisibleBars(); renderFretboardVisualizer(true); });
       window.addEventListener("keydown", e => {
         if (e.key === "Escape") { closePopovers(); closeTabCursor(); return; }
         if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
@@ -5773,6 +6273,7 @@
         else if (e.code === "ArrowUp" || e.code === "ArrowLeft") { e.preventDefault(); jumpToMeasure(Math.max(0, activeMeasureIdx - 1)); }
         else if (e.code === "ArrowDown" || e.code === "ArrowRight") { e.preventDefault(); jumpToMeasure(Math.min(measures.length - 1, activeMeasureIdx + 1)); }
         else if (e.key === "l" || e.key === "L") toggleLoop();
+        else if (e.key === "f" || e.key === "F") setFretboardOn(!fretboardOn, true, true);
       });
 
       $("audioPlayer").addEventListener("loadedmetadata", () => {
